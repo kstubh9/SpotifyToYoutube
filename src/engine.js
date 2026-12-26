@@ -40,7 +40,7 @@ function planned(pair, memory) {
   const resolved = {}, ids = new Set(((pair.ytm && pair.ytm.tracks) || []).map(t => t.videoId));
   for (const s of pair.sources) for (const t of s.tracks) { const m = memoryOf(t, memory); if (t.uri && m && m.status === 'match') resolved[t.uri] = m.hit; }
   const add = Pairing.planAdditions(pair, { resolved });
-  add.byHand = add.toAdd.filter(x => { const m = memoryOf(x.track, memory); return m && m.hit && ids.has(m.hit.videoId); });
+  add.byHand = add.toAdd.filter(x => { const m = memoryOf(x.track, memory); return m && m.hit && [m.hit.videoId, ...(m.was || [])].some(v => ids.has(v)); }); // was: versions it was exchanged for elsewhere
   add.toAdd = add.toAdd.filter(x => !add.byHand.includes(x));
   return add;
 }
