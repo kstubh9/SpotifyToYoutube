@@ -1,0 +1,28 @@
+# Temporary check: can this repo's build machine run an Android phone? Removed once the real workflow exists.
+name: preflight
+on:
+  push:
+    branches: [claude/lucid-ritchie-4jfcxe]
+    paths: [.github/workflows/preflight.yml]
+permissions:
+  contents: read
+jobs:
+  emulator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Boot a phone and report what it has
+        run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          ls "$ANDROID_HOME/platforms" "$ANDROID_HOME/build-tools" | tr '\n' ' '; java -version 2>&1 | head -1
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm; ls -l /dev/kvm
+          IMG="system-images;android-34;google_apis;x86_64"
+          (yes || true) | sdkmanager --install "$IMG" emulator platform-tools >/dev/null
+          echo no | avdmanager create avd -n p -k "$IMG" -d pixel_6 >/dev/null
+          start=$(date +%s)
+          emulator -avd p -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot >/tmp/emu.log 2>&1 &
+          timeout 600 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          sum="booted in $(( $(date +%s) - start ))s, Android $(adb shell getprop ro.build.version.release | tr -d '\r'), $(adb shell dumpsys webviewupdate | grep -m1 'Current WebView' | tr -d '\r')"
+          adb exec-out screencap -p > /tmp/s.png; sum="$sum, screenshot $(stat -c %s /tmp/s.png) bytes"
+          echo "::notice title=preflight::$sum"
