@@ -52,4 +52,8 @@ if [[ $PARTS == *tests* ]]; then
 fi
 [[ $PARTS == *app* ]] && { node test/phone/whole-app.js "$API" || BAD=1; }
 echo "== pretend services"; tail -5 /tmp/fake.log; curl -s http://127.0.0.1:8444/state | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const x=JSON.parse(s);console.log(JSON.stringify({hosts:x.hosts,unknown:x.unknown,removed:x.removed,deleted:x.deleted}))})'
-kill $FAKE; exit $BAD
+kill $FAKE
+# Small versions of all pictures, for places where the uploaded ones cannot be fetched: base64 -d between the two marks gives one jpg.
+if ls shots/*.png >/dev/null 2>&1; then command -v montage >/dev/null || sudo apt-get install -yq imagemagick >/dev/null 2>&1
+  montage -label '%t' shots/*.png -resize 260x -tile 6x -geometry +4+4 -quality 55 /tmp/all.jpg && { echo "== pictures begin"; base64 -w 4000 /tmp/all.jpg; echo "== pictures end"; }; fi
+exit $BAD
