@@ -3,7 +3,7 @@
 // Every request is answered locally; nothing leaves the machine. Proves browser mechanics only.
 const { chromium } = require('/opt/node22/lib/node_modules/playwright');
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
-const lib = fs.readFileSync(path.join(__dirname, '..', 'spotify-reader.js'), 'utf8');
+const lib = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'spotify-reader.js'), 'utf8');
 const O = 'https://open.spotify.com', GQL = 'https://api-partner.spotify.com/pathfinder/v2/query', h = (c) => c.repeat(64);
 const PAGE = `<!doctype html><body><script src="/app.js"></script></body>`;
 const APP = `
