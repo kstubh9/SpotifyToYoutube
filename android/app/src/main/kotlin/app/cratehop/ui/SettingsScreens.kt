@@ -19,12 +19,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -53,17 +55,21 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.cratehop.R
 import app.cratehop.contract.Account
 import app.cratehop.contract.Cratehop
+import app.cratehop.contract.Run
 import app.cratehop.contract.SignIn
+import app.cratehop.contract.SourceList
 import app.cratehop.contract.SyncEvery
 import kotlinx.coroutines.launch
 
-@Composable internal fun SettingsScreen(crate: Cratehop, onBack: () -> Unit, onSpotify: () -> Unit, onYtm: () -> Unit, onBackground: () -> Unit, onDiagnostics: () -> Unit, onDeleted: () -> Unit) {
+@Composable internal fun SettingsScreen(crate: Cratehop, onBack: () -> Unit, onSpotify: () -> Unit, onYtm: () -> Unit, onBackground: () -> Unit, onDiagnostics: () -> Unit, onLists: () -> Unit, onDeleted: () -> Unit) {
     val set by crate.settings.collectAsStateWithLifecycle(); val status by crate.status.collectAsStateWithLifecycle(); val scope = rememberCoroutineScope()
     var ask by rememberSaveable { mutableStateOf("") }; var deleting by rememberSaveable { mutableStateOf(false) }; var failed by rememberSaveable { mutableStateOf(false) }
+    val ready by crate.loaded.collectAsStateWithLifecycle(); if (!ready) return Page(str(R.string.settings), onBack = onBack) { item { Busy(str(R.string.opening)) } }
     if (deleting) return Page(str(R.string.settings)) { item { Busy(str(R.string.deleting)) } }
     Page(str(R.string.settings), onBack = onBack) {
         item { Heading(str(R.string.keep_in_sync)); Note(str(R.string.sync_body), Modifier.padding(bottom = 4.dp)); Column(Modifier.selectableGroup()) {
             for ((v, t) in listOf(SyncEvery.OFF to R.string.sync_off, SyncEvery.DAILY to R.string.sync_daily, SyncEvery.WEEKLY to R.string.sync_weekly)) Choice(str(t), null, set.sync == v) { crate.change(set.copy(sync = v)) } } }
+        if (set.sync != SyncEvery.OFF) item { Line(); Go(str(R.string.sync_lists), if (set.syncLists.isEmpty()) str(R.string.sync_lists_all) else many(R.plurals.playlists, set.syncLists.size), onClick = onLists) }
         item { Line(); Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).toggleable(set.wifiOnly, role = Role.Switch) { crate.change(set.copy(wifiOnly = it)) }.heightIn(min = 60.dp).padding(vertical = 8.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
             Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) { Text(str(R.string.wifi_only), style = MaterialTheme.typography.titleMedium); Note(str(R.string.wifi_only_body)) }; Switch(set.wifiOnly, null) }; Line()
             Go(str(R.string.background_title), str(R.string.background_row), onClick = onBackground) }
@@ -78,6 +84,27 @@ import kotlinx.coroutines.launch
         "delete" -> Ask(str(R.string.delete_ask), str(R.string.delete_ask_body), str(R.string.delete_all), { failed = false; deleting = true; scope.launch { val ok = safely { crate.deleteEverything() }; deleting = false; if (ok) onDeleted() else failed = true } }, { ask = "" })
     }
 }
+
+/** Which copied playlists stay in sync. All ticked is saved as "all", so playlists copied later join by themselves. */
+@Composable internal fun SyncListsScreen(crate: Cratehop, onBack: () -> Unit) {
+    val set by crate.settings.collectAsStateWithLifecycle(); val runs by crate.runs.collectAsStateWithLifecycle(); val plan by crate.plan.collectAsStateWithLifecycle(); val ready by crate.loaded.collectAsStateWithLifecycle()
+    var read by remember { mutableStateOf<List<SourceList>?>(null) }; var failed by remember { mutableStateOf(false) }; var turn by remember { mutableIntStateOf(0) }
+    // Names and ids come from the plan, or from Spotify when there is none: a history row of a mood playlist is not a Spotify playlist.
+    LaunchedEffect(turn) { if (read == null) { val p = plan?.rows?.map { it.source }; if (p != null) read = p else failed = !safely { read = crate.spotify.lists() } } }
+    val lists = read?.let { copied(it, runs) }; val all = lists.orEmpty().map { it.id }.toSet(); val on = set.syncLists.intersect(all).ifEmpty { if (set.syncLists.isEmpty()) all else emptySet() }
+    Page(str(R.string.sync_lists), str(R.string.sync_lists_body), onBack) { when {
+        failed -> item { Nothing(str(R.string.sync_lists_failed), str(R.string.sync_lists_failed_body)) { Second(str(R.string.try_again), { failed = false; turn++ }) } }
+        lists == null || !ready -> item { Busy(str(R.string.state_reading)) }
+        lists.isEmpty() -> item { Nothing(str(R.string.history_none), str(R.string.sync_lists_none)) }
+        else -> { items(lists, { it.id }) { l -> val last = on == setOf(l.id)
+                Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).toggleable(l.id in on, enabled = !last, role = Role.Checkbox) { tick -> val now = if (tick) on + l.id else on - l.id; crate.change(set.copy(syncLists = if (now == all) emptySet() else now)) }.heightIn(min = 64.dp).padding(vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                    Checkbox(l.id in on, null, enabled = !last); Sleeve(l.name); Text(l.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium) }; Line() }
+            if (on.size == 1) item { Note(str(R.string.sync_lists_last), Modifier.padding(top = 16.dp)) } else if (on != all) item { Note(str(R.string.sync_lists_some), Modifier.padding(top = 16.dp)) } } } }
+}
+/** Spotify playlists that a past transfer touched, also through their mood playlists, whose row keys start with the playlist's id. If none can be recognised, all. */
+internal fun copied(lists: List<SourceList>, runs: List<Run>): List<SourceList> { val keys = runs.flatMap { r -> r.rows.filter { !it.undone }.map { it.key } }
+    if (keys.isEmpty()) return emptyList()
+    return lists.filter { l -> val bare = l.id.substringAfterLast(':'); keys.any { it == l.id || it.startsWith(bare) || l.liked && it.startsWith("liked") } }.ifEmpty { lists } }
 
 @Composable private fun AccountRow(name: String, service: SignIn, signIn: String, onSignIn: () -> Unit, onSignOut: () -> Unit) { val a by service.account.collectAsStateWithLifecycle(); val on = a as? Account.SignedIn
     FlowRow(Modifier.fillMaxWidth().padding(vertical = 4.dp), Arrangement.SpaceBetween, Arrangement.Center) {
@@ -109,7 +136,7 @@ internal fun Context.openAutoStart(b: Brand) = b.pages.any { (pack, page) -> ope
 @SuppressLint("BatteryLife") @Composable internal fun BackgroundScreen(onBack: () -> Unit, brand: Brand = Brand.of(Build.MANUFACTURER)) { val context = LocalContext.current
     fun free() = context.getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(context.packageName) == true
     var ok by remember { mutableStateOf(free()) }; var failed by rememberSaveable { mutableStateOf(false) }; LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { ok = free() }
-    Page(str(R.string.background_title), str(R.string.background_body), onBack, bottom = { Main(str(R.string.open_battery), { failed = !context.openAppPage() }); if (brand.pages.isNotEmpty()) Second(str(R.string.open_autostart), { failed = !context.openAutoStart(brand) }, Modifier.fillMaxWidth()) }) {
+    Page(str(R.string.background_title), str(R.string.background_body), onBack, bottom = { Main(str(R.string.open_battery), { failed = !context.openAppPage() }); if (brand.pages.isNotEmpty()) Second(str(R.string.open_autostart), { failed = !context.openAutoStart(brand) }, Modifier.fillMaxWidth()) }, roomy = true) {
         if (ok) item { Panel(str(R.string.background_ok), str(R.string.background_ok_body), modifier = Modifier.padding(bottom = 16.dp)) }
         if (failed) item { Panel(str(R.string.cant_open_settings), str(R.string.cant_open_settings_body), Tone.BAD, Modifier.padding(bottom = 16.dp)) }
         item { Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { str(brand.steps).split("\n").forEachIndexed { i, step -> Row(Modifier.semantics(mergeDescendants = true) {}, Arrangement.spacedBy(12.dp)) {

@@ -13,6 +13,8 @@
   <string name="continue_">Continue</string>
   <string name="clear_search">Clear search</string>
   <string name="copied">Copied</string>
+  <string name="close_message">Close message</string>
+  <string name="opening">Opening your history</string>
   <string name="working">Working</string>
   <string name="shown">Shown</string>
   <string name="hidden">Hidden</string>
@@ -78,7 +80,7 @@
   <plurals name="adds_to"><item quantity="one">Adds %1$d song to %2$s</item><item quantity="other">Adds %1$d songs to %2$s</item></plurals>
   <plurals name="into_moods"><item quantity="one">Split into %d mood playlist</item><item quantity="other">Split into %d mood playlists</item></plurals>
   <plurals name="into_moods_and_one"><item quantity="one">One full playlist and %d mood playlist</item><item quantity="other">One full playlist and %d mood playlists</item></plurals>
-  <plurals name="left_out"><item quantity="one">%d song left out for now</item><item quantity="other">%d songs left out for now</item></plurals>
+  <plurals name="left_out"><item quantity="one">%d song can’t be copied</item><item quantity="other">%d songs can’t be copied</item></plurals>
   <plurals name="songs_to_add"><item quantity="one">%d song to add</item><item quantity="other">%d songs to add</item></plurals>
   <string name="all_there">All songs are already in %s</string>
   <string name="no_songs">No songs in it</string>
@@ -110,6 +112,8 @@
   <string name="mood_both">Do both</string>
   <string name="mood_both_body">One full playlist, plus the mood playlists</string>
   <string name="mood_sorting">Sorting %s by mood</string>
+  <string name="mood_broken">Sorting didn’t work. Try again, or keep it as one playlist.</string>
+  <string name="mood_failed">Sorting didn’t work</string>
   <string name="mood_wait">You can continue when the sorting is done.</string>
   <plurals name="mood_result"><item quantity="one">%d mood playlist</item><item quantity="other">%d mood playlists</item></plurals>
   <string name="mood_edit">Look and edit</string>
@@ -228,6 +232,7 @@
   <!-- home -->
   <string name="home_done">You’re all set</string>
   <string name="home_almost">Almost done</string>
+  <string name="on_hold">On hold</string>
   <string name="home_needs">This needs you</string>
   <string name="home_reading">Reading your playlists</string>
   <string name="home_empty">Nothing copied yet</string>
@@ -250,6 +255,9 @@
   <string name="swaps_go">Look for better versions</string>
   <string name="swaps_looking">Looking for better versions</string>
   <string name="swaps_looking_body">This can take a few minutes.</string>
+  <string name="swaps_failed">The search didn’t work</string>
+  <string name="swap_failed">This one wasn’t swapped</string>
+  <string name="swapping">Swapping</string>
   <string name="swaps_none">No better versions found</string>
   <string name="swaps_none_body">The songs Cratehop added are the best ones it can find.</string>
   <string name="look_again">Look again</string>
@@ -293,6 +301,14 @@
   <string name="sync_off">Off</string>
   <string name="sync_daily">Every day</string>
   <string name="sync_weekly">Every week</string>
+  <string name="sync_lists">Playlists to keep in sync</string>
+  <string name="sync_lists_all">All the playlists you’ve copied</string>
+  <string name="sync_lists_body">New songs are added only to the ticked ones.</string>
+  <string name="sync_lists_some">Playlists you copy later aren’t kept in sync until you tick them here.</string>
+  <string name="sync_lists_last">To stop syncing altogether, set Keep in sync to Off.</string>
+  <string name="sync_lists_none">Copy a playlist first. Then you can choose it here.</string>
+  <string name="sync_lists_failed">Your playlists couldn’t be read</string>
+  <string name="sync_lists_failed_body">Check your connection, and that you’re signed in to Spotify.</string>
   <string name="wifi_only">Only on Wi-Fi</string>
   <string name="wifi_only_body">Waits for Wi-Fi before it reads or adds songs</string>
   <string name="background_title">Running with the screen off</string>
