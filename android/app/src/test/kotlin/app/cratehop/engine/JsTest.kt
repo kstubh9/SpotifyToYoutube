@@ -32,6 +32,7 @@ class JsTest {
         override fun append(job: String, type: String, at: Long, record: String) {}
         override fun journal(job: String) = emptyList<String>()
         override fun creates() = emptyList<Long>()
+        override fun writes(job: String) = emptyList<Long>()
         override fun notes() = emptyMap<String, String>()
         override fun note(key: String, json: String) {}
         override fun progress(json: String) {}

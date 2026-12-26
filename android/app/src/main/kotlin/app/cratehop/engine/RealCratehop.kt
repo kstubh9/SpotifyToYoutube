@@ -127,6 +127,7 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
         override fun append(job: String, type: String, at: Long, record: String) = db.append(job, type, at, record)
         override fun journal(job: String) = db.journal(job)
         override fun creates() = db.creates(clock.now() - DAY)
+        override fun writes(job: String) = db.writes(clock.now() - DAY, job)
         override fun notes() = db.notes()
         override fun note(key: String, json: String) = db.note(key, json, clock.now())
         override fun progress(json: String) = onProgress(data.decodeFromString(json))

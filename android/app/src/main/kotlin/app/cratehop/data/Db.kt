@@ -48,6 +48,7 @@ class Db(context: Context, name: String? = "cratehop.db") : SQLiteOpenHelper(con
         .map { (seq, r) -> r ?: long("record", "journal", "seq = ?", seq.toString())!! }
     /** When playlists were created lately, by any run: YouTube counts them together. */
     @Synchronized fun creates(since: Long): List<Long> = read("SELECT at FROM journal WHERE type = 'create' AND at > ? ORDER BY at", since.toString()) { it.getLong(0) }
+    @Synchronized fun writes(since: Long, except: String): List<Long> = read("SELECT at FROM journal WHERE type IN ('add', 'remove') AND at > ? AND job <> ? ORDER BY at", since.toString(), except) { it.getLong(0) }
 
     // ---------- runs ----------
     fun save(r: RunRec, plan: String? = null) = tx {

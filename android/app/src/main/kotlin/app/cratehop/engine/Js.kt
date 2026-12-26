@@ -37,6 +37,8 @@ interface JsHost {
     fun append(job: String, type: String, at: Long, record: String)
     fun journal(job: String): List<String>
     fun creates(): List<Long>
+    /** When songs were added or removed lately by other jobs than this one. */
+    fun writes(job: String): List<Long>
     fun notes(): Map<String, String>
     fun note(key: String, json: String)
     fun progress(json: String)
@@ -87,6 +89,7 @@ class Js private constructor(private val host: JsHost) : AutoCloseable {
         q.function("__append") { a -> guarded { host.append(a[0] as String, a[1] as String, (a[2] as Number).toLong(), a[3] as String) }; true }
         q.function("__journal") { a -> guarded { ascii(host.journal(a[0] as String).joinToString(",", "[", "]")) } }
         q.function("__creates") { guarded { host.creates().joinToString(",", "[", "]") } }
+        q.function("__writes") { a -> guarded { host.writes(a[0] as String).joinToString(",", "[", "]") } }
         q.function("__notes") { guarded { ascii(host.notes().entries.joinToString(",", "{", "}") { "${JsonPrimitive(it.key)}:${it.value}" }) } }
         q.function("__note") { a -> guarded { host.note(Json.parseToJsonElement(a[0] as String).jsonPrimitive.content, a[1] as String) }; true }
         q.function("__progress") { a -> guarded { host.progress(a[0] as String) }; true }
@@ -132,7 +135,7 @@ globalThis.__start = () => {
   const api = load('./mobile.js')({
     now: () => __now(), sleep: ms => __sleep(ms), random: () => __random(), halted: () => __halted(), cookie: () => __cookie(), config: async () => JSON.parse(await __config()),
     fetch: async (path, headers, body) => JSON.parse(await __fetch(path, json(headers), plain(body))),
-    append: (job, type, t, record) => __append(job, type, t, plain(record)), journal: job => JSON.parse(__journal(job)), creates: () => JSON.parse(__creates()),
+    append: (job, type, t, record) => __append(job, type, t, plain(record)), journal: job => JSON.parse(__journal(job)), creates: () => JSON.parse(__creates()), writes: job => JSON.parse(__writes(job)),
     notes: () => JSON.parse(__notes()), note: (k, v) => __note(json(k), plain(v)), progress: o => __progress(json(o)), settled: o => __settled(json(o)) });
   return async name => plain(await api(name, __arg()));
 };0"""

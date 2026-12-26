@@ -3,7 +3,7 @@
  * The app's way into the shared scripts. Pure logic: everything that touches the outside comes in through `host`.
  *   now() ms, sleep(ms) promise, random(), halted() bool (the person paused, or the system wants us to stop)
  *   fetch(path, headers, body) promise {status, body} or {notSent}, config() promise {config} or {fail}, cookie()
- *   append(job, type, t, json) durable when it returns, journal(job) [records], creates() [ms]
+ *   append(job, type, t, json) durable when it returns, journal(job) [records], creates() [ms], writes(job) [ms] of the other jobs
  *   notes() {key: value}, note(key, json), progress(object), settled(object)
  * Ids of Spotify playlists are letters and digits only: they go into the marker in the playlist's description.
  */
@@ -170,7 +170,7 @@ module.exports = host => {
   async function runner(id, total, only) {
     const yt = await client(), titles = new Map();
     const r = new Runner({ transport: transport(yt, memory, nap), rng: () => host.random(), clock: { now: () => { if (host.halted()) r.stopping = true; return host.now(); }, sleep: nap },
-      storage: { append: async x => add(id, x), readAll: async () => replay(id) }, options: { earlier: host.creates() },
+      storage: { append: async x => add(id, x), readAll: async () => replay(id) }, options: { earlier: host.creates(), earlierWrites: host.writes(id) },
       onEvent: x => {
         if (x.type === 'plan' || !titles.size) for (const p of r.s.plan ? r.s.plan.playlists : []) titles.set(p.key, p.title);
         r.title = titles.get(x.key || String(x.k || '').replace(/:\d+$/, '')) || r.title; r.until = x.type === 'throttled' ? x.until : null;
@@ -192,8 +192,13 @@ module.exports = host => {
   }
   /** Read the trial playlist once more, independently of the runner. */
   async function shows(r) {
-    const p = r.s.plan.playlists[0], ps = r.s.pl.get(p.key), now = (await (await client()).playlist(p.targetId || ps.id)).tracks.map(t => t.setVideoId), base = r.s.backups.get(p.targetId);
-    return [...ps.ownSets].every(x => now.includes(x)) && (!base || base.items.every((i, n) => now[n] === i[1]));
+    const p = r.s.plan.playlists[0], ps = r.s.pl.get(p.key), base = r.s.backups.get(p.targetId);
+    for (let n = 0; ; n++) {                                           // one answer may be a little behind
+      const now = (await (await client()).playlist(p.targetId || ps.id)).tracks, sets = new Set(now.map(t => t.setVideoId)), vids = new Set(now.map(t => t.videoId));
+      if ([...ps.own].every(([v, o]) => sets.has(o.set) || vids.has(v)) && (!base || base.items.every(i => sets.has(i[1]) || vids.has(i[0]) || r.s.shrink.has(i[1])))) return true;
+      if (n > 2) return false;
+      await nap([10, 30, 60][n] * 1000);
+    }
   }
   /** The browser engine may send "create" twice and tell us about the second only. The runner's own rule decides what is a copy: our exact marker, empty, not there before. */
   const twins = s => { let any = false; for (const p of s.pl.values()) if (p.made) { any = true; p.lostCreates = p.lostCreates || 1; } return any && s.library; };
