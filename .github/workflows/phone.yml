@@ -31,7 +31,7 @@ jobs:
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      matrix: { api: ['34'] }
+      matrix: { api: ['29'] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

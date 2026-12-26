@@ -62,7 +62,7 @@ internal object Rig {
             activity.addContentView(view, ViewGroup.LayoutParams(-1, -1))
             for (a in answers) while (view.eval("(()=>{const i=document.querySelector('input:not([type=hidden])'),b=document.getElementById('go');if(!i||!b||i.value)return 0;i.value='$a';b.click();return 1})()") != "1") delay(200)
             withTimeout(30_000) { done.await() }
-        } finally { (view.parent as? ViewGroup)?.removeView(view); if (service === ytm) view.destroy(); activity.finish() }
+        } finally { (view.parent as? ViewGroup)?.removeView(view); view.stopLoading(); view.destroy(); activity.finish() }
     }
     private suspend fun WebView.eval(s: String): String = suspendCancellableCoroutine { c -> evaluateJavascript(s) { c.resume(it ?: "null") } }
 

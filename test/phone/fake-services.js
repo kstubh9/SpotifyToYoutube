@@ -104,7 +104,8 @@ function answer(w, host, url, req, body) {
     d.responseContext = { serviceTrackingParams: [{ service: 'GFEEDBACK', params: [{ key: 'logged_in', value: '1' }] }] };
     return json(d);
   }
-  w.unknown.push(host + p); return { status: 404, body: 'not part of the fake' };
+  if (!/(googleapis|gvt\d|google)\.com$/.test(host)) w.unknown.push(host + p);   // the browser's own chatter (form help, updates) ends here too
+  return { status: 404, body: 'not part of the fake' };
 }
 
 function serve(box, req, res) {
