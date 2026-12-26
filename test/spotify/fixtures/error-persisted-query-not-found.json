@@ -1,0 +1,11 @@
+{
+ "_evidence": "REAL",
+ "_source": "arif-banai/MusicBot, captured 2026-12-03",
+ "body": {
+  "errors": [
+   {
+    "message": "PersistedQueryNotFound"
+   }
+  ]
+ }
+}

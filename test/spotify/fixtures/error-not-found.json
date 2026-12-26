@@ -1,0 +1,12 @@
+{
+ "_evidence": "REAL",
+ "_source": "arif-banai/MusicBot, captured 2026-12-03",
+ "body": {
+  "data": {
+   "playlistV2": {
+    "__typename": "NotFound",
+    "message": "Object with uri 'spotify:playlist:0000000000000000000000' not found"
+   }
+  }
+ }
+}

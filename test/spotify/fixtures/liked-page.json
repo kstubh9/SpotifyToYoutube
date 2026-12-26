@@ -1,0 +1,201 @@
+{
+ "_evidence": "INFERRED by the source project from the web player's own response mapper, not a capture. Field names agree with a live account test (Amingamerk/Lumen, 2026-11-26).",
+ "_source": "arif-banai/MusicBot, 2026-12-03",
+ "body": {
+  "data": {
+   "me": {
+    "library": {
+     "tracks": {
+      "__typename": "UserLibraryTrackPage",
+      "items": [
+       {
+        "addedAt": {
+         "isoString": "2017-09-21T22:08:31Z"
+        },
+        "track": {
+         "_uri": "spotify:track:12qZHAeOyTf93YAWvGDTat",
+         "data": {
+          "__typename": "Track",
+          "name": "All The Small Things",
+          "albumOfTrack": {
+           "uri": "spotify:album:1fF8kYX49s5Ufv4XEY5sjW",
+           "name": "Enema Of The State",
+           "artists": {
+            "items": [
+             {
+              "profile": {
+               "name": "blink-182"
+              },
+              "uri": "spotify:artist:6FBDaR13swtiWwGhX1WQsP"
+             }
+            ]
+           }
+          },
+          "artists": {
+           "items": [
+            {
+             "profile": {
+              "name": "blink-182"
+             },
+             "uri": "spotify:artist:6FBDaR13swtiWwGhX1WQsP"
+            }
+           ]
+          },
+          "duration": {
+           "totalMilliseconds": 168000
+          },
+          "discNumber": 1,
+          "trackNumber": 8,
+          "playability": {
+           "playable": true
+          },
+          "contentRating": {
+           "label": "NONE"
+          },
+          "associationsV3": {
+           "audioAssociations": {
+            "totalCount": 0
+           },
+           "videoAssociations": {
+            "totalCount": 0
+           }
+          },
+          "mediaType": "AUDIO"
+         }
+        }
+       },
+       {
+        "addedAt": {
+         "isoString": "2017-09-21T22:45:02Z"
+        },
+        "track": {
+         "_uri": "spotify:track:00Mb3DuaIH1kjrwOku9CGU",
+         "data": {
+          "__typename": "Track",
+          "name": "Sk8er Boi",
+          "albumOfTrack": {
+           "uri": "spotify:album:3zXjR3y2dUWklKmmp6lEhy",
+           "name": "Let Go",
+           "artists": {
+            "items": [
+             {
+              "profile": {
+               "name": "Avril Lavigne"
+              },
+              "uri": "spotify:artist:0p4nmQO2msCgU4IF37Wi3j"
+             }
+            ]
+           }
+          },
+          "artists": {
+           "items": [
+            {
+             "profile": {
+              "name": "Avril Lavigne"
+             },
+             "uri": "spotify:artist:0p4nmQO2msCgU4IF37Wi3j"
+            }
+           ]
+          },
+          "duration": {
+           "totalMilliseconds": 204000
+          },
+          "discNumber": 1,
+          "trackNumber": 3,
+          "playability": {
+           "playable": true
+          },
+          "contentRating": {
+           "label": "NONE"
+          },
+          "associationsV3": {
+           "audioAssociations": {
+            "totalCount": 0
+           },
+           "videoAssociations": {
+            "totalCount": 0
+           }
+          },
+          "mediaType": "AUDIO"
+         }
+        }
+       },
+       {
+        "addedAt": {
+         "isoString": "2020-01-01T00:00:00Z"
+        },
+        "track": {
+         "_uri": "spotify:track:0000000000000000000000",
+         "data": {
+          "__typename": "NotFound"
+         }
+        }
+       },
+       {
+        "addedAt": {
+         "isoString": "2017-09-21T22:21:27Z"
+        },
+        "track": {
+         "_uri": "spotify:track:23oxJmDc1V9uLUSmN2LIvx",
+         "data": {
+          "__typename": "Track",
+          "name": "Ocean Avenue",
+          "albumOfTrack": {
+           "uri": "spotify:album:24IBCzEJlHBI0ioxlSuSPA",
+           "name": "Ocean Avenue",
+           "artists": {
+            "items": [
+             {
+              "profile": {
+               "name": "Yellowcard"
+              },
+              "uri": "spotify:artist:3zxKH0qp3nBCuPZCZT5Vaf"
+             }
+            ]
+           }
+          },
+          "artists": {
+           "items": [
+            {
+             "profile": {
+              "name": "Yellowcard"
+             },
+             "uri": "spotify:artist:3zxKH0qp3nBCuPZCZT5Vaf"
+            }
+           ]
+          },
+          "duration": {
+           "totalMilliseconds": 198266
+          },
+          "discNumber": 1,
+          "trackNumber": 3,
+          "playability": {
+           "playable": true
+          },
+          "contentRating": {
+           "label": "NONE"
+          },
+          "associationsV3": {
+           "audioAssociations": {
+            "totalCount": 0
+           },
+           "videoAssociations": {
+            "totalCount": 0
+           }
+          },
+          "mediaType": "AUDIO"
+         }
+        }
+       }
+      ],
+      "pagingInfo": {
+       "offset": 0,
+       "limit": 50
+      },
+      "totalCount": 4
+     }
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,31 @@
+# Runs the app on virtual Android phones. Needs no secrets and publishes nothing.
+name: phone
+on:
+  push:
+    branches: [claude/lucid-ritchie-4jfcxe]
+    paths: [.github/workflows/phone.yml, .github/phone-test.sh]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: cd android && ./gradlew -q :app:assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: android/app/build/outputs/apk/debug/app-debug.apk, retention-days: 3 }
+  phone:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix: { api: [26, 29, 33, 34, 36] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apk }
+      - run: bash .github/phone-test.sh ${{ matrix.api }}

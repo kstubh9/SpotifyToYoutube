@@ -1,0 +1,257 @@
+{
+ "_evidence": "REAL (first 3 of 25 rows, totals edited), POST pathfinder/v2",
+ "_source": "TeamBitChord/BitChord-PC, captured 2026-10-16",
+ "body": {
+  "data": {
+   "playlistV2": {
+    "__typename": "Playlist",
+    "uri": "spotify:playlist:37i9dQZF1DZ06evO3nMr04",
+    "name": "This Is Kanye West",
+    "description": "This is Kanye West. The essential tracks, all in one playlist.",
+    "format": "artistsets",
+    "revisionId": "as7GAAAAAADXST32qLcUGuY8f7s6Z+Ox",
+    "content": {
+     "__typename": "PlaylistItemsPage",
+     "items": [
+      {
+       "addedAt": {
+        "isoString": "1970-01-01T00:00:00Z"
+       },
+       "attributes": [
+        {
+         "key": "decision_id",
+         "value": "ssp~065dee50e5d517419c800dae0f9c54a1aa6e"
+        }
+       ],
+       "itemV2": {
+        "__typename": "TrackResponseWrapper",
+        "data": {
+         "__typename": "Track",
+         "albumOfTrack": {
+          "artists": {
+           "items": [
+            {
+             "profile": {
+              "name": "Kanye West"
+             },
+             "uri": "spotify:artist:5K4W6rqBFWDnAN6FQUkS6x"
+            }
+           ]
+          },
+          "date": {
+           "isoString": "2007-09-11T00:00:00Z",
+           "precision": "DAY"
+          },
+          "name": "Graduation",
+          "uri": "spotify:album:4SZko61aMnmgvNhfhgTuD3"
+         },
+         "artists": {
+          "items": [
+           {
+            "profile": {
+             "name": "Kanye West"
+            },
+            "uri": "spotify:artist:5K4W6rqBFWDnAN6FQUkS6x"
+           },
+           {
+            "profile": {
+             "name": "Dwele"
+            },
+            "uri": "spotify:artist:7u6LfVyYpEzMpHLL7jTyvU"
+           }
+          ]
+         },
+         "contentRating": {
+          "label": "EXPLICIT"
+         },
+         "discNumber": 1,
+         "trackDuration": {
+          "totalMilliseconds": 237506
+         },
+         "mediaType": "AUDIO",
+         "name": "Flashing Lights",
+         "playability": {
+          "playable": true,
+          "reason": "PLAYABLE"
+         },
+         "playcount": "1937522053",
+         "playlistAudioAttributes": {
+          "bpm": 90.48200225830078,
+          "key": {
+           "camelotKey": {
+            "color": "#89e3f9",
+            "value": "11A"
+           },
+           "key": "F#",
+           "mode": "MODE_MINOR"
+          }
+         },
+         "trackNumber": 9,
+         "uri": "spotify:track:5TRPicyLGbAF2LGBFbHGvO"
+        }
+       },
+       "uid": "36353431386230393866643636313832"
+      },
+      {
+       "addedAt": {
+        "isoString": "1970-01-01T00:00:00Z"
+       },
+       "attributes": [
+        {
+         "key": "decision_id",
+         "value": "ssp~065dee50e5d517419c800dae0f9c54a1aa6e"
+        }
+       ],
+       "itemV2": {
+        "__typename": "TrackResponseWrapper",
+        "data": {
+         "__typename": "Track",
+         "albumOfTrack": {
+          "artists": {
+           "items": [
+            {
+             "profile": {
+              "name": "Kanye West"
+             },
+             "uri": "spotify:artist:5K4W6rqBFWDnAN6FQUkS6x"
+            }
+           ]
+          },
+          "date": {
+           "isoString": "2008-11-24T00:00:00Z",
+           "precision": "DAY"
+          },
+          "name": "808s & Heartbreak",
+          "uri": "spotify:album:3WFTGIO6E3Xh4paEOBY9OU"
+         },
+         "artists": {
+          "items": [
+           {
+            "profile": {
+             "name": "Kanye West"
+            },
+            "uri": "spotify:artist:5K4W6rqBFWDnAN6FQUkS6x"
+           }
+          ]
+         },
+         "contentRating": {
+          "label": "NONE"
+         },
+         "discNumber": 1,
+         "trackDuration": {
+          "totalMilliseconds": 211000
+         },
+         "mediaType": "AUDIO",
+         "name": "Heartless",
+         "playability": {
+          "playable": true,
+          "reason": "PLAYABLE"
+         },
+         "playcount": "2136612402",
+         "playlistAudioAttributes": {
+          "bpm": 87.9990005493164,
+          "key": {
+           "camelotKey": {
+            "color": "#aff68e",
+            "value": "3A"
+           },
+           "key": "A#",
+           "mode": "MODE_MINOR"
+          }
+         },
+         "trackNumber": 3,
+         "uri": "spotify:track:4EWCNWgDS8707fNSZ1oaA5"
+        }
+       },
+       "uid": "66663261633339313563316435633832"
+      },
+      {
+       "addedAt": {
+        "isoString": "1970-01-01T00:00:00Z"
+       },
+       "attributes": [
+        {
+         "key": "decision_id",
+         "value": "ssp~065dee50e5d517419c800dae0f9c54a1aa6e"
+        }
+       ],
+       "itemV2": {
+        "__typename": "TrackResponseWrapper",
+        "data": {
+         "__typename": "Track",
+         "albumOfTrack": {
+          "artists": {
+           "items": [
+            {
+             "profile": {
+              "name": "Kanye West"
+             },
+             "uri": "spotify:artist:5K4W6rqBFWDnAN6FQUkS6x"
+            }
+           ]
+          },
+          "date": {
+           "isoString": "2004-02-10T00:00:00Z",
+           "precision": "DAY"
+          },
+          "name": "The College Dropout",
+          "uri": "spotify:album:4Uv86qWpGTxf7fU7lG5X6F"
+         },
+         "artists": {
+          "items": [
+           {
+            "profile": {
+             "name": "Kanye West"
+            },
+            "uri": "spotify:artist:5K4W6rqBFWDnAN6FQUkS6x"
+           },
+           {
+            "profile": {
+             "name": "Syleena Johnson"
+            },
+            "uri": "spotify:artist:1lE6SEy8f84Zhjvp7r8yTD"
+           }
+          ]
+         },
+         "contentRating": {
+          "label": "EXPLICIT"
+         },
+         "discNumber": 1,
+         "trackDuration": {
+          "totalMilliseconds": 223506
+         },
+         "mediaType": "AUDIO",
+         "name": "All Falls Down",
+         "playability": {
+          "playable": true,
+          "reason": "PLAYABLE"
+         },
+         "playcount": "1172558008",
+         "playlistAudioAttributes": {
+          "bpm": 91.02999877929688,
+          "key": {
+           "camelotKey": {
+            "color": "#55f2d8",
+            "value": "1A"
+           },
+           "key": "G#",
+           "mode": "MODE_MINOR"
+          }
+         },
+         "trackNumber": 4,
+         "uri": "spotify:track:5SkRLpaGtvYPhw02vZhQQ9"
+        }
+       },
+       "uid": "35363166643064626236373738306430"
+      }
+     ],
+     "pagingInfo": {
+      "limit": 3,
+      "offset": 0
+     },
+     "totalCount": 3
+    }
+   }
+  }
+ }
+}

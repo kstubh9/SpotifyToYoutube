@@ -1,0 +1,12 @@
+{
+ "_evidence": "REAL",
+ "_source": "arif-banai/MusicBot, captured 2026-12-03",
+ "body": {
+  "data": {
+   "playlistV2": {
+    "__typename": "GenericError",
+    "message": "Failed to fetch playlist for uri spotify:playlist:abc, status code: 400 BAD_REQUEST"
+   }
+  }
+ }
+}

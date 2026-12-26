@@ -1,0 +1,15 @@
+{
+ "_evidence": "INFERRED values in a REAL shape (field names from redretep/spotifusion wire notes 2026-10-15 and Amingamerk/Lumen live test 2026-11-26)",
+ "_source": "GET spclient metadata/4/track/{gid}",
+ "body": {
+  "gid": "a734c1d4e4d84c4093c32d5bce9797a3",
+  "name": "Example",
+  "duration": 200000,
+  "external_id": [
+   {
+    "type": "isrc",
+    "id": "USXXX2600001"
+   }
+  ]
+ }
+}

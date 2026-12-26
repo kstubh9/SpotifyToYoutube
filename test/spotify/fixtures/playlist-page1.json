@@ -1,0 +1,344 @@
+{
+ "_evidence": "REAL (first 5 of 200 rows, totals edited)",
+ "_source": "arif-banai/MusicBot, captured 2026-12-03",
+ "body": {
+  "data": {
+   "playlistV2": {
+    "__typename": "Playlist",
+    "uri": "spotify:playlist:4YpAPlXAVfWMMAPwGoSSHf",
+    "name": "Millennial Nostalgia Road Trip",
+    "description": "",
+    "format": "",
+    "revisionId": "AAADVNFgiPX5NT2idK7wT9ijXYFKnFLG",
+    "content": {
+     "__typename": "PlaylistItemsPage",
+     "items": [
+      {
+       "addedAt": {
+        "isoString": "2017-09-21T22:08:31Z"
+       },
+       "attributes": [],
+       "itemV2": {
+        "__typename": "TrackResponseWrapper",
+        "data": {
+         "__typename": "Track",
+         "albumOfTrack": {
+          "artists": {
+           "items": [
+            {
+             "profile": {
+              "name": "blink-182"
+             },
+             "uri": "spotify:artist:6FBDaR13swtiWwGhX1WQsP"
+            }
+           ]
+          },
+          "date": {
+           "isoString": "1999-01-01T00:00:00Z",
+           "precision": "DAY"
+          },
+          "name": "Enema Of The State",
+          "uri": "spotify:album:1fF8kYX49s5Ufv4XEY5sjW"
+         },
+         "artists": {
+          "items": [
+           {
+            "profile": {
+             "name": "blink-182"
+            },
+            "uri": "spotify:artist:6FBDaR13swtiWwGhX1WQsP"
+           }
+          ]
+         },
+         "contentRating": {
+          "label": "NONE"
+         },
+         "discNumber": 1,
+         "trackDuration": {
+          "totalMilliseconds": 168000
+         },
+         "mediaType": "AUDIO",
+         "name": "All The Small Things",
+         "playability": {
+          "playable": true,
+          "reason": "PLAYABLE"
+         },
+         "playcount": "1672561885",
+         "playlistAudioAttributes": {
+          "bpm": 148.11900329589844,
+          "key": {
+           "camelotKey": {
+            "color": "#ee82d9",
+            "value": "8B"
+           },
+           "key": "C",
+           "mode": "MODE_MAJOR"
+          }
+         },
+         "trackNumber": 8,
+         "uri": "spotify:track:12qZHAeOyTf93YAWvGDTat"
+        }
+       },
+       "uid": "115f08859dee38f2"
+      },
+      {
+       "addedAt": {
+        "isoString": "2017-09-21T22:45:02Z"
+       },
+       "attributes": [],
+       "itemV2": {
+        "__typename": "TrackResponseWrapper",
+        "data": {
+         "__typename": "Track",
+         "albumOfTrack": {
+          "artists": {
+           "items": [
+            {
+             "profile": {
+              "name": "Avril Lavigne"
+             },
+             "uri": "spotify:artist:0p4nmQO2msCgU4IF37Wi3j"
+            }
+           ]
+          },
+          "date": {
+           "isoString": "2002-06-04T00:00:00Z",
+           "precision": "DAY"
+          },
+          "name": "Let Go",
+          "uri": "spotify:album:3zXjR3y2dUWklKmmp6lEhy"
+         },
+         "artists": {
+          "items": [
+           {
+            "profile": {
+             "name": "Avril Lavigne"
+            },
+            "uri": "spotify:artist:0p4nmQO2msCgU4IF37Wi3j"
+           }
+          ]
+         },
+         "contentRating": {
+          "label": "NONE"
+         },
+         "discNumber": 1,
+         "trackDuration": {
+          "totalMilliseconds": 204000
+         },
+         "mediaType": "AUDIO",
+         "name": "Sk8er Boi",
+         "playability": {
+          "playable": true,
+          "reason": "PLAYABLE"
+         },
+         "playcount": "931996040",
+         "playlistAudioAttributes": {
+          "bpm": 149.93699645996094,
+          "key": {
+           "camelotKey": {
+            "color": "#ff80b4",
+            "value": "7B"
+           },
+           "key": "F",
+           "mode": "MODE_MAJOR"
+          }
+         },
+         "trackNumber": 3,
+         "uri": "spotify:track:00Mb3DuaIH1kjrwOku9CGU"
+        }
+       },
+       "uid": "b4f322a4350ab6c6"
+      },
+      {
+       "addedAt": {
+        "isoString": "2017-09-21T22:21:27Z"
+       },
+       "attributes": [],
+       "itemV2": {
+        "__typename": "TrackResponseWrapper",
+        "data": {
+         "__typename": "Track",
+         "albumOfTrack": {
+          "artists": {
+           "items": [
+            {
+             "profile": {
+              "name": "Yellowcard"
+             },
+             "uri": "spotify:artist:3zxKH0qp3nBCuPZCZT5Vaf"
+            }
+           ]
+          },
+          "date": {
+           "isoString": "2003-01-01T00:00:00Z",
+           "precision": "DAY"
+          },
+          "name": "Ocean Avenue",
+          "uri": "spotify:album:24IBCzEJlHBI0ioxlSuSPA"
+         },
+         "artists": {
+          "items": [
+           {
+            "profile": {
+             "name": "Yellowcard"
+            },
+            "uri": "spotify:artist:3zxKH0qp3nBCuPZCZT5Vaf"
+           }
+          ]
+         },
+         "contentRating": {
+          "label": "NONE"
+         },
+         "discNumber": 1,
+         "trackDuration": {
+          "totalMilliseconds": 198266
+         },
+         "mediaType": "AUDIO",
+         "name": "Ocean Avenue",
+         "playability": {
+          "playable": true,
+          "reason": "PLAYABLE"
+         },
+         "playcount": "530783280",
+         "playlistAudioAttributes": {
+          "bpm": 173.73399353027344,
+          "key": {
+           "camelotKey": {
+            "color": "#56d9f8",
+            "value": "11B"
+           },
+           "key": "A",
+           "mode": "MODE_MAJOR"
+          }
+         },
+         "trackNumber": 3,
+         "uri": "spotify:track:23oxJmDc1V9uLUSmN2LIvx"
+        }
+       },
+       "uid": "2bb457130872a540"
+      },
+      {
+       "addedAt": {
+        "isoString": "2017-09-21T21:42:56Z"
+       },
+       "attributes": [],
+       "itemV2": {
+        "__typename": "TrackResponseWrapper",
+        "data": {
+         "__typename": "Track",
+         "albumOfTrack": {
+          "artists": {
+           "items": [
+            {
+             "profile": {
+              "name": "Kelly Clarkson"
+             },
+             "uri": "spotify:artist:3BmGtnKgCSGYIUhmivXKWX"
+            }
+           ]
+          },
+          "date": {
+           "isoString": "2004-01-17T00:00:00Z",
+           "precision": "DAY"
+          },
+          "name": "Breakaway",
+          "uri": "spotify:album:5gDAEao3VxFdbm8vS0koQq"
+         },
+         "artists": {
+          "items": [
+           {
+            "profile": {
+             "name": "Kelly Clarkson"
+            },
+            "uri": "spotify:artist:3BmGtnKgCSGYIUhmivXKWX"
+           }
+          ]
+         },
+         "contentRating": {
+          "label": "NONE"
+         },
+         "discNumber": 1,
+         "trackDuration": {
+          "totalMilliseconds": 188960
+         },
+         "mediaType": "AUDIO",
+         "name": "Since U Been Gone",
+         "playability": {
+          "playable": true,
+          "reason": "PLAYABLE"
+         },
+         "playcount": "1225158775",
+         "trackNumber": 2,
+         "uri": "spotify:track:3xrn9i8zhNZsTtcoWgQEAd"
+        }
+       },
+       "uid": "eba7d7045df6d12e"
+      },
+      {
+       "addedAt": {
+        "isoString": "2017-09-21T22:35:20Z"
+       },
+       "attributes": [],
+       "itemV2": {
+        "__typename": "TrackResponseWrapper",
+        "data": {
+         "__typename": "Track",
+         "albumOfTrack": {
+          "artists": {
+           "items": [
+            {
+             "profile": {
+              "name": "Bowling For Soup"
+             },
+             "uri": "spotify:artist:5ND0mGcL9SKSjWIjPd0xIb"
+            }
+           ]
+          },
+          "date": {
+           "isoString": "2004-09-11T00:00:00Z",
+           "precision": "DAY"
+          },
+          "name": "A Hangover You Don't Deserve",
+          "uri": "spotify:album:7JST4gPYSXFegyuk9nKFb0"
+         },
+         "artists": {
+          "items": [
+           {
+            "profile": {
+             "name": "Bowling For Soup"
+            },
+            "uri": "spotify:artist:5ND0mGcL9SKSjWIjPd0xIb"
+           }
+          ]
+         },
+         "contentRating": {
+          "label": "NONE"
+         },
+         "discNumber": 1,
+         "trackDuration": {
+          "totalMilliseconds": 193000
+         },
+         "mediaType": "AUDIO",
+         "name": "1985",
+         "playability": {
+          "playable": true,
+          "reason": "PLAYABLE"
+         },
+         "playcount": "459355238",
+         "trackNumber": 3,
+         "uri": "spotify:track:4UuHWIkAWnN176A2rx7YFB"
+        }
+       },
+       "uid": "059348518d738d87"
+      }
+     ],
+     "pagingInfo": {
+      "limit": 5,
+      "offset": 0
+     },
+     "totalCount": 8
+    }
+   }
+  }
+ }
+}
