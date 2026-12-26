@@ -11,7 +11,12 @@ put('PLgym', 'gym songs 💪', [1, 2, 3, 4, 5, 6]); put('PLother', 'Sunday Jazz'
 lists.get('PLgym').items[5].videoId = 'v6alt';                                      // same song under another upload
 const before = JSON.parse(JSON.stringify([...lists.values()])), calls = {};
 const row = t => ({ musicResponsiveListItemRenderer: { playlistItemData: { videoId: t.videoId, playlistSetVideoId: t.set }, flexColumns: [[{ text: t.title }], [{ text: t.artist, navigationEndpoint: { browseEndpoint: { browseId: 'UC1', browseEndpointContextSupportedConfigs: { browseEndpointContextMusicConfig: { pageType: 'MUSIC_PAGE_TYPE_ARTIST' } } } } }]].map(runs => ({ musicResponsiveListItemFlexColumnRenderer: { text: { runs } } })), fixedColumns: [{ musicResponsiveListItemFixedColumnRenderer: { text: { runs: [{ text: '3:20' }] } } }] } });
-const pageOf = p => ({ contents: { twoColumnBrowseResultsRenderer: { tabs: [{ tabRenderer: { content: { sectionListRenderer: { contents: [{ musicEditablePlaylistDetailHeaderRenderer: { playlistId: p.id, header: { musicResponsiveHeaderRenderer: { title: { runs: [{ text: p.title }] }, description: { musicDescriptionShelfRenderer: { description: { runs: [{ text: p.description }] } } }, secondSubtitle: { runs: [{ text: p.items.length + ' tracks' }] } } } } }] } } } }], secondaryContents: { sectionListRenderer: { contents: [{ musicPlaylistShelfRenderer: { playlistId: p.id, contents: p.items.map(row) } }] } } } } });
+const phone = process.env.LAYOUT === 'phone', seen = new Set();
+const pageOf = p => phone ? phonePage(p) : ({ contents: { twoColumnBrowseResultsRenderer: { tabs: [{ tabRenderer: { content: { sectionListRenderer: { contents: [{ musicEditablePlaylistDetailHeaderRenderer: { playlistId: p.id, header: { musicResponsiveHeaderRenderer: { title: { runs: [{ text: p.title }] }, description: { musicDescriptionShelfRenderer: { description: { runs: [{ text: p.description }] } } }, secondSubtitle: { runs: [{ text: p.items.length + ' tracks' }] } } } } }] } } } }], secondaryContents: { sectionListRenderer: { contents: [{ musicPlaylistShelfRenderer: { playlistId: p.id, contents: p.items.map(row) } }] } } } } });
+function phonePage(p) {
+  if (p.id.startsWith('PLnew') && !seen.has(p.id)) { seen.add(p.id); return { contents: { messageRenderer: {} } }; }   // not ready right after creation
+  return { header: { musicEditablePlaylistDetailHeaderRenderer: { playlistId: p.id, header: { musicDetailHeaderRenderer: { title: { runs: [{ text: p.title }] }, description: { runs: [{ text: p.description }] }, secondSubtitle: { runs: [{ text: p.items.length + ' songs' }] } } } } }, contents: { singleColumnBrowseResultsRenderer: { tabs: [{ tabRenderer: { content: { sectionListRenderer: { contents: [{ musicPlaylistShelfRenderer: { playlistId: p.id, contents: p.items.map(row) } }] } } } }] } } };
+}
 function api(ep, b) {
   calls[ep] = (calls[ep] || 0) + 1;
   if (ep === 'account/account_menu') return { x: { activeAccountHeaderRenderer: { accountName: { simpleText: 'Test Person' }, email: { simpleText: 'test@example.com' } } } };
@@ -69,9 +74,12 @@ const file = { name: 'spotify_playlists.zip', mimeType: 'application/zip', buffe
   await page.locator('select[data-name="Liked Songs"]').selectOption('skip');
   await tap('Try it with 5 songs first'); await see('Paused'); assert.equal(lists.size, 2);   // broken search must not look like success
   broken = false; await tap('Continue'); await see('The test worked'); assert.equal(lists.size, 3); assert.equal([...lists.values()][2].items.length, 5); await shot('4-trial');
+  await tap('Undo this transfer'); await tap('Undo this transfer'); await see('Undone'); assert.equal(lists.size, 2);
+  await tap('Start again'); await tap(/Use the file from last time/); await tap('Yes, use this account'); await see('Check the plan'); assert.equal(await pick('Gym'), 'PLgym');
+  await tap('Try it with 5 songs first'); await see('The test worked');
   await tap('Do the rest'); await see('Check the plan'); assert.equal(await pick('Liked Songs'), 'skip');   // choices survive the trial
   await page.locator('select[data-name="Liked Songs"]').selectOption('create'); await tap('Move everything');
-  while ((calls.search || 0) < 45) await new Promise(r => setTimeout(r, 5));
+  while ((calls.search || 0) < 50) await new Promise(r => setTimeout(r, 5));
   await shot('5-running'); await page.close({ runBeforeUnload: false });                // tab killed mid-run
   await open(); await tap('Continue'); await see('All done'); await shot('6-done');
   const by = t => [...lists.values()].find(p => p.title === t), ids = p => p.items.map(i => i.videoId);

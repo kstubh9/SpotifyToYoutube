@@ -100,6 +100,7 @@ async function pairScreen() {
     await notes.put('job', job); await work(job, plan);
   };
   show(el('h1', 'h', 'Check the plan'), el('p', 'p', 'Change anything that looks wrong. Existing playlists only gain songs; nothing is removed or moved.'),
+    mine.unread ? el('div', 'err', many(mine.unread, 'playlist') + ' could not be read and cannot be paired. Check that nothing below would make a second copy.') : null,
     ...section('Please check', 'These look related, but I am not sure.', ask), ...section('Same playlist on both', 'Only the missing songs will be added.', join), ...section('New to YouTube Music', 'Each becomes a new private playlist.', make),
     tap('Try it with 5 songs first', begin(true)), tap('Move everything', begin(false), 'plain'), el('p', 'small', 'A backup list of your current playlists is saved to Downloads first.'));
 }

@@ -10,6 +10,7 @@ const toTrack = t => ({ videoId: t.videoId, title: t.title, artists: t.artists, 
 
 /** Every playlist in the library with its songs. A short read is repeated once; two equal reads are believed. */
 async function scan(yt, sleep, onProgress, extra = []) {
+  let readOk = 0, unread = 0, last = null;
   const out = [], lib = (await yt.library()).filter(p => !/^(LM|SE|WL)$/.test(p.id));
   for (const id of extra) if (!lib.some(p => p.id === id)) lib.push({ id, title: '', owned: null }); // made by us, maybe not listed yet
   for (const [i, p] of lib.entries()) {
@@ -18,13 +19,18 @@ async function scan(yt, sleep, onProgress, extra = []) {
     let r;
     try { r = await yt.playlist(p.id); } catch (e) {
       if (p.owned || !['not-found', 'bad-shape', 'http'].includes(e.kind)) throw e;
+      if (e.kind !== 'not-found') { unread++; last = e; }
       if (!extra.includes(p.id)) out.push({ id: p.id, name: p.title, editable: false, tracks: [] });
       continue;
     }
+    readOk++;
     if (!r.complete) { await sleep(3000); const again = await yt.playlist(p.id); again.complete = again.complete || again.tracks.length === r.tracks.length; r = again; }
     out.push({ id: p.id, name: r.title || p.title, editable: r.owned, description: r.description, complete: r.complete, tracks: r.tracks.map(toTrack), raw: r.tracks.map(t => [t.videoId, t.setVideoId, t.title, t.artists.map(a => a.name).join(', ')]) });
     await sleep(500);
   }
+  // Planning without knowing the existing playlists would create second copies of them.
+  if (unread && !readOk) throw last;
+  out.unread = unread;
   return out;
 }
 
@@ -67,7 +73,9 @@ function transport(yt, notes, sleep) {
   };
   return {
     listPlaylists: () => translated(() => yt.library()),
-    readPlaylist: id => translated(async () => { const p = await yt.playlist(id); return { title: p.title, description: p.description, count: p.count, items: p.tracks }; }),
+    readPlaylist: id => translated(async () => {
+      const p = await yt.playlist(id).catch(e => { if (e.kind === 'bad-shape' || e.kind === 'not-found') throw new TransportError('unclear', e.message); throw e; }); // new playlists take a moment
+      return { title: p.title, description: p.description, count: p.count, items: p.tracks }; }),
     readCount: id => translated(async () => { const d = YTM.parsePlaylist(await yt.call('browse', { browseId: 'VL' + id })); return d.count; }),
     search: tr => translated(async () => {
       if (tr.v) return tr.v;

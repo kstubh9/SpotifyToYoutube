@@ -1,7 +1,7 @@
 'use strict';
 /* node build.js -> cratehop.user.js (one file, no dependencies, nothing loaded at run time) */
 const fs = require('fs'), path = require('path');
-const VERSION = '1.0.1', order = ['parse-export', 'source', 'ytm', 'matcher', 'pairing', 'runner', 'engine', 'app'];
+const VERSION = '1.0.2', order = ['parse-export', 'source', 'ytm', 'matcher', 'pairing', 'runner', 'engine', 'app'];
 const head = `// ==UserScript==
 // @name         Cratehop
 // @namespace    cratehop

@@ -191,20 +191,28 @@
     }
   }
 
+  /** Which renderers an unexpected answer consists of. Structure names only, so it is safe to show in a screenshot. */
+  function outline(data) {
+    const names = new Set()
+    const walk = (n, depth) => { if (!n || typeof n !== "object" || depth > 14) return; for (const k in n) { if (!Array.isArray(n) && /Renderer$|Continuation$/.test(k)) names.add(k); walk(n[k], depth + 1) } }
+    walk(dig(data, "header"), 0); walk(dig(data, "contents"), 0)
+    return [...Object.keys(data || {}), ">", ...[...names].slice(0, 8)].join(" ")
+  }
   function parsePlaylist(data) {
     const two = dig(data, "contents", "twoColumnBrowseResultsRenderer")
-    const top = dig(two, "tabs", 0, "tabRenderer", "content", "sectionListRenderer", "contents", 0) || {}
-    const editable = top.musicEditablePlaylistDetailHeaderRenderer // only on playlists this account can edit [CAPTURE]
-    const header = dig(editable, "header", "musicResponsiveHeaderRenderer") || top.musicResponsiveHeaderRenderer
-    const shelf = collect(dig(two, "secondaryContents", "sectionListRenderer", "contents"), "musicPlaylistShelfRenderer")[0]
-    if (!header && !shelf) throw new YtmError("bad-shape", "not a playlist page") // album lists have rows but no header [CAPTURE]
+    // Phones get another arrangement of the same parts than the two-column desktop page, so look for the parts by name.
+    const editable = collect(data, "musicEditablePlaylistDetailHeaderRenderer")[0] // only on playlists this account can edit [CAPTURE]
+    const find = (n) => collect(n, "musicResponsiveHeaderRenderer")[0] || collect(n, "musicDetailHeaderRenderer")[0]
+    const header = find(dig(editable, "header")) || find(dig(data, "header")) || find(dig(data, "contents"))
+    const shelf = collect(dig(two, "secondaryContents", "sectionListRenderer", "contents") || dig(data, "contents"), "musicPlaylistShelfRenderer")[0]
+    if (!header && !shelf) throw new YtmError("bad-shape", "not a playlist page {" + outline(data) + "}") // names of parts only, never content
     const runs = arr(dig(header, "secondSubtitle", "runs"))
     const items = arr(dig(shelf, "contents"))
     return {
       id: dig(editable, "playlistId") || dig(shelf, "playlistId") || null,
       title: text(dig(header, "title")),
       owned: !!editable,
-      description: text(dig(header, "description", "musicDescriptionShelfRenderer", "description")),
+      description: text(dig(header, "description", "musicDescriptionShelfRenderer", "description") || dig(header, "description")),
       privacy: dig(editable, "editHeader", "musicPlaylistEditHeaderRenderer", "privacy") || null,
       count: runs.length ? firstNumber(dig(runs[runs.length > 3 ? 2 : 0], "text")) : null, // index rule from ytmusicapi
       tracks: items.map(parseRow).filter(Boolean),

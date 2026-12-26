@@ -217,7 +217,7 @@
           this._fatal(e);
           if (e.kind === 'throttled') { await this._throttled(e); continue; }
           if (e.kind === 'rejected' || e.kind === 'gated') throw e;
-          if (n >= this.o.transient.max) throw new Stop('no connection');
+          if (n >= this.o.transient.max) throw new Stop('No usable answer from YouTube Music: ' + e.message);
           await this.clock.sleep(backoff(this.o.transient, n++, this.rng));
         }
       }
