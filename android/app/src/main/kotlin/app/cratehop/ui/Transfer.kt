@@ -42,6 +42,7 @@ import app.cratehop.contract.SyncEvery
 @Composable internal fun ProgressScreen(crate: Cratehop, onBack: () -> Unit, onFix: (Fix) -> Unit, onMatches: () -> Unit, onMissing: () -> Unit, onRun: (String) -> Unit) {
     val s by crate.status.collectAsStateWithLifecycle(); var stopping by rememberSaveable { mutableStateOf(false) }
     if (s.phase == Phase.DONE) return DoneScreen(crate, onBack, onMatches, onMissing, onRun)
+    if (s.phase == Phase.IDLE) return Page(str(R.string.idle_title), onBack = onBack, bottom = { Main(str(R.string.go_home), onBack) }) { item { Body(str(R.string.idle_body)) } }
     val m = statusMessage(s); val panel = s.needs != null || s.phase == Phase.WAITING || s.phase == Phase.PAUSED; val undoing = s.phase == Phase.UNDOING; val plain = str(R.string.state_running)
     Page(str(if (undoing) R.string.undo_title else if (s.phase == Phase.PAUSED) R.string.progress_paused else if (s.needs != null && m.fix != null) R.string.home_needs else R.string.progress_title), onBack = onBack, bottom = when (s.phase) {
         Phase.RUNNING, Phase.WAITING -> { { FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Arrangement.Center) { Quiet(str(R.string.stop_transfer), { stopping = true }, danger = true); Second(str(R.string.pause), { crate.pause() }) } } }

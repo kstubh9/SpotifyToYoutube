@@ -143,6 +143,8 @@
   <string name="good_to_know">Good to know</string>
   <!-- progress -->
   <string name="progress_title">Adding your songs</string>
+  <string name="idle_title">Nothing is running</string>
+  <string name="idle_body">Start a transfer from home. What was added earlier is in History.</string>
   <string name="progress_paused">Paused</string>
   <string name="undo_title">Undoing</string>
   <string name="state_starting">Getting ready</string>

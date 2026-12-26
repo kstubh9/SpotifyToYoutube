@@ -38,8 +38,10 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.cratehop.R
@@ -100,8 +102,8 @@ import app.cratehop.contract.Track
 
 /** A page, not a dialog: with the keyboard open and big text, a dialog has no room left. */
 @Composable private fun NameScreen(title: String, start: String, taken: List<String>, save: String, onClose: () -> Unit, onSave: (String) -> Unit) {
-    var name by rememberSaveable { mutableStateOf(start) }; val clean = name.trim(); val used = clean.lowercase() in taken; val ok = clean.isNotEmpty() && !used; val focus = remember { FocusRequester() }
+    var name by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue(start, TextRange(start.length))) }; val clean = name.text.trim(); val used = clean.lowercase() in taken; val ok = clean.isNotEmpty() && !used; val focus = remember { FocusRequester() }
     BackHandler(onBack = onClose); LaunchedEffect(Unit) { focus.requestFocus() }
-    Page(title, onBack = onClose, bottom = { Main(save, { onSave(clean) }, enabled = ok) }) { item { OutlinedTextField(name, { name = it.take(100) }, Modifier.fillMaxWidth().focusRequester(focus), label = { Text(str(R.string.playlist_name)) }, singleLine = true, isError = used, shape = MaterialTheme.shapes.medium,
+    Page(title, onBack = onClose, bottom = { Main(save, { onSave(clean) }, enabled = ok) }) { item { OutlinedTextField(name, { if (it.text.length <= 100) name = it }, Modifier.fillMaxWidth().focusRequester(focus), label = { Text(str(R.string.playlist_name)) }, singleLine = true, isError = used, shape = MaterialTheme.shapes.medium,
         supportingText = if (used) { { Text(str(R.string.name_taken)) } } else null, keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { if (ok) onSave(clean) })) } }
 }

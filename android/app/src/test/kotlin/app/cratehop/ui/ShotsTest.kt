@@ -64,6 +64,7 @@ class ShotsTest(private val look: String, private val size: String, private val 
         shot("05-confirm", true) { ConfirmScreen(ready, none, none, none) }
         val running = Status(Phase.RUNNING, "Adding songs", null, "Slow Sunday", 212, 436, 28)
         shot("06-progress") { ProgressScreen(status(running), none, any, none, none, any) }
+        shot("06-idle") { ProgressScreen(status(Status(Phase.IDLE, "")), none, any, none, none, any) }
         shot("06-progress-paused") { ProgressScreen(status(running.copy(phase = Phase.PAUSED)), none, any, none, none, any) }
         shot("06-progress-stop", act = { tap("Stop transfer") }) { ProgressScreen(status(running), none, any, none, none, any) }
         for (n in Need.entries) shot("06-need-" + n.name.lowercase()) { ProgressScreen(status(running.copy(phase = Phase.WAITING, needs = n, resumesAt = 1_792_000_000_000, minutesLeft = null)), none, any, none, none, any) }
