@@ -11,13 +11,12 @@ import androidx.test.platform.app.InstrumentationRegistry
 import app.cratehop.contract.SignIn
 import app.cratehop.contract.YtmPage.Reply
 import app.cratehop.spotify.WebSpotify
+import app.cratehop.ui.HasCratehop
 import app.cratehop.ytm.WebYtmPage
 import java.net.Socket
 import java.security.MessageDigest
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -31,9 +30,9 @@ import kotlin.coroutines.resume
 internal object Rig {
     val instrumentation get() = InstrumentationRegistry.getInstrumentation()
     val app: Context get() = instrumentation.targetContext.applicationContext
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    val spotify by lazy { WebSpotify(app, scope) }
-    val ytm by lazy { WebYtmPage(app, scope) }
+    /** The app's own instances: there must be only one of each. */
+    val spotify by lazy { (app as HasCratehop).cratehop.spotify as WebSpotify }
+    val ytm by lazy { (app as HasCratehop).cratehop.youTubeMusic as WebYtmPage }
 
     fun say(text: String) { Log.i("RIG", text) }
     fun onPhone(seconds: Long = 120, what: suspend () -> Unit) = runBlocking { withTimeout(seconds * 1000) { what() } }

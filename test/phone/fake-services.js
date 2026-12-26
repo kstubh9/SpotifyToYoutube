@@ -11,7 +11,7 @@ const COOKIES = { a: 'fakeA', b: 'fakeB' }, WHO = { a: ['1001||', 'Test Person',
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function createWorld(o = {}) {
-  const w = { faults: [], log: [], hosts: {}, unknown: [], removed: 0, deleted: 0, writes: {}, seq: 0, stale: false, spotify: 'in', google: '', lists: new Map(), next: new Map() };
+  const w = { faults: [], log: [], api: [], hosts: {}, unknown: [], removed: 0, deleted: 0, writes: {}, seq: 0, stale: false, spotify: 'in', google: '', lists: new Map(), next: new Map() };
   const item = (n) => ({ n, videoId: 's' + String(n).padStart(10, '0'), set: 'SET' + ++w.seq });
   const add = (id, title, songs, extra) => w.lists.set(id, Object.assign({ id, title, description: '', items: songs.map(item), owned: true }, extra));
   add('PLfakeGym', 'Gym', [0, 1, 2, 3, 4]); add('PLfakeJazz', 'Sunday Jazz', [9001, 9002]); add('PLfakeSaved', 'Someone else', [7001], { owned: false });
@@ -24,7 +24,7 @@ function createWorld(o = {}) {
   /** What was there at the start and is not any more. Must always be empty unless a test undoes something. */
   w.gone = () => w.before.flatMap(([id, sets]) => { const now = new Set((w.lists.get(id) || { items: [] }).items.map((i) => i.set)); return sets.filter((s) => !now.has(s)).map((s) => id + '/' + s); });
   w.state = () => ({ lists: [...w.lists.values()].map((p) => ({ id: p.id, title: p.title, description: p.description, songs: p.items.map((i) => i.videoId) })),
-    removed: w.removed, deleted: w.deleted, gone: w.gone(), writes: w.writes, hosts: w.hosts, unknown: w.unknown, spotifyOps: w.player.log.ops.length, log: w.log.slice(-400) });
+    removed: w.removed, deleted: w.deleted, gone: w.gone(), writes: w.writes, hosts: w.hosts, unknown: w.unknown, spotifyOps: w.player.log.ops.length, api: w.api, log: w.log.slice(-400) });
   return w;
 }
 
@@ -98,7 +98,8 @@ function answer(w, host, url, req, body) {
     }
     const auth = /^SAPISIDHASH (\d+)_([0-9a-f]{40})/.exec(req.headers.authorization || ''), sid = jar.SAPISID || jar['__Secure-3PAPISID'];
     if (w.stale || !mine || !auth || auth[2] !== crypto.createHash('sha1').update(`${auth[1]} ${sid} https://music.youtube.com`).digest('hex')) return { status: 401, ...json({ error: { code: 401, status: 'UNAUTHENTICATED', message: 'fake: not signed in' } }) };
-    const ep = p.slice('/youtubei/v1/'.length), d = musicApi(w, ep, JSON.parse(body || '{}'));
+    const ep = p.slice('/youtubei/v1/'.length); w.api.push([Date.now(), ep]);
+    const d = musicApi(w, ep, JSON.parse(body || '{}'));
     if (/^(playlist|browse\/)/.test(ep)) w.writes[ep] = (w.writes[ep] || 0) + 1;
     if (typeof d === 'number') { if (d === 404 && !ep.startsWith('browse')) w.unknown.push(ep); return { status: d, ...json({ error: { code: d, status: 'FAKE', message: 'fake refusal' } }) }; }
     d.responseContext = { serviceTrackingParams: [{ service: 'GFEEDBACK', params: [{ key: 'logged_in', value: '1' }] }] };

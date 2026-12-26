@@ -6,7 +6,6 @@ on:
     paths: [.github/workflows/phone.yml, .github/phone-test.sh, 'test/phone/**', 'android/app/src/androidTest/**']
 permissions:
   contents: read
-concurrency: { group: phone, cancel-in-progress: true }
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -17,8 +16,9 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - run: |
-          (cd android && ./gradlew -q :app:assembleDebug :app:assembleDebugAndroidTest)
+          (cd android && ./gradlew -q :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleRelease)
           mkdir out && cp android/app/build/outputs/apk/debug/app-debug.apk out/ && cp android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk out/rig.apk
+          "$(ls -d $ANDROID_HOME/build-tools/*/ | tail -1)apksigner" sign --ks ~/.android/debug.keystore --ks-pass pass:android --out out/release.apk android/app/build/outputs/apk/release/app-release-unsigned.apk
       - name: An older build, signed with the same debug key, to update from
         run: |
           git worktree add /tmp/old "$(cat test/phone/older-build.txt)"
@@ -28,15 +28,15 @@ jobs:
   phone:
     needs: build
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 75
     strategy:
       fail-fast: false
-      matrix: { api: ['29'] }
+      matrix: { api: ['34'], parts: [tests, basic, hard, release] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { name: apk }
-      - run: bash .github/phone-test.sh ${{ matrix.api }} "tests app" 1
+      - run: bash .github/phone-test.sh ${{ matrix.api }} "${{ matrix.parts }}" 1
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: 'shots-${{ matrix.api }}', path: shots, retention-days: 3, if-no-files-found: ignore }
+        with: { name: 'shots-${{ matrix.api }}-${{ matrix.parts }}', path: shots, retention-days: 3, if-no-files-found: ignore }
