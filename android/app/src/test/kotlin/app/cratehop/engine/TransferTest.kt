@@ -44,7 +44,7 @@ class TransferTest {
         val s = p.finish()
         assertEquals(s.toString(), Phase.DONE, s.phase); assertEquals("Added 28 songs", s.headline); check(p, before)
         assertEquals("spotify:track:t666", p.app.missing.value.single().track.uri); assertEquals(1, p.app.runs.value.size); assertTrue(p.app.runs.value[0].undoable)
-        assertEquals(28, p.app.runs.value[0].rows.sumOf { it.added }); assertFalse(p.background.awake); assertNotNull(p.app.db["proved:me"])
+        assertEquals(28, p.app.runs.value[0].rows.sumOf { it.added }); assertEquals(setOf(LIKED, gym, road), p.app.runs.value[0].rows.map { it.key }.toSet()); assertFalse(p.background.awake); assertNotNull(p.app.db["proved:me"])
     }
     @Test fun theFirstFiveSongsAreATest() = runBlocking {
         val p = library(phone()); p.music.ignoreAdds = true
@@ -185,7 +185,7 @@ class TransferTest {
     }
     @Test fun restoreAddsBackWhatIsMissing() = runBlocking {
         val p = library(phone()); p.transfer(); val run = p.app.runs.value[0].id; val l = p.music.lists["PLgym"]!!; l.items.removeAll { it.videoId in setOf("v2", "v4", "v8") }; val left = l.items.toList()
-        p.app.restore(run); p.app.settle(); val s = p.finish(); assertEquals("Brought back 2 songs", s.headline); assertEquals(left, l.items.take(left.size)); assertEquals(setOf("v2", "v4"), p.music.ids(l).drop(left.size).toSet())
+        p.app.restore(run); p.app.settle(); val s = p.finish(); assertEquals("Brought back 2 songs", s.headline); assertTrue(p.app.runs.value[0].rows.single { it.added > 0 }.key.startsWith(gym)); assertEquals(left, l.items.take(left.size)); assertEquals(setOf("v2", "v4"), p.music.ids(l).drop(left.size).toSet())
         p.music.lists.remove("PLgym"); p.app.restore(run); p.app.settle(); p.finish(); assertEquals(6, p.music.byTitle("gym songs 💪").single().items.size)
     }
 
@@ -204,7 +204,7 @@ class TransferTest {
     @Test fun splitGoesIntoItsOwnPlaylistsAndIsFoundAgain() = runBlocking {
         val p = phone(byHalf); p.spotify.put(LIKED, "Liked Songs", (10..29).toList()); p.prepare(); p.app.suggestSplit(LIKED); while (p.app.plan.value!!.rows[0].split == null) kotlinx.coroutines.delay(5); p.app.settle()
         assertEquals(2, p.app.plan.value!!.newPlaylists); assertEquals(20, p.app.plan.value!!.songsToAdd); p.start(); p.finish()
-        assertEquals(mapOf("Calm" to 10, "Loud" to 10), p.music.lists.values.associate { it.title to it.items.size }); val after = p.music.snapshot()
+        assertTrue(p.app.runs.value[0].rows.run { size == 2 && all { it.key.startsWith(LIKED) && it.key != LIKED } }); assertEquals(mapOf("Calm" to 10, "Loud" to 10), p.music.lists.values.associate { it.title to it.items.size }); val after = p.music.snapshot()
         assertEquals(0, p.prepare().songsToAdd); val split = p.app.plan.value!!.rows[0].split!!
         p.app.setSplit(LIKED, split.copy(mode = SplitMode.BOTH)); p.app.settle(); assertEquals(1, p.app.plan.value!!.newPlaylists); p.start(); p.finish()
         assertEquals(3, p.music.lists.size); assertEquals(20, p.music.byTitle("Liked Songs (Spotify)").single().items.size); for ((id, items) in after) assertEquals(items, p.music.lists[id]!!.items)
@@ -250,7 +250,7 @@ class TransferTest {
     @Test fun resultsOfSideActionsAreTold() = runBlocking {
         val p = library(phone(byHalf)); suspend fun told(): Notice { val n = p.app.notice.first { it != null }!!; p.app.seen(n.id); assertNull(p.app.notice.value); return n }
         p.app.restore("nothing"); told().run { assertTrue(failed); assertEquals("nothing", about) }
-        p.app.suggestSplit(LIKED); assertTrue(told().failed)
+        p.app.suggestSplit(LIKED); told().run { assertTrue(failed); assertEquals(LIKED, about) }
         p.prepare(); assertEquals((80..90).map { "Song Number $it" }, p.app.songs(LIKED).map { it.title }); assertTrue(p.app.songs("strange").isEmpty())
         p.app.suggestSplit(LIKED); told().run { assertFalse(failed); assertEquals(LIKED, about); assertEquals("Sorted into 2 groups", text) }; p.app.setSplit(LIKED, null); p.app.settle()
         p.app.findBetterVersions(); assertTrue(told().failed); p.app.swap("s1"); assertEquals("s1", told().about)
@@ -268,7 +268,7 @@ class TransferTest {
         val p = Phone(files = files).also { phones += it }; p.music.signedIn = null
         p.app.prepareFromFiles(emptyList()); assertEquals(Phase.READING, p.app.status.value.phase); p.app.settle(); assertEquals(Need.SIGN_IN_YTM, p.app.status.value.needs)
         p.music.signedIn = "me"; p.app.resume(); p.app.settle(); assertEquals(2, reads); assertEquals("From a file", p.app.plan.value!!.rows.single().source.name); assertEquals(2, p.app.songs("spotify:playlist:csv1").size)
-        p.start(); p.finish(); assertEquals(2, p.music.byTitle("From a file").single().items.size)
+        p.start(); p.finish(); assertEquals(2, p.music.byTitle("From a file").single().items.size); assertEquals("spotify:playlist:csv1", p.app.runs.value[0].rows.single().key)
     }
     @Test fun oneAtATime() = runBlocking {
         val p = library(phone()); p.prepare(); p.start(); var second: Outcome? = null; val at = p.music.n + 5; p.music.fault = { _, n -> if (n == at) second = runBlocking { p.app.drive() }; null }

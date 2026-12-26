@@ -27,7 +27,7 @@ class BackgroundTest {
     private val app: Application = ApplicationProvider.getApplicationContext(); private val b = AndroidBackground(app)
     private fun work(name: String) = WorkManager.getInstance(app).getWorkInfosForUniqueWork(name).get().filter { it.state != WorkInfo.State.CANCELLED }
 
-    @Before fun workManager() { WorkManager.initialize(app, Configuration.Builder().setExecutor(Runnable::run).setTaskExecutor(Runnable::run).build()) }
+    @Before fun workManager() { if (!WorkManager.isInitialized()) WorkManager.initialize(app, Configuration.Builder().build()) }
     @Test fun aTransferIsAUserInitiatedJob() {
         b.begin(); val j = app.getSystemService(JobScheduler::class.java).allPendingJobs.single { it.service.className == TransferJob::class.java.name }
         assertTrue(j.isUserInitiated); assertTrue(j.estimatedNetworkUploadBytes > 0 && j.estimatedNetworkDownloadBytes > 0); assertTrue(j.requiredNetwork!!.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET))

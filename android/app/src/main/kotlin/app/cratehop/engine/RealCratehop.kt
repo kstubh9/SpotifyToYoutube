@@ -148,6 +148,14 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
     private fun links(): Map<String, String> = db["links"]?.let { data.decodeFromString(it) } ?: emptyMap()
     /** Playlists copied before, short id to name. */
     private fun names(): Map<String, String> = db["names"]?.let { data.decodeFromString(it) } ?: emptyMap()
+    /** Short id to the id Spotify or the file gave it. */
+    private fun ids(): Map<String, String> = db["ids"]?.let { data.decodeFromString(it) } ?: emptyMap()
+    /** Row keys as the interface sees them start with the whole source id; it recognises copied playlists by that. */
+    private fun outside(r: RunRec, row: RowRec, ids: Map<String, String>, links: Map<String, String>): String {
+        val key = if (r.kind == Run.Kind.RESTORE.name) links.entries.firstOrNull { it.value == row.id }?.key ?: return row.key else row.key
+        val sid = ids.keys.filter { key == it || key.startsWith(it + "x") }.maxByOrNull { it.length } ?: return row.key
+        return ids.getValue(sid) + key.drop(sid.length) + if (key != row.key) "/" + row.key else ""
+    }
     private fun savedSplits(): Map<String, SplitRec> = db["splits"]?.let { data.decodeFromString(it) } ?: emptyMap()
     private inline fun <reified T> put(k: String, v: T) = db.put(k, data.encodeToString(v))
 
@@ -249,7 +257,8 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
     override fun suggestSplit(sourceId: String) = aside(sourceId) {
         val tracks = songs(sourceId).ifEmpty { throw SourceException(SourceException.Kind.UNREADABLE, "There are no songs to sort. Read your playlists again.") }
         val groups = (mood ?: throw SourceException(SourceException.Kind.UNREADABLE, "This version cannot sort by mood yet.")).split(tracks).filter { it.trackUris.isNotEmpty() }
-        if (groups.size < 2) "These songs are too alike to split by mood." else { setSplit(sourceId, MoodSplit(SplitMode.SPLIT, groups)); "Sorted into ${groups.size} groups" }
+        if (groups.size < 2) throw SourceException(SourceException.Kind.UNREADABLE, "These songs are too alike to split by mood.")
+        setSplit(sourceId, MoodSplit(SplitMode.SPLIT, groups)); "Sorted into ${groups.size} groups"
     }
 
     /** Whatever a person moved around: every song ends up in exactly one group. */
@@ -269,6 +278,7 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
         db.tx {
             for (r in chosen) { val s = sources.getValue(r.id); db.remember(r.id, s.tracks.map { it.uri }, s.complete) }
             put("links", links() + data.decodeFromJsonElement<Map<String, String>>(job.getValue("links")))
+            put("ids", ids() + chosen.associate { it.id to sources.getValue(it.id).list.id })
             put("names", names() + chosen.associate { it.id to sources.getValue(it.id).list.name })
             db.put("account", who.key); (spotify.account.value as? Account.SignedIn)?.key?.takeIf { it != "unknown" }?.let { db.put("spotifyKey", it) }
             if (work.getValue("playlists").jsonArray.isNotEmpty()) db.save(RunRec(id, Run.Kind.TRANSFER.name, clock.now(), who.key, canary = db["proved:" + who.key] == null), work.toString())
@@ -486,8 +496,9 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
 
     // ---------------------------------------------------------------- history
     override fun undo(runId: String, rowKey: String?) { act {
-        val r = db.run(runId) ?: return@act
-        db.change(runId) { it.copy(open = false, finished = it.finished ?: clock.now(), undo = rowKey ?: "*", paused = false, need = null, resumeAt = 0, fails = 0) }
+        val r = db.run(runId) ?: return@act; val ids = ids(); val links = links()
+        val row = rowKey?.let { k -> (r.rowList().firstOrNull { outside(r, it, ids, links) == k } ?: return@act).key }
+        db.change(runId) { it.copy(open = false, finished = it.finished ?: clock.now(), undo = row ?: "*", paused = false, need = null, resumeAt = 0, fails = 0) }
         if (r.open || gate.isLocked) halt()
         show(); begin()
     } }
@@ -520,8 +531,9 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
     private fun RunRec.rowList(): List<RowRec> = data.decodeFromString(rows)
     /** Brings the lists on the screen in line with the database. */
     private fun show() {
+        val ids = ids(); val links = links()
         runs.value = db.runs().asReversed().map { r ->
-            val rows = r.rowList().map { RunRow(it.key, it.title, it.created, it.added, it.there, it.missing, it.undone) }
+            val rows = r.rowList().map { RunRow(outside(r, it, ids, links), it.title, it.created, it.added, it.there, it.missing, it.undone) }
             Run(r.id, r.started, r.finished, Run.Kind.valueOf(r.kind), rows, r.undo == null && rows.any { !it.undone && (it.added > 0 || it.created) })
         }
         val songs = db.songs().map { it to data.decodeFromString<Asked>(it.json) }
@@ -565,7 +577,7 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
             val known = db.known(id)
             val got = try { spotify.tracks(l) } catch (e: SourceException) { if (e.kind == SourceException.Kind.UNREADABLE || e.kind == SourceException.Kind.CHANGED) continue; throw e }
             // Never copied before: from now on, new songs count.
-            if (known.isEmpty() && id !in names) { if (got.complete) db.tx { db.remember(id, got.tracks.map { it.uri }, true); put("names", names() + (id to l.name)) }; continue }
+            if (known.isEmpty() && id !in names) { if (got.complete) db.tx { db.remember(id, got.tracks.map { it.uri }, true); put("names", names() + (id to l.name)); put("ids", ids() + (id to l.id)) }; continue }
             seen[id] = got
             val fresh = got.tracks.filter { it.uri !in known }.distinctBy { it.uri }; if (fresh.isEmpty()) continue
             val sp = split[id]?.takeIf { it.mode != SplitMode.ONE.name && it.groups.isNotEmpty() }
