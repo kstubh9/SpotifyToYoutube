@@ -21,13 +21,15 @@ Read `docs/APP_PLAN.md` first. Times are UTC (the person is at UTC+5:30).
 - 22:31 Interface follow-up merged (agent reports 96 of 96 app tests).
 
 ## Next
-- Still running: Engine, Mood, Phones. Then Matches (needs Engine), integration, wave 3.
+- Still running: Mood, Phones, Matches (6), Data loss (7). Then Design (9), Privacy (10), fixes, release.
 
 ## Decisions
 - One Gradle module with a package per part, not six modules: simpler, faster builds.
 - SQLite directly instead of Room: the journal is an append-only list and a key-value table.
 - Google's mirror of Maven Central comes first, because Central limits downloads from this machine's shared address.
 - Never re-download Robolectric's Android jars here; use `/opt/robolectric` (Android 14 and 16).
+
+- 22:39 Agent 3 (Engine) merged and wired to the real parts and screens: 143 of 143 app tests on the merged code. Not yet run on a virtual phone.
 
 ## Notes for the lead
 - Agents used so far: 1 Spotify, 2 YouTube Music, 3 Engine, 4 Interface, 5 Mood, 8 Phones. Still to start: 6 Matches (after Engine), then 7 Data loss, 9 Design, 10 Privacy.
