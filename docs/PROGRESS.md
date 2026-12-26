@@ -14,8 +14,10 @@ Read `docs/APP_PLAN.md` first. Times are UTC (the person is at UTC+5:30).
 
 - 22:09 Agent 2 (YouTube Music) merged: 34 app tests, 27 script tests. Not yet run in a real Android WebView.
 
+- 22:24 Agent 4 (Interface) merged: every screen, 25 tests, 310 rendered images. 2-3 taps after sign-in. Runs on sample data until the engine is in.
+
 ## Next
-- Still running: Engine, Interface, Mood. Then Matches (needs Engine), integration, wave 3.
+- Still running: Engine, Mood, Phones; Interface follow-up (contract additions). Then Matches (needs Engine), integration, wave 3.
 
 ## Decisions
 - One Gradle module with a package per part, not six modules: simpler, faster builds.
