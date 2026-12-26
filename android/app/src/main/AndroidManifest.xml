@@ -14,5 +14,8 @@
         android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|layoutDirection">
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
     </activity>
+    <service android:name=".engine.TransferJob" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE"/>
+    <service android:name=".engine.TransferService" android:exported="false" android:foregroundServiceType="dataSync"/>
+    <receiver android:name=".engine.PauseTapped" android:exported="false"/>
   </application>
 </manifest>
