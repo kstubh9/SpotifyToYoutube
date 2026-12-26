@@ -1,6 +1,6 @@
 # Cratehop for Android: spec and build plan
 
-Status: **planning**. Nothing below is built yet, except the sign-in test in `signin-test/`.
+Status: **planning, on hold: the person said not to start yet (2026-12-27). Build only after they say go.** Nothing below is built yet, except the sign-in test in `signin-test/`.
 This file is the source of truth for the build. After any interruption, read it and `docs/PROGRESS.md`, then continue.
 
 ## 1. Goal
@@ -86,12 +86,22 @@ phone number + texted code is the main path. A "Done" button backs up automatic 
 | Transfer | Fake YouTube Music and fake Spotify: killed at every step, dropped answers, rate limits, signed out, wrong account, full playlist | Cloud session |
 | Safety | A test that fails if any request other than Undo or an approved swap removes something | Cloud session |
 | Screens | Rendered images of every screen: light, dark, small phone, 200% text | Cloud session |
-| Real Android | Emulators (Android 8, 10, 13, 14, 16): install, screen off, killed app, reboot, rotation, no network, update over an older version | GitHub Actions |
+| Real Android | Emulators (Android 8, 10, 13, 14, 16, 17): install, screen off, killed app, reboot, rotation, no network, update over an older version | GitHub Actions |
 | Live, signed out | Spotify's public player still matches the reader | Cloud session |
 | Live, signed in | **Only possible on the person's phone** | Morning test |
 
 Known: GitHub's machine offers hardware acceleration (`/dev/kvm`) and its logs are readable from here, but the first try did not start
 the emulator. Fixing that is step 1. Fallback: simulated Android (Robolectric), which works here.
+
+### Sign-in test on a real phone (OnePlus, Android 17, WebView 159), 2026-12-27
+
+- Both sign-ins work inside an app. Spotify: phone-browser identity, first try.
+- Spotify reading is complete: 541 of 541 liked songs, 9 playlists, 58 of 58 songs in the first one.
+- YouTube Music reading works in the phone and desktop layouts, with equal results (12 playlists, 68 songs in the first one).
+- Screen off: all 8 reads worked, but only 3 ran with the screen off. The run took 306 s where about 135 s was expected, and the
+  slowest read took 12.2 s. So work continues in the background but is slowed down, cause unknown.
+  To do: measure where the time goes, never rely on timers being punctual, and test 30+ minutes locked on this phone.
+- Not tested: writing, long runs, session renewal after hours. Add Android 17 to the emulator list.
 
 ## 7. Agents
 
@@ -126,7 +136,7 @@ If time or credits run short, cut in this order: Fix versions, Restore, landscap
 ## 9. Working overnight
 
 - Commit and push after every finished step, and update `docs/PROGRESS.md` with what is done, what is next and the time.
-- An hourly scheduled task (minute 35) wakes this session, and starts the build if it has not started. It continues if work remains and deletes itself when finished.
+- An hourly scheduled task wakes this session. It is switched off until the person says go; switch it on then. It continues if work remains and deletes itself when finished.
 - When included credits run out: stop, wait for the reset, continue. Stop if usage ever switches to paid extra usage.
 - The person approved the permissions this work needs, so routine ones need no question. That does not cover the "Never" list below.
 - No questions overnight. Take the safest option and write it under "Decisions" in the progress file.
