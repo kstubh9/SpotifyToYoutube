@@ -3,6 +3,7 @@ package app.cratehop
 import app.cratehop.Rig.add
 import app.cratehop.Rig.browse
 import app.cratehop.Rig.create
+import app.cratehop.Rig.objects
 import app.cratehop.Rig.onPhone
 import app.cratehop.Rig.say
 import app.cratehop.Rig.song
@@ -52,11 +53,11 @@ class WritingTest {
         assertEquals(200, browse("VLPLfakeGym").status)
     }
     @Test fun refusalsArePassedOn() = onPhone {
-        Rig.fault("edit_playlist", "429"); assertEquals(429, add("PLfakeGym", 120).status); assertEquals(1, writesOrRefusals()); assertTrue(song(120) !in Rig.songs("PLfakeGym")!!)
+        Rig.fault("edit_playlist", "429"); assertEquals(429, add("PLfakeGym", 120).status); assertEquals(1, requests()); assertTrue(song(120) !in Rig.songs("PLfakeGym")!!)
         Rig.fault("edit_playlist", "slow", 1, 6000); assertEquals(200, add("PLfakeGym", 121).status)
         Rig.fault("edit_playlist", "double"); assertTrue("STATUS_FAILED" in add("PLfakeGym", 122).body); assertEquals(1, Rig.songs("PLfakeGym")!!.count { it == song(122) })
     }
-    private fun writesOrRefusals() = Rig.fake("/state").getJSONArray("log").toString().split("/youtubei/v1/browse/edit_playlist").size - 1
+    private fun requests() = Rig.fake("/state").getJSONArray("log").objects().count { it.getString("path").endsWith("/browse/edit_playlist") }
 
     @Test fun anOldSessionIsRenewed() = onPhone {
         browse("VLPLfakeGym"); Rig.fault("v1/browse", "stale"); assertEquals(401, browse("VLPLfakeGym").status); assertEquals(401, browse("VLPLfakeGym").status)
@@ -68,12 +69,12 @@ class WritingTest {
     @Test fun nothingIsSentToAnotherAccount() = onPhone {
         Rig.ytm.check(); browse("VLPLfakeGym"); Rig.signIn(Rig.ytm, "b", "x")
         val e = runCatching { Rig.ytm.fetch("/youtubei/v1/browse/edit_playlist", emptyMap(), "{}") }.exceptionOrNull(); say("after signing in as someone else: ${e?.message}"); assertTrue("$e", e is SourceException)
-        Rig.ytm.check(); assertEquals("Other Person", (Rig.ytm.account.value as Account.SignedIn).name); assertEquals(0, writesOrRefusals()); assertEquals(200, browse("VLPLfakeGym").status)
+        Rig.ytm.check(); assertEquals("Other Person", (Rig.ytm.account.value as Account.SignedIn).name); assertEquals(0, requests()); assertEquals(200, browse("VLPLfakeGym").status)
     }
     @Test fun aKilledPage() = onPhone(180) { coroutineScope {
         browse("VLPLfakeGym"); assertTrue(Rig.rendererRuns()); Rig.fault("edit_playlist", "slow", 1, 8000)
         val r = async { runCatching { add("PLfakeGym", 130).status }.getOrElse { (it as SourceException).kind } }
-        while (writesOrRefusals() == 0) delay(100); val t = System.currentTimeMillis(); Rig.killRenderer()
+        while (requests() == 0) delay(100); val t = System.currentTimeMillis(); Rig.killRenderer()
         assertEquals(0, r.await()); say("page killed during a request: unknown after ${System.currentTimeMillis() - t} ms"); assertEquals(200, browse("VLPLfakeGym").status)
         Rig.killRenderer(); delay(1000); assertEquals(200, browse("VLPLfakeGym").status)
     } }

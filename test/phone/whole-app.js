@@ -1,10 +1,10 @@
 'use strict';
 /* Uses the whole app like a person would: finds things by their visible text, taps them, takes a picture at every step (shots/).
  * node test/phone/whole-app.js <api>      needs a running phone (adb), test/phone/fake-services.js, app-debug.apk and old.apk
- * TODO(lead): the wording in TEXT is a guess until the screens are merged. Steps that need missing screens are reported as "later", not as passed. */
+ * TODO: TEXT follows the screens as they were on 2026-12-26, before they were merged. Steps that need missing screens are reported as "later", not as passed. */
 const { execFileSync } = require('node:child_process'), fs = require('node:fs');
 const API = process.argv[2] || 'x', P = 'app.cratehop.debug', results = [];
-const TEXT = { begin: /^(get started|start|continue)$/i, spotify: /^(sign in to spotify|connect spotify|spotify)$/i, ytm: /^(sign in to youtube music|connect youtube music|youtube music)$/i, read: /^(continue|read my playlists|next)$/i, go: /^(start|start transfer|copy)/i, running: /songs|adding|copying/i, done: /^(done|finished|all done)/i, open: /cratehop/i, offline: /internet|connection|offline/i };
+const TEXT = { begin: /^get started$/i, spotify: /^sign in to spotify$/i, ytm: /^sign in to youtube music$/i, next: /^(continue|yes, the same|keep as one playlist)$/i, add: /^add [\d,.]+ songs?$/i, account: /test person/i, done: /^[\d,.]+ songs? added$|^no songs were added$/i, offline: /no internet connection/i };
 const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
 const adb = (...a) => { try { return execFileSync('adb', a, { encoding: 'utf8', timeout: 90000, stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1e8 }); } catch (e) { return String(e.stdout || '') + String(e.stderr || ''); } }, sh = (c) => adb('shell', c);
 const fake = (p) => fetch('http://127.0.0.1:8444' + p).then((r) => r.json());
@@ -42,9 +42,9 @@ async function grows(what, seconds) { const n = await songs(); for (const end = 
     const r = adb('install', '-r', 'app-debug.apk'); need(/Success/.test(r), r.trim()); await open(); need(pid(), 'closed after the update'); });
   await step('fresh install', async () => { adb('uninstall', P); const r = adb('install', 'app-debug.apk'); need(/Success/.test(r), r.trim()); await open(); need(pid(), 'the app closed'); });
   const screens = !!(await find(TEXT.begin, 3)) || !!(await find(TEXT.spotify, 3)), todo = screens ? '' : 'the screens are not merged yet';
-  await step('sign in to Spotify', async () => { if (await find(TEXT.begin, 2)) await press(TEXT.begin); await press(TEXT.spotify); await type('phone', '5550100'); await type('code', '000000'); need(await find(TEXT.ytm, 60), 'did not come back to the app'); }, todo);
-  await step('sign in to YouTube Music', async () => { await press(TEXT.ytm); await type('email', 'a'); await type('password', 'x'); need(await find(/test person/i, 60), 'the account is not shown'); }, todo);
-  await step('plan and start', async () => { if (await find(TEXT.read, 5)) await press(TEXT.read); await press(TEXT.go, 120); await grows('after Start', 300); }, todo);
+  await step('sign in to Spotify', async () => { if (await find(TEXT.begin, 2)) await press(TEXT.begin); await press(TEXT.spotify); sh('settings put secure show_ime_with_hard_keyboard 0'); await type('phone', '5550100'); await type('code', '000000'); need(await find(TEXT.ytm, 60), 'did not come back to the app'); }, todo);
+  await step('sign in to YouTube Music', async () => { await press(TEXT.ytm); await type('email', 'a'); await type('password', 'x'); need(await find(TEXT.next, 120) || await find(TEXT.add, 5), 'the playlists do not appear'); }, todo);
+  await step('plan and start', async () => { for (let i = 0; i < 8 && !await find(TEXT.add, 3); i++) { await press(TEXT.next, 60); await wait(2); } need(await find(TEXT.account, 5), 'the account is not shown before the start'); shot('confirm'); await press(TEXT.add); await grows('after Start', 300); }, todo);
   await step('home button', async () => { sh('input keyevent 3'); await grows('in the background', 240); }, todo);
   await step('screen off', async () => { sh('dumpsys battery unplug'); sh('input keyevent 223'); await grows('screen off', 240); sh('cmd deviceidle force-idle'); await grows('forced idle', 300); sh('cmd deviceidle unforce'); sh('dumpsys battery reset'); sh('input keyevent 224'); sh('input keyevent 82'); }, todo);
   await step('killed by Android', async () => { sh(`su 0 kill -9 ${pid()}`); if (todo) { await open(); need(pid(), 'does not open again'); } else await grows('killed', 400); });
