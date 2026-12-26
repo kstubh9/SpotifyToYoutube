@@ -171,6 +171,7 @@
     async _load() {
       this.s = emptyState();
       for (const r of await this.store.readAll()) apply(this.s, r);
+      this.s.sent.create = [...new Set([...(this.o.earlier || []), ...this.s.sent.create])].sort((a, b) => a - b); // other jobs count too
       // keep the spacing across restarts, so a crash loop cannot turn into a burst
       for (const c of ['write', 'create']) {
         const a = this.s.sent[c]; if (a.length) this.next[c] = a[a.length - 1] + this._gap(c);
@@ -243,6 +244,7 @@
         const ps = plState(this.s, p.key);
         if (ps.done) continue;
         for (const tr of p.tracks) await this._match(tr);
+        await this._flushHeld();
         let id = p.targetId;
         if (!id) {
           try { id = await this._ensureCreated(p, ps); }
@@ -254,13 +256,25 @@
       if (deferred) throw deferred;
     }
 
+    async _flushHeld() {
+      if (!this.held || !this.held.length) return;
+      if (!this.searchOk) throw new Stop('YouTube Music search is not answering as expected');
+      for (const k of this.held.splice(0)) await this._log({ type: 'match', k, v: null, why: 'search refused' });
+    }
     async _match(tr) {
       if (this.s.matches.has(tr.k)) return;
       let v = tr.v || null, why = 'not found';
       if (!v) {
-        try { v = await this._read('search', () => { this.searches++; return this.t.search(tr); }); }
-        catch (e) { if (!(e instanceof TransportError)) throw e; why = 'search refused'; }
+        try { v = await this._read('search', () => { this.searches++; return this.t.search(tr); }); this.refused = 0; this.searchOk = true; }
+        catch (e) {
+          if (!(e instanceof TransportError)) throw e;
+          // One odd song is normal. Several in a row means search itself is broken: stop, journal nothing, retry on Continue.
+          this.refused = (this.refused || 0) + 1;
+          if (this.refused >= 3) throw new Stop('YouTube Music search is not answering as expected');
+          (this.held = this.held || []).push(tr.k); return;            // not written off until search is known to work
+        }
       }
+      if (this.searchOk) await this._flushHeld();
       await this._log(v ? { type: 'match', k: tr.k, v } : { type: 'match', k: tr.k, v: null, why });
     }
 

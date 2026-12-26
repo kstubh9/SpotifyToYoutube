@@ -15,6 +15,8 @@ Brings your Spotify playlists into YouTube Music, on an Android phone. It pairs 
 4. Tap **Try it with 5 songs first**. If the result looks right, tap **Do the rest**.
 5. Keep the tab open and the screen on. If it is interrupted, open Cratehop again and tap **Continue**.
 
+Undo is on the results screen. After you tap Finish or Do the rest, that transfer can no longer be undone from Cratehop.
+
 At most 20 new playlists are created per day, because YouTube blocks accounts that create many quickly.
 
 ## Know before you use it

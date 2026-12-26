@@ -5,7 +5,7 @@ const { build } = require('./fixtures/shapes.js');
 const script = fs.readFileSync(path.join(__dirname, '../cratehop.user.js'), 'utf8').replace('const TEST = false', 'const TEST = true');
 
 // ---- pretend server
-let seq = 0; const T = n => ({ videoId: 'v' + n, title: 'Song Number ' + n, artist: 'Artist ' + (n % 7) });
+let seq = 0, broken = true; const T = n => ({ videoId: 'v' + n, title: 'Song Number ' + n, artist: 'Artist ' + (n % 7) });
 const lists = new Map(), put = (id, title, ns) => lists.set(id, { id, title, description: '', items: ns.map(n => ({ ...T(n), set: 'S' + ++seq })) });
 put('PLgym', 'gym songs 💪', [1, 2, 3, 4, 5, 6]); put('PLother', 'Sunday Jazz', [900, 901]);
 lists.get('PLgym').items[5].videoId = 'v6alt';                                      // same song under another upload
@@ -15,8 +15,9 @@ const pageOf = p => ({ contents: { twoColumnBrowseResultsRenderer: { tabs: [{ ta
 function api(ep, b) {
   calls[ep] = (calls[ep] || 0) + 1;
   if (ep === 'account/account_menu') return { x: { activeAccountHeaderRenderer: { accountName: { simpleText: 'Test Person' }, email: { simpleText: 'test@example.com' } } } };
-  if (ep === 'browse' && b.browseId === 'FEmusic_liked_playlists') return { contents: { gridRenderer: { items: [...lists.values()].map(p => build.tile(p.id, p.title, p.items.length + ' tracks', true)) } } };
-  if (ep === 'browse') return pageOf(lists.get(b.browseId.slice(2)));
+  if (ep === 'browse' && b.browseId === 'FEmusic_liked_playlists') return { contents: { gridRenderer: { items: [build.tile('PLbroken', 'Someone else', '9 tracks', false), ...[...lists.values()].map(p => build.tile(p.id, p.title, p.items.length + ' tracks', true))] } } };
+  if (ep === 'browse') return !lists.has(b.browseId.slice(2)) ? 404 : pageOf(lists.get(b.browseId.slice(2)));
+  if (ep === 'search' && broken) return { nonsense: true };
   if (ep === 'search') { if (calls.search % 40 === 0) return 429; const m = /Song Number (\d+)/.exec(b.query); return { contents: { musicShelfRenderer: { contents: m && +m[1] !== 666 ? [row(T(+m[1])), row({ ...T(+m[1]), videoId: 'x' + m[1], title: T(+m[1]).title + ' (Live)' })] : [] } } }; }
   if (ep === 'playlist/create') { assert.equal(b.privacyStatus, 'PRIVATE'); const id = 'PLnew' + ++seq; lists.set(id, { id, title: b.title, description: b.description, items: [] }); return { playlistId: id }; }
   if (ep === 'playlist/delete') { lists.delete(b.playlistId); return {}; }
@@ -53,7 +54,7 @@ const file = { name: 'spotify_playlists.zip', mimeType: 'application/zip', buffe
     if (!u.pathname.startsWith('/youtubei/v1/')) return r.fulfill({ contentType: 'text/html', headers: { 'content-security-policy': "require-trusted-types-for 'script'" }, body: '<!doctype html><meta name=viewport content="width=device-width"><body style="background:#000"><script>window.ytcfg={data_:{INNERTUBE_CONTEXT:{client:{clientName:"WEB_REMIX",clientVersion:"1"}},LOGGED_IN:true,SESSION_INDEX:"0",DATASYNC_ID:"u1||"},get(k){return this.data_[k]}}</script>' });
     assert.match(r.request().headers().authorization || '', /^SAPISIDHASH /);
     const a = api(u.pathname.slice(13), r.request().postDataJSON());
-    return a === 429 ? r.fulfill({ status: 429, json: { error: { code: 429 } } }) : r.fulfill({ json: a });
+    return typeof a === 'number' ? r.fulfill({ status: a, json: { error: { code: a } } }) : r.fulfill({ json: a });
   });
   const errors = []; let page;
   const open = async () => { page = await ctx.newPage(); page.on('pageerror', e => errors.push(e.message)); await page.goto('https://music.youtube.com/'); await page.evaluate(script); await page.locator('#cratehop button', { hasText: 'Cratehop' }).click(); };
@@ -64,8 +65,12 @@ const file = { name: 'spotify_playlists.zip', mimeType: 'application/zip', buffe
   await see('Check the plan'); await shot('3-plan');
   const pick = n => page.locator(`select[data-name="${n}"]`).inputValue();
   assert.equal(await pick('Gym'), 'PLgym'); assert.equal(await pick('Road Trip'), 'create'); assert.equal(await pick('Saved Albums'), 'skip');
-  await tap('Try it with 5 songs first'); await see('The test worked'); assert.equal(lists.size, 3); assert.equal([...lists.values()][2].items.length, 5); await shot('4-trial');
-  await tap('Do the rest'); await see('Check the plan'); await tap('Move everything');
+  await page.locator('select[data-name="Saved Albums"]').selectOption('create'); await page.locator('select[data-name="Saved Albums"]').selectOption('skip');
+  await page.locator('select[data-name="Liked Songs"]').selectOption('skip');
+  await tap('Try it with 5 songs first'); await see('Paused'); assert.equal(lists.size, 2);   // broken search must not look like success
+  broken = false; await tap('Continue'); await see('The test worked'); assert.equal(lists.size, 3); assert.equal([...lists.values()][2].items.length, 5); await shot('4-trial');
+  await tap('Do the rest'); await see('Check the plan'); assert.equal(await pick('Liked Songs'), 'skip');   // choices survive the trial
+  await page.locator('select[data-name="Liked Songs"]').selectOption('create'); await tap('Move everything');
   while ((calls.search || 0) < 45) await new Promise(r => setTimeout(r, 5));
   await shot('5-running'); await page.close({ runBeforeUnload: false });                // tab killed mid-run
   await open(); await tap('Continue'); await see('All done'); await shot('6-done');

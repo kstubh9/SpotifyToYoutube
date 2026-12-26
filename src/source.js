@@ -13,7 +13,7 @@ async function unzip(bytes) {
     const method = v.getUint16(p + 10, true), size = v.getUint32(p + 20, true), nameLen = v.getUint16(p + 28, true);
     const name = new TextDecoder().decode(bytes.subarray(p + 46, p + 46 + nameLen)), at = v.getUint32(p + 42, true);
     p += 46 + nameLen + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
-    if (!/\.(csv|json)$/i.test(name) || /(^|\/)(\.|__MACOSX)/.test(name)) continue;
+    if (!/\.(csv|json)$/i.test(name) || /(^|\/)(\._|__MACOSX)/.test(name)) continue;
     const start = at + 30 + v.getUint16(at + 26, true) + v.getUint16(at + 28, true), raw = bytes.subarray(start, start + size);
     let data = raw;
     if (method === 8) data = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());

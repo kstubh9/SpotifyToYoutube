@@ -10,8 +10,8 @@ const openLog = name => new Promise((ok, no) => {
   q.onupgradeneeded = () => q.result.createObjectStore('j', { autoIncrement: true });
   q.onerror = () => no(q.error);
   q.onsuccess = () => { const db = q.result; ok({
-    append: r => new Promise((y, n) => { const t = db.transaction('j', 'readwrite', { durability: 'strict' }); t.objectStore('j').add(r); t.oncomplete = () => y(); t.onabort = t.onerror = () => n(t.error); }),
-    readAll: () => new Promise((y, n) => { const g = db.transaction('j').objectStore('j').getAll(); g.onsuccess = () => y(g.result); g.onerror = () => n(g.error); }) }); };
+    append: r => new Promise((y, n) => { const t = db.transaction('j', 'readwrite', { durability: 'strict' }); t.objectStore('j').add(JSON.stringify(r)); t.oncomplete = () => y(); t.onabort = t.onerror = () => n(t.error); }),
+    readAll: () => new Promise((y, n) => { const g = db.transaction('j').objectStore('j').getAll(); g.onsuccess = () => y(Array.from(g.result, x => JSON.parse(x))); g.onerror = () => n(g.error); }) }); };
 });
 const openNotes = async () => { const log = await openLog('notes'), m = new Map((await log.readAll()).map(r => [r.k, r.v])); return { get: k => m.get(k), put: async (k, v) => { m.set(k, v); await log.append({ k, v }); } }; };
 
@@ -44,7 +44,8 @@ const many = (n, one, more) => n.toLocaleString() + ' ' + (n === 1 ? one : more 
 let host, sheet, box, opener;
 function show(...kids) { box.replaceChildren(el('div', 'display:flex;justify-content:space-between;align-items:center', el('b', 'color:#0b6e5f', 'Cratehop'), tap('Close', async () => { sheet.style.display = 'none'; }, 'border:0;background:none;color:#0b6e5f;font:600 16px system-ui;padding:10px;')), ...kids.filter(k => k != null)); sheet.scrollTop = 0; }
 const PLAIN = { 'signed-out': 'You are not signed in to YouTube Music in this browser. Sign in with the button at the top of the page, then open Cratehop again.', 'wrong-account': 'The account on this page changed. Reload the page and check which account is signed in.', 'rate-limited': 'YouTube asked for a break. Wait about 15 minutes, then try again.', uncertain: 'There was no answer from YouTube Music. Check your connection and try again.' };
-function fail(e) { console.error('[Cratehop]', e); box.append(el('div', 'err', PLAIN[e.kind] || e.message || String(e), el('div', 'small', 'Nothing of yours was removed. Technical detail: ' + (e.kind || e.name) + ' - ' + e.message))); sheet.scrollTop = sheet.scrollHeight; }
+function fail(e) { console.error('[Cratehop]', e); box.append(el('div', 'err', PLAIN[e.kind] || e.message || String(e), el('div', 'small', 'Nothing of yours was removed. Technical detail: ' + (e.kind || e.name) + ' - ' + e.message + ' [' + (window.wrappedJSObject ? 'isolated' : 'page') + ']')));
+  if (!runner) box.append(tap('Try again', home, 'plain')); sheet.scrollTop = sheet.scrollHeight; }
 
 // ---- screens
 let notes, yt, account, runner;
@@ -77,17 +78,19 @@ async function accountScreen() {
 async function pairScreen() {
   const line = el('p', 'p', 'Starting…'); show(el('h1', 'h', 'Reading your YouTube Music playlists'), line);
   await keepAwake();
-  const mine = await scan(yt, sleepMs, (i, n, t) => { line.textContent = (i + 1) + ' of ' + n + ': ' + t; });
+  const mine = await scan(yt, sleepMs, (i, n, t) => { line.textContent = (i + 1) + ' of ' + n + ': ' + t; }, notes.get('made') || []);
   const src = notes.get('source'), pairing = Pairing.pairPlaylists(src, mine), editable = mine.filter(p => p.editable), picks = {};
-  const row = (sp, dflt, why) => {
+  const row = (sp, dflt, why, linked) => {
     if (sp.savedAlbums || !sp.tracks.length) dflt = 'skip';
+    const kept = (notes.get('picks') || {})[sp.id];
+    if (kept === 'skip' || (!linked && (kept === 'create' || editable.some(p => p.id === kept)))) dflt = kept;
     picks[sp.id] = dflt;
     const s = el('select', 'select'), opt = (v, t) => { const o = el('option', '', t); o.value = v; s.append(o); };
     opt('create', 'Make a new playlist'); opt('skip', 'Leave this one out'); for (const p of editable) opt(p.id, 'Add missing songs to “' + p.name + '” (' + p.tracks.length + ')');
-    s.value = dflt; s.dataset.name = sp.name; s.addEventListener('change', () => { picks[sp.id] = s.value; });
+    s.value = dflt; s.dataset.name = sp.name; s.addEventListener('change', () => { picks[sp.id] = s.value; notes.put('picks', { ...notes.get('picks'), [sp.id]: s.value }).catch(fail); });
     return el('div', 'card', el('b', '', sp.name), el('div', 'small', many(sp.tracks.length, 'song') + (why ? ' · ' + why : '')), s);
   };
-  const join = pairing.auto.map(a => row(a.spotify, a.ytm.id, a.why)), ask = pairing.review.map(r => row(r.spotify, r.suggested === 'merge' ? r.candidates[0].ytm.id : 'create', r.why)), make = pairing.create.map(c => row(c.spotify, 'create', c.spotify.savedAlbums ? 'saved albums, not a playlist' : c.note));
+  const join = pairing.auto.map(a => row(a.spotify, a.ytm.id, a.why, a.linked)), ask = pairing.review.map(r => row(r.spotify, r.suggested === 'merge' ? r.candidates[0].ytm.id : 'create', r.why)), make = pairing.create.map(c => row(c.spotify, 'create', c.spotify.savedAlbums ? 'saved albums, not a playlist' : c.note));
   const section = (t, d, rows) => (rows.length ? [el('h2', 'h2', t + ' (' + rows.length + ')'), el('p', 'small', d), ...rows] : []);
   const begin = trial => async () => {
     const id = Date.now().toString(36), { plan, notes: remarks } = makePlan(pairing, picks, mine, id, trial);
@@ -114,8 +117,18 @@ function rest() { awake = false; if (lock) lock.release().catch(() => {}); lock 
 function makeRunner(job, log, onEvent) {
   const halt = { on: false };
   const nap = async ms => { for (let end = Date.now() + ms; !halt.on && Date.now() < end;) await sleepMs(Math.min(500, end - Date.now())); };
-  const r = new Runner({ transport: transport(yt, notes, nap), storage: log, clock: { now: () => Date.now() + shift, sleep: async ms => { if (TEST) { shift += ms; await sleepMs(1); } else await nap(ms); } }, onEvent,
-    lock: fn => (navigator.locks ? navigator.locks.request('cratehop', { ifAvailable: true }, l => { if (!l) throw new Error('Cratehop is already working in another tab.'); return fn(); }) : fn()) });
+  const r = new Runner({ transport: transport(yt, notes, nap), storage: log, clock: { now: () => Date.now() + shift, sleep: async ms => { if (TEST) { shift += ms; await sleepMs(1); } else await nap(ms); } },
+    options: { earlier: notes.get('creates') || [] },
+    onEvent: r => {
+      if (r.type === 'create') notes.put('creates', [...(notes.get('creates') || []), r.t]).catch(() => {});
+      if (r.type === 'created') notes.put('made', [...(notes.get('made') || []), r.id]).catch(() => {});
+      onEvent(r);
+    },
+    lock: async fn => {
+      if (!navigator.locks) return fn();
+      let out; await navigator.locks.request('cratehop', { ifAvailable: true }, async l => { if (!l) throw new Error('Cratehop is already working in another tab.'); out = await fn(); });
+      return out;
+    } });
   const stop = r.stop.bind(r); r.stop = () => { halt.on = true; stop(); };
   return r;
 }
@@ -147,11 +160,12 @@ async function results(job, plan, res, log) {
   const doubt = [], missing = [];
   for (const r of res.report) for (const k of r.notFound) { const u = notes.get('u:' + k), x = { r, t: track.get(k), hit: u && u.status === 'unsure' ? u.hit : null }; (x.hit ? doubt : missing).push(x); }
   const failed = res.report.flatMap(r => r.failed.map(([k, why]) => ({ r, t: track.get(k), why })));
-  const kids = [el('h1', 'h', complete ? (job.trial ? 'The test worked' : 'All done') : 'Paused'),
+  const got = sum(r => r.added.length + r.otherVersion.length + r.alreadyThere.length);
+  const kids = [el('h1', 'h', complete ? (job.trial ? (got ? 'The test worked' : 'The test added nothing') : 'All done') : 'Paused'),
     complete ? null : el('div', 'card', res.reason, res.resumeAt ? '. Continue after ' + new Date(res.resumeAt).toLocaleString() + '.' : '.'),
     el('p', 'p', many(sum(r => r.added.length + r.otherVersion.length), 'song') + ' added, ' + sum(r => r.alreadyThere.length) + ' already there, ' + doubt.length + ' to check, ' + (missing.length + failed.length) + ' not available or not found.'), ...(job.remarks || []).map(x => el('p', 'small', x))];
   if (!complete) kids.push(tap('Continue', () => work(job)));
-  else if (job.trial) kids.push(el('p', 'p', 'Open “' + plan.playlists[0].title + '” in YouTube Music and check it looks right. Then come back for the rest.'), tap('Do the rest', async () => { await notes.put('job', { ...job, closed: true }); await pairScreen(); }));
+  else if (job.trial && got) kids.push(el('p', 'p', 'Open “' + plan.playlists[0].title + '” in YouTube Music and check it looks right. Then come back for the rest.'), tap('Do the rest', async () => { await notes.put('job', { ...job, closed: true }); await pairScreen(); }));
   if (complete && doubt.length && !job.trial) {
     const yes = new Set();
     kids.push(el('h2', 'h2', 'Is it the same song?'), el('p', 'small', 'Tick the ones that are right, then add them.'), ...doubt.map(x => { const c = el('input', 'width:22px;height:22px;margin-right:12px;flex:none'); c.type = 'checkbox'; c.addEventListener('change', () => (c.checked ? yes.add(x) : yes.delete(x))); return el('label', 'display:flex;align-items:center;background:#fff;border-radius:12px;padding:12px 14px;margin:10px 0;', c, el('span', '', el('b', '', label(x.t)), el('div', 'small', 'Found: ' + x.hit.title + ' - ' + x.hit.artists.map(a => a.name).join(', ')))); }),
@@ -164,7 +178,7 @@ async function results(job, plan, res, log) {
   if (missing.length + failed.length) kids.push(el('h2', 'h2', 'Could not be added'), ...missing.concat(failed).slice(0, 200).map(x => el('p', 'small', x.r.title + ': ' + label(x.t) + (x.why ? ' (' + x.why + ')' : ''))));
   const cell = s => '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"';
   kids.push(tap('Save the list of songs to check', async () => save('cratehop-not-added.csv', '\ufeffPlaylist,Song,Artists,Closest result\n' + doubt.concat(missing, failed).map(x => [x.r.title, x.t.title, (x.t.artists || []).join('; '), x.hit ? x.hit.title : x.why || ''].map(cell).join(',')).join('\n'), 'text/csv'), 'plain'));
-  if (complete && !job.trial) kids.push(tap('Finish', async () => { await notes.put('job', { ...job, closed: true }); await home(); }, 'plain'));
+  if (complete && !job.trial) kids.push(el('p', 'small', 'After Finish, this transfer can no longer be undone here.'), tap('Finish', async () => { await notes.put('job', { ...job, closed: true }); await home(); }, 'plain'));
   let armed = false; const note = el('p', 'small', '');
   kids.push(tap('Undo this transfer', async () => { if (!armed) { armed = true; note.textContent = 'This removes only what this transfer added. Tap Undo again to confirm.'; return; } note.textContent = 'Undoing…'; await keepAwake(); runner = makeRunner(job, log, () => {}); try { const u = await runner.undo(); if (u.status !== 'complete') { note.textContent = 'Paused: ' + u.reason + '. Tap Undo again to go on.'; return; } } finally { runner = null; rest(); } await notes.put('job', { ...job, closed: true }); show(el('h1', 'h', 'Undone'), el('p', 'p', 'The songs and playlists from this transfer were removed.'), tap('Start again', home)); }, 'plain'), note);
   show(...kids);

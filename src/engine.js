@@ -9,12 +9,18 @@ async function translated(fn) {
 const toTrack = t => ({ videoId: t.videoId, title: t.title, artists: t.artists, album: t.album, durationMs: t.seconds ? t.seconds * 1000 : null, videoType: t.type, isAvailable: t.available });
 
 /** Every playlist in the library with its songs. A short read is repeated once; two equal reads are believed. */
-async function scan(yt, sleep, onProgress) {
+async function scan(yt, sleep, onProgress, extra = []) {
   const out = [], lib = (await yt.library()).filter(p => !/^(LM|SE|WL)$/.test(p.id));
+  for (const id of extra) if (!lib.some(p => p.id === id)) lib.push({ id, title: '', owned: null }); // made by us, maybe not listed yet
   for (const [i, p] of lib.entries()) {
     onProgress(i, lib.length, p.title);
     if (p.owned === false) { out.push({ id: p.id, name: p.title, editable: false, tracks: [] }); continue; }
-    let r = await yt.playlist(p.id);
+    let r;
+    try { r = await yt.playlist(p.id); } catch (e) {
+      if (p.owned || !['not-found', 'bad-shape', 'http'].includes(e.kind)) throw e;
+      if (!extra.includes(p.id)) out.push({ id: p.id, name: p.title, editable: false, tracks: [] });
+      continue;
+    }
     if (!r.complete) { await sleep(3000); const again = await yt.playlist(p.id); again.complete = again.complete || again.tracks.length === r.tracks.length; r = again; }
     out.push({ id: p.id, name: r.title || p.title, editable: r.owned, description: r.description, complete: r.complete, tracks: r.tracks.map(toTrack), raw: r.tracks.map(t => [t.videoId, t.setVideoId, t.title, t.artists.map(a => a.name).join(', ')]) });
     await sleep(500);
@@ -29,6 +35,8 @@ function makePlan(pairing, decisions, ytmLists, jobId, trial) {
   for (const { pair, add } of work) {
     const name = pair.ytm ? pair.ytm.name : pair.title;
     if (add.blocked) notes.push(name + ': could not be read completely, so it was left alone. Run again later.');
+    const lost = pair.sources.reduce((n, s) => n + (s.skipped || []).length, 0) + add.cannotAdd.length;
+    if (lost) notes.push(name + ': ' + lost + ' podcast episodes or removed songs were left out.');
     if (add.overflow.length) notes.push(name + ': ' + add.overflow.length + ' songs do not fit (YouTube Music allows 5,000 per playlist).');
   }
   work = work.filter(w => !w.add.blocked && w.add.toAdd.length).sort((a, b) => !a.pair.ytm - !b.pair.ytm);
