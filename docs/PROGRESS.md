@@ -18,8 +18,10 @@ Read `docs/APP_PLAN.md` first. Times are UTC (the person is at UTC+5:30).
 
 - 22:27 Release script works: signed, minified, 4.8 MB, not debuggable. The key is outside the repo.
 
+- 22:31 Interface follow-up merged (agent reports 96 of 96 app tests).
+
 ## Next
-- Still running: Engine, Mood, Phones; Interface follow-up (contract additions). Then Matches (needs Engine), integration, wave 3.
+- Still running: Engine, Mood, Phones. Then Matches (needs Engine), integration, wave 3.
 
 ## Decisions
 - One Gradle module with a package per part, not six modules: simpler, faster builds.
