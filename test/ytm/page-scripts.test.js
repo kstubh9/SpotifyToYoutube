@@ -90,11 +90,17 @@ test('ytm.js works through the bridge', async () => {
 });
 test('player: plays the song, stops the next one, allows a replay, an ad and the song\'s twin', async () => {
   const run = async (first, body) => {
-    const p = await open(S.PLAYER + '("song1")');
+    const p = await open(S.PLAYER + '("song1","bridge")');
     try { return await p.evaluate(`(async()=>{const box=document.getElementById('movie_player'),m=document.createElement('audio');box.append(m);m.src='/tone.wav';let id=${JSON.stringify(first)};box.getVideoData=()=>({video_id:id});m.loop=false;
       const start=async next=>{id=next;m.currentTime=0;await m.play().catch(()=>{});await new Promise(r=>setTimeout(r,30));return !m.paused||m.ended};const over=()=>m.ended?0:new Promise(r=>m.addEventListener('ended',r,{once:true}));const ad=on=>box.classList.toggle('ad-showing',on);${body}})()`); } finally { await p.close(); }
   };
   assert.deepEqual(await run('song1', `const a=await start('song1');await over();const b=await start('next1');const c=await start('song1');return [a,b,c]`), [true, false, true]);
   assert.deepEqual(await run('ad', `ad(true);const a=await start('ad');await over();ad(false);const b=await start('song1');await over();const c=await start('next1');return [a,b,c]`), [true, true, false]);
   assert.deepEqual(await run('twin1', `const a=await start('twin1');await over();const b=await start('next1');return [a,b]`), [true, false]);
+});
+test('player: tells once whether there is something to hear', async () => {
+  const run = async body => { const p = await open('window.said=[];window.bridge={postMessage:m=>said.push(m)};' + S.PLAYER + '("song1","bridge")'); try { return await p.evaluate(`(async()=>{const box=document.getElementById('movie_player');${body};await new Promise(r=>setTimeout(r,1300));return said})()`); } finally { await p.close(); } };
+  assert.deepEqual(await run(`box.getPlayerResponse=()=>({playabilityStatus:{status:'UNPLAYABLE'}})`), ['cannot']);
+  assert.deepEqual(await run(`box.getPlayerResponse=()=>({playabilityStatus:{status:'OK'}})`), []);
+  assert.deepEqual(await run(`box.getPlayerResponse=()=>({playabilityStatus:{status:'OK'}});const m=document.createElement('audio');box.append(m);m.src='/tone.wav';await m.play().catch(()=>{})`), ['media']);
 });

@@ -253,7 +253,7 @@ class TransferTest {
         p.app.suggestSplit(LIKED); told().run { assertTrue(failed); assertEquals(LIKED, about) }
         p.prepare(); assertEquals((80..90).map { "Song Number $it" }, p.app.songs(LIKED).map { it.title }); assertTrue(p.app.songs("strange").isEmpty())
         p.app.suggestSplit(LIKED); told().run { assertFalse(failed); assertEquals(LIKED, about); assertEquals("Sorted into 2 groups", text) }; p.app.setSplit(LIKED, null); p.app.settle()
-        p.app.findBetterVersions(); assertTrue(told().failed); p.app.swap("s1"); assertEquals("s1", told().about)
+        p.app.findBetterVersions(); assertEquals("a playlist is needed first", emptyList<Swap>(), p.app.swaps.first { it != null })
         p.start(); p.finish(); assertNull(p.app.notice.value); val run = p.app.runs.value[0].id
         p.app.restore(run); p.app.settle(); p.finish(); told().run { assertEquals("Nothing was missing", text); assertEquals(run, about) }
         p.app.restore(run); p.app.settle(); p.music.signedIn = "somebody else"; p.app.drive(); told().run { assertTrue(failed); assertEquals(run, about) }

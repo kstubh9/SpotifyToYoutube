@@ -5,6 +5,7 @@ import android.net.Uri
 import app.cratehop.contract.Cratehop
 import app.cratehop.engine.FileImport
 import app.cratehop.engine.RealCratehop
+import app.cratehop.matches.VersionSwaps
 import app.cratehop.spotify.ExportifyFiles
 import app.cratehop.spotify.WebSpotify
 import app.cratehop.ui.HasCratehop
@@ -19,6 +20,6 @@ class App : Application(), HasCratehop {
     /** Not lazily: Android also starts the process just for a transfer or a sync, without any screen. */
     override fun onCreate() { super.onCreate()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default); val files = ExportifyFiles(this)
-        cratehop = RealCratehop(this, WebSpotify(this, scope), WebYtmPage(this, scope), files = object : FileImport { override suspend fun read(uris: List<Uri>) = files.read(uris) }, scope = scope)
+        cratehop = RealCratehop(this, WebSpotify(this, scope), WebYtmPage(this, scope), files = object : FileImport { override suspend fun read(uris: List<Uri>) = files.read(uris) }, swapper = VersionSwaps(), scope = scope)
     }
 }

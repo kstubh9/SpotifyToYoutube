@@ -137,6 +137,8 @@ internal class AndroidBrowser(context: Context) : Browser {
 /** A WebView the person sees. onClosed runs once, when the interface throws it away. */
 internal class SeenWebView(context: Context, private var onClosed: (() -> Unit)?) : WebView(context) {
     var onHidden: () -> Unit = {}
+    /** Not in a page of Google's: nothing of ours runs there. */
+    fun quiet() { if (url.orEmpty().startsWith("$MUSIC/")) evaluateJavascript("document.querySelectorAll('video,audio').forEach(m=>m.pause())", null) }
     override fun onDetachedFromWindow() { onHidden(); super.onDetachedFromWindow() }
     override fun destroy() { onClosed?.invoke(); onClosed = null; stopLoading(); super.destroy() }
 }

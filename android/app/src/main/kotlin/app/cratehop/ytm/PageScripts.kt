@@ -54,14 +54,19 @@ internal object PageScripts {
     })
   }).catch(()=>say('fail','lost'))"""
 
-    /** For the player only. YouTube may open a song as its twin (song or music video), so the first thing that plays counts as the song. */
-    const val PLAYER = """(id=>{
+    /** For the player only. YouTube may open a song as its twin (song or music video), so the first thing that plays counts as the song.
+     *  Tells the app once: "media" when there is something to hear (an ad counts), "cannot" when YouTube says that this video does not play. */
+    const val PLAYER = """((id,bridge)=>{
   const mark=Symbol.for('player-guard');if(window.top!==window||window[mark])return;window[mark]=true
-  let twin=null,heard=false,over=false
+  let twin=null,heard=false,over=false,told=false
+  const tell=s=>{if(told)return;told=true;clearInterval(watch);const b=window[bridge];if(b)b.postMessage(s)}
   const box=()=>document.getElementById('movie_player')
   const current=()=>{let v;try{v=box().getVideoData().video_id}catch(e){}return v||new URL(location.href).searchParams.get('v')}
+  const watch=setInterval(()=>{let s;try{s=box().getPlayerResponse().playabilityStatus.status}catch(e){}if(s&&s!=='OK'&&s!=='LIVE_STREAM_OFFLINE')tell('cannot')},500)
   const look=e=>{
-    const m=e.target;if(!(m instanceof HTMLMediaElement)||(box()&&box().classList.contains('ad-showing')))return
+    const m=e.target;if(!(m instanceof HTMLMediaElement))return
+    if(e.type!=='ended')tell('media')
+    if((box()&&box().classList.contains('ad-showing')))return
     if(e.type==='ended'){over=true;return}
     const now=current()
     if(now===id||(now&&now===twin)){heard=heard||now===id;return}
@@ -71,8 +76,10 @@ internal object PageScripts {
   for(const t of ['play','playing','loadeddata','timeupdate','ended'])document.addEventListener(t,look,true)
 })"""
 
+    /** Shown in place of the player. */
+    fun sorry(why: String) = "<!doctype html><meta name=viewport content='width=device-width'><style>:root{color-scheme:light dark}body{margin:0;min-height:100vh;display:grid;place-items:center;background:Canvas;color:CanvasText;font:16px system-ui;text-align:center}p{margin:24px}</style><p role=alert>$why</p>"
     /** ytm.js without leaving anything on the page. */
     fun client(source: String) = "const YTM=(()=>{const module={exports:{}};$source\n;return module.exports})();"
     fun call(body: String, args: JsonObject) = FRAME.replace("BODY", body) + "(" + args + ")"
-    fun player(videoId: String) = PLAYER + "(" + JsonPrimitive(videoId) + ")"
+    fun player(videoId: String, bridge: String) = PLAYER + "(" + JsonPrimitive(videoId) + "," + JsonPrimitive(bridge) + ")"
 }

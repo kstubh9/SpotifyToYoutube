@@ -2,6 +2,8 @@ package app.cratehop.ytm
 
 import android.content.Context
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.webkit.WebView
 import androidx.webkit.WebViewCompat
@@ -321,20 +323,31 @@ class WebYtmPage internal constructor(private val browser: Browser, private val 
     }
     override fun tryAnotherWay() {}
 
+    /** The player the person last opened. A new one silences it, whatever the screen does. */
+    private var player: SeenWebView? = null
     override fun playerView(context: Context, videoId: String): WebView {
         require(VIDEO.matches(videoId)) { "not a video id" }
-        val view = SeenWebView(context, null)
+        player?.quiet()
+        lateinit var view: SeenWebView; var settled = false; val hands = Handler(Looper.getMainLooper())
+        view = SeenWebView(context) { settled = true; hands.removeCallbacksAndMessages(null); if (player === view) player = null }
+        player = view
         view.prepare()
         view.settings.mediaPlaybackRequiresUserGesture = false       // the person already tapped play in the app
-        val guard = PageScripts.player(videoId)
+        fun cannot(why: String) { if (settled) return; settled = true; hands.removeCallbacksAndMessages(null); view.loadDataWithBaseURL(null, PageScripts.sorry(why), "text/html", "utf-8", null) }
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+            WebViewCompat.addWebMessageListener(view, browser.bridge, setOf(MUSIC)) { _, m, _, mainFrame, _ -> if (mainFrame) when (m.data) { "media" -> { settled = true; hands.removeCallbacksAndMessages(null) }; "cannot" -> cannot(NO_PLAY) } }
+            hands.postDelayed({ cannot(NO_START) }, PLAYER_MS)
+        }
+        val guard = PageScripts.player(videoId, browser.bridge)
         val early = WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
         if (early) WebViewCompat.addDocumentStartJavaScript(view, guard, setOf(MUSIC))
-        view.onHidden = { if (isMusic(view.url.orEmpty())) view.evaluateJavascript("document.querySelectorAll('video,audio').forEach(m=>m.pause())", null) }
+        view.onHidden = { view.quiet() }
         view.webViewClient = object : WatchingClient(object : PageEvents {
-            override fun started(url: String) {}
+            /** Signed out, or a question about cookies: nothing to type in here. Renewing a session also passes by there, so wait a little. */
+            override fun started(url: String) { if (url.startsWith("http") && !isMusic(url)) hands.postDelayed({ if (!isMusic(view.url.orEmpty())) cannot(NO_PAGE) }, 5_000) }
             override fun finished(url: String) { if (!early && isMusic(url)) view.evaluateJavascript(guard, null) }
-            override fun failed(httpStatus: Int?) {}
-            override fun gone() {}
+            override fun failed(httpStatus: Int?) = cannot(if (httpStatus == null) "YouTube Music could not be reached. Check your internet connection, then tap Stop and Listen again." else NO_PAGE)
+            override fun gone() { settled = true; hands.removeCallbacksAndMessages(null) }
             override fun message(text: String, origin: String, mainFrame: Boolean) {}
         }) {}
         view.loadUrl("$MUSIC/watch?v=$videoId")
@@ -348,6 +361,9 @@ class WebYtmPage internal constructor(private val browser: Browser, private val 
         const val LOAD_MS = 60_000L; const val ANSWER_MS = 15_000L; const val FETCH_MS = 60_000L; const val LOGOUT_MS = 15_000L
         const val START_MS = 20_000L; const val RENEW_MS = 30 * 60_000L; const val IDLE_MS = 10 * 60_000L
         const val CHUNK = 128 * 1024
+        const val PLAYER_MS = 30_000L
+        private const val INSTEAD = " Try “Open in YouTube Music” below."
+        const val NO_PLAY = "This video cannot be played here.$INSTEAD"; const val NO_START = "This song does not start here.$INSTEAD"; const val NO_PAGE = "YouTube Music did not open its player.$INSTEAD"
         val SIGNING = setOf("SAPISID", "__Secure-3PAPISID", "__Secure-1PAPISID"); val VIDEO = Regex("[A-Za-z0-9_-]{6,20}")
         fun hostOf(url: String) = Uri.parse(url).host.orEmpty()
         fun isMusic(url: String) = url == MUSIC || url.startsWith("$MUSIC/")
