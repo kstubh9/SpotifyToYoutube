@@ -1,0 +1,77 @@
+# style	energy 0-9	language or -	genre words, separated by |. The longest one found in a genre name wins. Used by the app and by tools/mood/build.py
+POP	5	-	pop|pop music|contemporary|top 40|vocal music|schlager|eurovision|boy band|girl group|chanson|canción|variety|entechna|entechno|laika|vocal|teen pop|soft rock|adult contemporary|yacht rock|easy listening|traditional pop|sunshine pop|neo mellow|idol
+POP	7	-	dance-pop|dance pop|electropop|europop|synth-pop|synthpop|power pop|bubblegum|bubblegum pop|new wave|new romantic|hyperpop|disco polo|turbo-folk|turbo folk|manele|chalga|pop-folk|arabesque|italo dance
+POP	2	-	ballad|sentimental ballad|power ballad|torch song|bolero|slow
+POP	6	ko	k-pop|korean pop|korean popular music|k-pop boy group|k-pop girl group|korean dance music
+POP	2	ko	k-ballad|korean ost|k-indie|trot
+HIPHOP	7	ko	korean hip hop|k-rap|korean r&b
+POP	6	ja	j-pop|japanese pop|anime|anime song|anison|city pop|kayōkyoku|kayokyoku|vocaloid|japanese idol|shibuya-kei|japanese vgm|visual kei|j-idol
+ROCK	7	ja	j-rock|japanese rock|j-metal|j-punk
+POP	2	ja	enka|japanese ballad
+HIPHOP	6	ja	j-rap|japanese hip hop
+POP	4	zh	mandopop|cantopop|c-pop|taiwanese pop|hokkien pop|chinese pop|chinese popular music|gufeng|mandarin pop
+POP	4	vi	v-pop|vietnamese pop|bolero vietnam|nhạc vàng
+POP	5	th	t-pop|thai pop|luk thung|mor lam|string music
+POP	5	id	dangdut|indonesian pop|indo pop|malaysian pop|koplo|malay pop|pop melayu|kroncong
+POP	4	tl	opm|p-pop|pinoy pop|original pilipino music|manila sound|kundiman
+POP	5	tr	turkish pop|türkçe pop|turkish pop music
+ROCK	6	tr	anatolian rock|turkish rock
+HIPHOP	7	tr	turkish hip hop|turkish trap
+TRAD	4	tr	turkish folk|turkish folk music|ottoman classical music|turkish classical|halk müziği|sanat müziği
+POP	4	fa	persian pop|iranian pop|persian pop music
+TRAD	3	fa	persian traditional|persian traditional music|persian classical
+HIPHOP	7	fa	persian hip hop|iranian hip hop
+POP	5	ar	arabic pop|egyptian pop|lebanese pop|khaliji|khaleeji|arab pop|arabic pop music|moroccan pop|iraqi pop
+DANCE	7	ar	mahraganat|dabke|shaabi|chaabi|raï|rai
+TRAD	3	ar	arabic|arabic music|arabic classical|tarab|classic arabic pop|arab classical music|gnawa|malouf
+HIPHOP	7	ar	arabic hip hop|egyptian hip hop|moroccan rap
+POP	5	he	israeli pop|mizrahi|mizrahi music|israeli music|muzika mizrahit
+FILM	4	hi	bollywood|filmi|hindi film|hindi pop|modern bollywood|film song|hindi film music|bollywood music|indian film music|classic bollywood|hindi songs
+INDIE	3	hi	hindi indie|indian indie|indie hindi
+POP	5	hi	desi pop|indian pop|indipop|indi-pop|bhojpuri pop|music of india
+HIPHOP	8	hi	desi hip hop|hindi hip hop|indian hip hop|gully rap
+ROCK	6	hi	indian rock
+GHAZAL	2	ur	ghazal|qawwali|sufi music|sufi|ghazals|thumri|kafi
+ROCK	5	ur	sufi rock|pakistani rock
+POP	4	ur	pakistani pop|urdu pop
+POP	6	pa	punjabi pop|punjabi|punjabi music|punjabi folk|music of punjab
+HIPHOP	8	pa	punjabi hip hop
+DANCE	8	pa	bhangra|bhangra music|asian underground
+FILM	4	ta	kollywood|tamil pop|tamil film|tamil|tamil dance|gaana|gana
+FILM	5	te	tollywood|telugu pop|telugu|telugu film
+FILM	3	ml	mollywood|malayalam|malayalam film|malayalam pop
+FILM	4	kn	sandalwood|kannada|kannada pop|kannada film
+FILM	4	bn	bengali pop|bengali|bangla|rabindra sangeet|rabindrasangeet|baul|nazrul geeti
+FILM	5	mr	marathi pop|marathi|lavani
+POP	6	gu	gujarati pop|garba|gujarati
+POP	7	bho	bhojpuri
+HIPHOP	7	-	hip hop|hip-hop|rap|hip hop music|trap|trap music|gangsta rap|drill|grime|crunk|phonk|southern hip hop|boom bap|urban contemporary music|g-funk|horrorcore|cloud rap|snap music|miami bass|alternative hip hop|conscious hip hop|east coast hip hop|west coast hip hop
+RNB	4	-	r&b|rnb|soul|rhythm and blues|contemporary r&b|neo soul|neo-soul|quiet storm|motown|soul music|blue-eyed soul|alternative r&b|urban contemporary|new jack swing|doo-wop|doo wop|smooth soul|philly soul|southern soul
+DISCO	8	-	disco|funk|boogie|nu disco|italo disco|post-disco|hi-nrg|go-go|electro-funk|disco music
+DANCE	8	-	edm|dance|electronic dance music|house|house music|deep house|tech house|progressive house|electro house|techno|trance|trance music|dubstep|drum and bass|jungle|eurodance|big room|hardstyle|hardcore techno|electro|breakbeat|big beat|uk garage|garage house|dance music|happy hardcore|gabber|rave|electroclash|future bass|moombahton|slap house|tropical house|electronica|electronic|electronic music|electronic rock|bass music|french house|psytrance|goa trance|acid house|brostep|club
+CHILL	1	-	ambient|new age|new-age|new-age music|ambient music|lo-fi|lofi|lo-fi beats|drone|meditation|sleep|healing|nature sounds|dark ambient|background music|neoclassical new age|contemporary instrumental|space music|minimal piano|solo piano
+CHILL	3	-	chillout|chill-out|chill-out music|downtempo|trip hop|trip-hop|chillwave|chillhop|lounge|lounge music|idm|intelligent dance music|chillstep|nu jazz|acid jazz|neo-classical|neoclassical|modern classical|vaporwave|instrumental hip hop|jazz rap
+ROCK	7	-	rock|rock music|hard rock|classic rock|arena rock|glam rock|psychedelic rock|progressive rock|album rock|grunge|garage rock|alternative rock|blues rock|surf rock|rock and roll|rock & roll|rockabilly|southern rock|art rock|heartland rock|post-grunge|krautrock|rap rock|british invasion|merseybeat|industrial rock|space rock|stoner rock|gothic rock|nederpop|rock en español|christian rock|russian rock|pub rock|beat music|industrial|industrial music|jam band|post-rock|funk rock|rock opera|pop rock|pop/rock|latin rock
+PUNK	8	-	punk|punk rock|pop punk|pop-punk|emo|hardcore punk|post-hardcore|screamo|ska punk|melodic hardcore|oi!|folk punk|skate punk|celtic punk|riot grrrl|hardcore|emocore|street punk|deutschpunk
+METAL	9	-	metal|heavy metal|thrash metal|death metal|black metal|nu metal|metalcore|deathcore|doom metal|power metal|progressive metal|glam metal|heavy metal music|grindcore|djent|symphonic metal|alternative metal|sludge metal|speed metal|gothic metal|industrial metal|folk metal|groove metal|viking metal|neue deutsche härte|hard rock metal|mathcore|christian metal|rap metal|noise music|noise
+INDIE	5	-	indie|indie rock|indie pop|alternative|post-punk|shoegaze|dream pop|britpop|alternative pop|bedroom pop|art pop|noise pop|jangle pop|neo-psychedelia|neo-psychedelic|psychedelic pop|madchester|baroque pop|chamber pop|darkwave|dark wave|slowcore|math rock|experimental music|experimental|avant-garde music|college rock|indietronica|independent music|dance-punk|lo-fi music|experimental rock|no wave|freak folk|indie music|coldwave|sadcore|noise rock|alternative dance
+FOLK	3	-	folk|folk music|singer-songwriter|singer/songwriter|acoustic|indie folk|contemporary folk|contemporary folk music|folk rock|folk-rock|folk-pop|folk pop|americana|celtic|celtic music|acoustic music|irish folk|stomp and holler|british folk|irish folk music|sea shanty|liedermacher|protest song|cantautor|singer-songwriter music|anti-folk|psychedelic folk|bard|author song|kleinkunst|visa|chamber folk
+COUNTRY	5	-	country|country music|bluegrass|country rock|country pop|outlaw country|honky-tonk|honky tonk|alt-country|alternative country|bakersfield sound|nashville sound|western swing|western music|red dirt|old-time music|country folk|bluegrass music|progressive country|bro-country|western|country blues music|traditional country music
+JAZZ	3	-	jazz|cool jazz|bebop|hard bop|swing|big band|vocal jazz|smooth jazz|free jazz|dixieland|jazz fusion|swing music|ragtime|avant-garde jazz|latin jazz|soul jazz|stride|gypsy jazz|modal jazz|post-bop|jazz blues|crossover jazz|jazz-funk|contemporary jazz|cabaret|swing jazz|blues|delta blues|chicago blues|electric blues|soul blues|country blues|boogie-woogie|jump blues|blues music|jazz music
+CLASSICAL	2	-	classical|classical music|opera|baroque|baroque music|romantic era|orchestral|chamber music|choral|choir|early music|symphony|art song|lied|classical piano|classical crossover|operatic pop|western classical music|contemporary classical music|20th-century classical music|minimalism|minimal music|minimalist music|impressionism|romantic music|classical period|medieval music|renaissance music|operetta|choral music|oratorio|lieder|sonata|concerto|piano music|chamber opera|choir music|classical guitar|orchestral music|string quartet|zarzuela|a cappella
+CLASSICAL	2	hi	hindustani classical|hindustani classical music|indian classical|indian classical music|raga|dhrupad|khayal
+CLASSICAL	2	ta	carnatic|carnatic music
+LATIN	8	es	reggaeton|latin trap|trap latino|urbano latino|latin urban|música urbana|urbano|cumbia|salsa|merengue|bachata|latin|latin music|dembow|mambo|tropical|tropical music|vallenato|latin dance|salsa music|cha-cha-chá|rumba|timba|son cubano|guaracha|bolero son|music of latin america|cuarteto|cumbia villera|champeta|latin american music|boogaloo|son|plena|bomba|punta
+LATIN	8	pt	kizomba|zouk|semba|kuduro
+POP	5	es	latin pop|flamenco pop|spanish pop|pop latino|copla|balada romántica|latin ballad|latin alternative|new flamenco|flamenco|rumba flamenca|nueva canción|trova|nueva trova|tango|nueva canción chilena|cantautores
+MEXICAN	5	es	ranchera|mariachi|corrido|corridos tumbados|norteño|norteña|banda|regional mexican|regional mexican music|tejano|tejano music|grupera|duranguense|sierreño|música mexicana|grupero|tierra caliente|banda music|corrido tumbado|narcocorrido|norteño music|norteño-banda
+POP	4	pt	mpb|música popular brasileira|brazilian pop|tropicália|jovem guarda|brazilian music|música popular|brazilian popular music|bossa nova|fado|pimba|brazilian rock|axé|axé music|choro|nova mpb
+LATIN	7	pt	samba|pagode|sertanejo|funk carioca|forró|sertanejo universitário|baile funk|brazilian funk|arrocha|sertaneja|música sertaneja|samba rock|piseiro|baião|samba-reggae|frevo|tecnobrega|funk ostentação|funk melody|brega
+AFRO	6	af	afrobeats|afrobeat|afropop|afro pop|african popular music|amapiano|highlife|afro-pop|afro r&b|afrofusion|afro-fusion|soukous|gqom|kwaito|african music|alté|bongo flava|hiplife|jùjú|juju|mbalax|mbaqanga|congolese rumba|azonto|coupé-décalé|makossa|afro house|music of africa|afro-soul|afroswing|afro fusion|jùjú music|fuji music|bikutsi|ndombolo|benga|genge|ethio-jazz|african rock|afrobeats music|tishoumaren|desert blues|isicathamiya|maskanda|gengetone|singeli
+REGGAE	6	-	reggae|dancehall|ska|dub|roots reggae|rocksteady|ragga|lovers rock|reggae fusion|soca|calypso|soca music|dub music|reggae music|calypso music|2 tone|raggamuffin|dancehall music|chutney|chutney music|chutney soca
+SCORE	3	-	soundtrack|score|film score|film music|video game music|film soundtrack|orchestral soundtrack|movie tunes|show tune|show tunes|broadway|musical|musical theatre|musical theater|scores|television music|epic music|cinematic|production music|incidental music|stage and screen|disney|musicals|theme music
+DEVOTIONAL	3	-	gospel|worship|christian music|contemporary christian music|ccm|christian|devotional|christian pop|nasheed|praise|hymn|gospel music|contemporary worship music|spiritual|spirituals|sacred music|religious music|church music|islamic music|liturgical music|christian hip hop|urban contemporary gospel|southern gospel|black gospel|contemporary christian|praise & worship|hymns|gregorian chant|jewish music|hasidic|quran|islamic|christian alternative rock|christian country music|contemporary catholic liturgical music|anasheed|devotional song|qira'at|christian alternative
+DEVOTIONAL	2	hi	bhajan|kirtan|mantra|aarti|indian devotional|shabad|hindu devotional
+KIDS	6	-	children's music|children's song|nursery rhymes|kids|lullaby|children's|kidz bop|childrens music|children's songs|preschool|music for children
+TRAD	4	-	world|world music|traditional|traditional music|ethnic|folklore|polka|klezmer|flute|volksmusik|volkstümliche musik|traditional folk music|romani music|balkan|ethnic music|balkan brass|sevdalinka|throat singing|fado music|rebetiko|chant|joik|levenslied|native american music|cajun|zydeco|hawaiian music|hawaiian|gamelan|dansband|marching band|brass band|march|yodeling|military music|starogradska muzika|cante alentejano|sardana|bagpipe
+SPOKEN	3	-	comedy|spoken word|audiobook|podcast|comedy music|stand-up comedy|parody music|parody|novelty song|poetry|satire|asmr|humor|comedy rock|hörspiel|kabarett|slam poetry|audio play|comedy hip hop
