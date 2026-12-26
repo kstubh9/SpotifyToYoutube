@@ -10,9 +10,9 @@ Read `docs/APP_PLAN.md` first. Times are UTC (the person is at UTC+5:30).
 
 - 22:04 Virtual phones work on GitHub: the skeleton opens on Android 8, 10, 13, 14 and 16. Android 17 still to add.
 
-- 22:10 Agent 1 (Spotify) merged: 30 app tests, 19 script tests. Its hidden page still needs a run on a virtual phone.
+- 22:08 Agent 1 (Spotify) merged: 30 app tests, 19 script tests. Its hidden page still needs a run on a virtual phone.
 
-- 22:20 Agent 2 (YouTube Music) merged: 34 app tests, 27 script tests. Not yet run in a real Android WebView.
+- 22:09 Agent 2 (YouTube Music) merged: 34 app tests, 27 script tests. Not yet run in a real Android WebView.
 
 ## Next
 - Still running: Engine, Interface, Mood. Then Matches (needs Engine), integration, wave 3.
