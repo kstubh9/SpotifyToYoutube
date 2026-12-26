@@ -36,6 +36,7 @@
   // ---------- small helpers ----------
   const get = (o, ...path) => path.reduce((v, k) => (v == null ? undefined : v[k]), o);
   const num = (v) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null);
+  const artistIds = (artists) => (get(artists, 'items') || []).map((a) => idOf(get(a, 'uri'), 'artist')).filter(Boolean);
   const names = (artists) => (get(artists, 'items') || []).map((a) => get(a, 'profile', 'name')).filter(Boolean);
   const idOf = (uri, kind) => {
     const m = /^spotify:([a-z]+):([0-9A-Za-z]{22})$/.exec(uri || '');
@@ -58,7 +59,7 @@
   function parseTrack(data, outerUri) {
     const type = get(data, '__typename');
     const uri = get(data, 'uri') || outerUri || null;
-    const base = { kind: 'unavailable', uri, id: idOf(uri, 'track'), title: get(data, 'name') || null, artists: [], album: null,
+    const base = { kind: 'unavailable', uri, id: idOf(uri, 'track'), title: get(data, 'name') || null, artists: [], artistIds: [], album: null,
       durationMs: null, explicit: false, playable: false, reason: type || 'EMPTY' };
     if (type === 'LocalTrack' || /^spotify:local:/.test(uri || '')) { // [REAL]
       return Object.assign(base, { kind: 'local', artists: [get(data, 'artistName')].filter(Boolean), album: get(data, 'albumName') || null,
@@ -72,7 +73,7 @@
     // Removed tracks keep a uri but lose their name/artists: nothing left to match on. [SOURCE]
     return Object.assign(base, {
       kind: base.title && artists.length ? 'track' : 'unavailable',
-      artists, album: get(data, 'albumOfTrack', 'name') || null,
+      artists, artistIds: artistIds(data.artists), album: get(data, 'albumOfTrack', 'name') || null,
       durationMs: num(get(data, 'trackDuration', 'totalMilliseconds')) || num(get(data, 'duration', 'totalMilliseconds')), // playlist | liked
       explicit: get(data, 'contentRating', 'label') === 'EXPLICIT',
       playable: get(data, 'playability', 'playable') !== false, // false still migrates: greyed out on Spotify, maybe not on YTM
@@ -260,13 +261,13 @@
     const pinned = o.pinned || PINNED, gap = o.gapMs == null ? 250 : o.gapMs, dead = new Set();
     let discovered = null;
 
-    async function send(url, init) {
+    async function send(url, init, tries = 4) {
       let refreshed = false;
       for (let attempt = 0; ; attempt++) {
         const headers = Object.assign({ accept: 'application/json' }, session.headers, init.headers);
         let r;
         try { r = await o.fetch(url, Object.assign({}, init, { headers })); } catch (e) {
-          if (attempt >= 4) throw new ReaderError('network', String(e && e.message));
+          if (attempt >= tries) throw new ReaderError('network', String(e && e.message));
           await sleep(1000 * 2 ** attempt); continue;
         }
         if (r.status === 401) {
@@ -274,7 +275,7 @@
           refreshed = true; await o.refresh(); continue;
         }
         if (r.status === 429 || r.status >= 500) {
-          if (attempt >= 4) throw new ReaderError(r.status === 429 ? 'rate-limited' : 'server', 'HTTP ' + r.status);
+          if (attempt >= tries) throw new ReaderError(r.status === 429 ? 'rate-limited' : 'server', 'HTTP ' + r.status);
           const ra = Number(r.headers && r.headers.get && r.headers.get('retry-after')); // may be hidden by CORS
           if (ra > 120) throw new ReaderError('rate-limited', 'asked to wait ' + ra + ' s');
           await sleep(ra > 0 ? ra * 1000 : 2000 * 2 ** attempt); continue;
@@ -353,10 +354,16 @@
         try { return await run(); } catch (e) { if (e.code !== 'changed') throw e; return run(); }
       },
       liked: (opt) => readPages((offset, limit) => gql('fetchLibraryTracks', { offset, limit }).then(parseLikedPage), get(opt, 'limit') || 50, Object.assign({ distrustTotal: true }, opt)),
-      async username() { return get(await gql('profileAttributes', {}), 'data', 'me', 'profile', 'username') || null; },
+      async profile() {
+        const me = get(await gql('profileAttributes', {}), 'data', 'me');
+        if (me === null) throw new ReaderError('auth', 'signed out: no profile');
+        const p = get(me, 'profile') || {};
+        return { username: p.username || (/^spotify:user:(.+)$/.exec(p.uri || '') || [])[1] || null, name: p.name || null };
+      },
+      async username() { return (await reader.profile()).username; },
       /** Second, independent list of playlists; use to double-check library(). */
       async rootlist(username) {
-        const r = await send(`${SPCLIENT}/playlist/v2/user/${encodeURIComponent(username)}/rootlist?decorate=revision,length,attributes,timestamp,owner,capabilities,status_code`, { method: 'GET' });
+        const r = await send(`${SPCLIENT}/playlist/v2/user/${encodeURIComponent(username)}/rootlist?decorate=revision,length,attributes,timestamp,owner,capabilities,status_code`, { method: 'GET' }, 1); // optional extra: do not insist
         if (!r.ok) throw new ReaderError('http', 'rootlist: HTTP ' + r.status);
         return parseRootlist(await r.json());
       },
@@ -384,6 +391,55 @@
       },
     };
     return reader;
+  }
+
+  // ---------- for the Android app ----------
+  /**
+   * The app cannot await a promise in the page, so it starts one job, polls it, then takes the rows in chunks.
+   * Waits run on the clock the app passes to poll(): hidden pages slow their own timers. Errors carry a code only, never page text.
+   */
+  function createPageApi(win) {
+    const session = installHook(win); let beat = 0, sleepers = [], job = null;
+    const fetch = (u, i) => { beat++; return session.fetch(u, i); };
+    const reader = createReader({ fetch, session, sleep: (ms) => new Promise((ok) => sleepers.push({ ms, due: null, ok })),
+      discover: () => discoverHashes({ fetch, urls: pageScriptUrls(win) }) });
+    const optional = (p) => p.catch((e) => { if (e.code === 'auth' || e.code === 'rate-limited') throw e; return null; });
+    const work = {
+      profile: async () => ({ info: await reader.profile(), rows: [] }),
+      async lists() {
+        const me = get(await optional(reader.profile()), 'username');
+        const lib = await reader.library();
+        // Counts are only in the second list. It also covers a playlist the first one left out.
+        const root = me ? await reader.rootlist(me).catch(() => null) : null;
+        const extra = new Map((root ? root.playlists : []).filter((p) => p.status === 200).map((p) => [p.uri, p]));
+        const row = (uri, name, owner, editable) => {
+          const x = extra.get(uri) || {}; extra.delete(uri);
+          return { u: uri, n: name || x.name || '', c: x.length == null ? null : x.length, o: me && (owner || x.owner) ? (owner || x.owner) === me : editable !== false };
+        };
+        const rows = lib.playlists.map((p) => row(p.uri, p.name, p.owner, p.editable));
+        for (const p of [...extra.values()]) if (p.name) rows.push(row(p.uri, p.name, p.owner, null));
+        return { info: { liked: lib.liked ? lib.liked.count : null, complete: lib.complete !== false }, rows };
+      },
+      async tracks(uri) {
+        const mine = job, opt = { onPage: (p) => { mine.read = p.offset; mine.total = p.total; } };
+        const r = await (uri === 'spotify:collection:tracks' ? reader.liked(opt) : reader.playlist(uri, opt));
+        return { info: { raw: r.raw, total: r.total, complete: r.complete === true },
+          rows: r.rows.map((t) => ({ k: t.kind, u: t.uri, t: t.title, a: t.artists, i: t.artistIds, l: t.album, d: t.durationMs, e: t.explicit, w: t.addedAt })) };
+      },
+    };
+    return {
+      state: () => ({ token: !!session.headers.authorization, anonymous: session.anonymous }),
+      start(what, arg) {
+        const mine = job = { state: 'run', read: 0, total: null, info: null, code: null, rows: [] };
+        work[what](arg).then((r) => Object.assign(mine, r, { state: 'ok' }), (e) => Object.assign(mine, { state: 'error', code: String((e && e.code) || 'error') }));
+        return true;
+      },
+      poll(now) {
+        sleepers = sleepers.filter((s) => { if (s.due == null) s.due = now + s.ms; if (now < s.due) return true; s.ok(); return false; });
+        return job && { state: job.state, code: job.code, read: job.read, total: job.total, info: job.info, size: job.rows.length, beat, waiting: sleepers.length > 0 };
+      },
+      take: (from, n) => job.rows.slice(from, from + n),
+    };
   }
 
   // ---------- last resort: visible rows ----------
@@ -416,6 +472,6 @@
     return { total: want, complete: want != null && got.size === want, rows: [...got.values()].sort((a, b) => a.position - b.position) };
   }
 
-  return { installHook, createReader, discoverHashes, extractHashes, pageScriptUrls, parseTrack, parsePlaylistPage, parseLikedPage,
+  return { installHook, createReader, createPageApi, discoverHashes, extractHashes, pageScriptUrls, parseTrack, parsePlaylistPage, parseLikedPage,
     parseLibraryPage, parseRootlist, parseIsrc, idToGid, parseRowElement, readVisibleList, ReaderError, PINNED, GQL };
 });

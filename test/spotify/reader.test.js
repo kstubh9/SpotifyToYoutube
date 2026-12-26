@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), test = require('node:test');
-const R = require('../spotify-reader.js');
-const dir = path.join(__dirname, '..', 'fixtures');
+const R = require('../../src/spotify-reader.js');
+const dir = path.join(__dirname, 'fixtures');
 const fx = (n) => JSON.parse(fs.readFileSync(path.join(dir, n + '.json'), 'utf8')).body;
 const nosleep = async () => {};
 const res = (status, body, headers = {}) => ({ ok: status < 400, status, headers: { get: (k) => headers[k.toLowerCase()] ?? null },
