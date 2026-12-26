@@ -42,7 +42,7 @@ const save = (name, text, type) => { const a = el('a'); a.href = URL.createObjec
 const many = (n, one, more) => n.toLocaleString() + ' ' + (n === 1 ? one : more || one + 's');
 
 let host, sheet, box, opener;
-function show(...kids) { box.replaceChildren(el('div', 'display:flex;justify-content:space-between;align-items:center', el('b', 'color:#0b6e5f', 'Cratehop'), tap('Close', async () => { sheet.style.display = 'none'; }, 'border:0;background:none;color:#0b6e5f;font:600 16px system-ui;padding:10px;')), ...kids); sheet.scrollTop = 0; }
+function show(...kids) { box.replaceChildren(el('div', 'display:flex;justify-content:space-between;align-items:center', el('b', 'color:#0b6e5f', 'Cratehop'), tap('Close', async () => { sheet.style.display = 'none'; }, 'border:0;background:none;color:#0b6e5f;font:600 16px system-ui;padding:10px;')), ...kids.filter(k => k != null)); sheet.scrollTop = 0; }
 const PLAIN = { 'signed-out': 'You are not signed in to YouTube Music in this browser. Sign in with the button at the top of the page, then open Cratehop again.', 'wrong-account': 'The account on this page changed. Reload the page and check which account is signed in.', 'rate-limited': 'YouTube asked for a break. Wait about 15 minutes, then try again.', uncertain: 'There was no answer from YouTube Music. Check your connection and try again.' };
 function fail(e) { console.error('[Cratehop]', e); box.append(el('div', 'err', PLAIN[e.kind] || e.message || String(e), el('div', 'small', 'Nothing of yours was removed. Technical detail: ' + (e.kind || e.name) + ' - ' + e.message))); sheet.scrollTop = sheet.scrollHeight; }
 

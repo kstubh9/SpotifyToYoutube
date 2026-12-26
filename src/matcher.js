@@ -19,7 +19,7 @@
   const LIMITS = {
     titleOk: 0.9, titleMaybe: 0.72,
     durOk: 5,          // seconds; normal limit for an automatic match
-    durOkAlbum: 8,     // ... when title, artist and album all agree
+    durOkAlbum: 8,     // the limit when title, artist and album all agree
     durTight: 2,       // needed when another signal is weak
     durMaybe: 60,      // beyond this it is not even suggested
     matchScore: 70, unsureScore: 45,
@@ -169,7 +169,8 @@
     if (sa === 'latin' && ca.length >= 4 && soundKey(ca) === soundKey(cb)) return 0.95;
     const r = editRatio(ca, cb);
     const inA = tb.every((t) => ta.includes(t)), inB = ta.every((t) => tb.includes(t));
-    return inA || inB ? Math.min(0.8, Math.max(r, 0.75)) : r;                // "Love Me" is not "Love Me Not"
+    if (inA || inB) return Math.min(0.8, Math.max(r, 0.75));                // "Love Me" is not "Love Me Not"
+    return Math.min(r, 0.89);                                               // one letter can be another recording: "Chaahunga" / "Chaahungi"
   }
 
   // ---------------------------------------------------------------- title labels
@@ -195,7 +196,8 @@
   ];
   const LIVE_RE = /\blive\b|\bin concert\b|\ben vivo\b|\bao vivo\b|\bdal vivo\b|\bmtv unplugged\b/;
   const NOT_LIVE = /\b(long live|live forever|live and let|(we|i|to|you) live|live (your|my|for|a|like|without))\b/;
-  const SOFT_MIX = /\b(radio|single|album|original|mono|stereo|lp|video|main|full|\d{4}|new|7 inch) (edit|mix|version)\b|\bradio\b|^(edit|mono|stereo|original)$/;
+  const SOFT_MIX = /\b(radio|single|album|original|mono|stereo|lp|video|main|full|7 inch) (edit|mix|version)\b|\bradio\b|^(edit|mono|stereo|original)$/;
+  const VERSION_WORD = /\b(remix(es|ed)?|rmx|mix|edit|bootleg|rework|version|ver|live|acoustic|unplugged|cover|karaoke|instrumental|take|demo|flip|vip)\b/;
   const YEAR_MIX = /\b(19|20)\d\d (stereo |mono )?mix\b/;
   const STOP = /\b(live|at|in|on|from|the|a|and|version|ver|recorded|session|sessions|performance|concert|remix(ed)?|rmx|mix|edit|by|\d{4})\b/g;
   const PART_RE = /\b(?:part|pt|chapter|vol|volume|side) (\d+|[ivx]+|one|two|three|four|five)\b/;
@@ -238,6 +240,8 @@
     if (Object.keys(tags).length || part || p.clean) return;
     if (YEAR_MIX.test(f)) { p.tags.yearmix = ''; return; }
     if (SOFT_MIX.test(f)) { p.soft.add('edit'); return; }
+    const other = /^(film|movie|new|special|short|long|\d{4}) (?:version|ver)$/.exec(f);
+    if (other) { p.tags['version:' + other[1]] = ''; return; }
     if (/\bremaster/.test(f) || f.split(' ').every((t) => NOISE.has(t) || /^(19|20)\d\d$/.test(t))) return;
     const ver = /^(.+) (?:version|ver)$/.exec(f);
     if (ver) { p.tags['version:' + compact(ver[1])] = ''; return; }        // "Movie Version", "10 Minute Version"
@@ -277,14 +281,14 @@
     let core = segs[at] || s.trim();
     segs.forEach((x, i) => {
       if (i === at) return;
-      if (known && known.some((k) => k.length > 2 && (' ' + fold(x) + ' ').includes(' ' + k + ' '))) { p.named.push(...splitNames(x)); return; }
+      if (!VERSION_WORD.test(fold(x)) && known && known.some((k) => k.length > 2 && (' ' + fold(x) + ' ').includes(' ' + k + ' '))) { p.named.push(...splitNames(x)); return; }
       for (const y of x.split(/\s*;\s*|\s+\/\s+/)) classify(p, y);
     });
     brackets.forEach((b) => b.split(/\s*;\s*|\s+\/\s+|\s+-\s+/).forEach((y) => classify(p, y)));
 
     p.core = fold(core);
     // Labels written without brackets: "Ignition Remix", "Someone Like You Karaoke".
-    const tail = /^(.+?) (remix|acoustic|unplugged|instrumental|karaoke|reprise|lofi|lo fi|remastered|remaster|nightcore|sped up|slowed)$/.exec(p.core);
+    const tail = /^(.+?) (remix|acoustic|unplugged|instrumental|karaoke|reprise|title track|lofi|lo fi|remastered|remaster|nightcore|sped up|slowed)$/.exec(p.core);
     if (tail) { p.core = tail[1]; classify(p, tail[2]); }
     const loose = labelsIn(p.core);
     for (const t of ['karaoke', 'instrumental', 'spedup', '8d', 'bassboost', 'lofi', 'mashup', 'loop']) if (t in loose && !(t in p.tags)) p.tags[t] = '';
@@ -504,17 +508,18 @@
     const A = compareArtists(src, can);
     const albumProof = album.independent && T !== null && T >= 0.95 && diff !== null && diff <= LIMITS.durTight + 1;
     const team = A.shared >= 2 && tight;
+    const filmish = !!(sp.film || cp.film || OST_RE.test(nameOf(track.album)) || OST_RE.test(nameOf(cand.album)));
     if (!src.length) limit('maybe', 'no artist on the Spotify side');
     else if (A.score === null || A.score < 0.6) {
-      if (albumProof && !video) reasons.push('artist credited differently, but title, album and length agree');
-      else limit(T !== null && T >= 0.95 && (tight || album.independent || A.score === null) ? 'maybe' : 'no', A.score === null ? 'artist names are in different scripts' : 'different artist');
+      // Never automatic: a new cast, a children's cover or another dub can share title, film and length.
+      limit(T !== null && T >= 0.95 && (tight || album.independent || A.score === null) ? 'maybe' : 'no', A.score === null ? 'artist names are in different scripts' : 'different artist');
     } else if (A.score < 0.8) { if (!albumProof) limit('maybe', 'artist name only similar'); }
-    else if (A.score === 0.8 && !albumProof && !team) limit('maybe', 'other singers credited');
+    else if (A.score === 0.8 && !team) limit('maybe', 'other singers credited');
     if (A.score !== null && A.score >= 0.8) {
       const titled = (list, feats) => feats.length > 0 && list.some((c) => feats.some((f) => c.names.some((n) => sameName(n, artistKey(f)) >= 0.9)));
       if (titled(A.extra, cp.feats)) limit('maybe', 'result has a guest that Spotify does not list');
-      else if (A.extra.length && !A.missing.length && !video && !team && !(album.independent && tight)) limit('maybe', 'result credits an extra artist');
-      if (titled(A.missing, sp.feats) && !(album.independent && tight)) limit('maybe', 'guest artist missing in result');
+      else if (A.extra.length && !A.missing.length && !video && !team && !(album.independent && tight && (filmish || album.rel === 'same'))) limit('maybe', 'result credits an extra artist');
+      if (titled(A.missing, sp.feats)) limit('maybe', 'guest artist missing in result');
     }
 
     // film and language: Indian films release one tune in several languages with the same composer and length

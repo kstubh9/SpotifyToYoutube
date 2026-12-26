@@ -74,6 +74,7 @@ const file = { name: 'spotify_playlists.zip', mimeType: 'application/zip', buffe
   assert.deepEqual(ids(by('Road Trip')).sort(), range(20, 90).map(n => 'v' + n).sort()); assert.equal(ids(by('Liked Songs (Spotify)')).length, 31); assert.equal(lists.size, 4);
   assert.ok(await page.getByText('Song Number 666').count());
   const n = calls['browse/edit_playlist'], c = calls['playlist/create'];
+  assert.equal(await page.getByText('null', { exact: true }).count(), 0);
   await tap('Finish'); await tap(/Use the file from last time/); await see('Is this the right account?'); await tap('Yes, use this account'); await see('Check the plan'); await tap('Move everything'); await page.getByRole('heading', { name: /All done|Nothing to add/ }).waitFor();
   assert.equal(calls['browse/edit_playlist'], n); assert.equal(calls['playlist/create'], c);      // second run adds nothing
   for (const b of before) assert.deepEqual(lists.get(b.id).items.slice(0, b.items.length), b.items);
