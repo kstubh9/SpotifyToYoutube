@@ -3,6 +3,7 @@ package app.cratehop.engine
 import app.cratehop.contract.*
 import app.cratehop.engine.FakeSpotify.Companion.LIKED
 import app.cratehop.engine.FakeSpotify.Companion.pl
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.*
@@ -36,7 +37,7 @@ class TransferTest {
     @Test fun fromPlanToDone() = runBlocking {
         val p = library(phone()); val before = p.music.snapshot()
         val plan = p.prepare(); val rows = plan.rows.associateBy { it.source.id }
-        assertEquals("PLgym", rows.getValue(gym).target!!.id); assertEquals(6 to 6, rows.getValue(gym).run { toAdd to alreadyThere }); assertEquals(1, rows.getValue(gym).leftOut)
+        assertEquals("PLgym", rows.getValue(gym).target!!.id); assertEquals(6 to 6, rows.getValue(gym).run { toAdd to alreadyThere }); assertEquals("a repeat is not left out", 0, rows.getValue(gym).leftOut)
         assertNull(rows.getValue(road).target); assertEquals(12, rows.getValue(road).toAdd); assertEquals(29, plan.songsToAdd); assertEquals(2, plan.newPlaylists); assertTrue(plan.estimateMinutes in 3..20)
         assertEquals(before, p.music.snapshot()); assertEquals(0, p.music.calls["browse/edit_playlist"] ?: 0)
         p.start(); assertEquals(1, p.background.begins)
@@ -191,7 +192,7 @@ class TransferTest {
     @Test fun doubtsWaitForThePerson() = runBlocking {
         val p = phone(); p.spotify.put(road, "Road Trip", (1..8).toList()); p.music.doubtful = setOf(3, 4, 5)
         val s = p.transfer(); assertEquals("3 songs waiting for you", s.detail); val l = p.music.byTitle("Road Trip").single(); assertEquals(5, l.items.size)
-        val d = p.app.doubts.value.associateBy { it.track.title }; assertEquals(setOf("Song Number 3", "Song Number 4", "Song Number 5"), d.keys); assertTrue(d.getValue("Song Number 3").others.isNotEmpty())
+        val d = p.app.doubts.value.associateBy { it.track.title }; assertEquals(setOf("Song Number 3", "Song Number 4", "Song Number 5"), d.keys); assertTrue(d.getValue("Song Number 3").others.isNotEmpty()); assertTrue(d.values.all { it.why.isNotEmpty() && it.why[0].isLowerCase() })
         p.app.approve(d.getValue("Song Number 3").id, d.getValue("Song Number 3").others[0]); p.app.reject(d.getValue("Song Number 4").id, false); p.app.reject(d.getValue("Song Number 5").id, true); p.app.settle()
         assertTrue(p.app.doubts.value.isEmpty()); assertEquals(1, p.app.missing.value.size); assertEquals(1, p.app.db.runs().count { it.open })
         p.boot(); p.finish(); assertEquals(6, l.items.size); assertEquals(d.getValue("Song Number 3").others[0].videoId, l.items.last().videoId)
@@ -245,6 +246,29 @@ class TransferTest {
     }
     @Test fun aSongYouTubeRefusesIsReported() = runBlocking {
         val p = phone(); p.spotify.put(road, "Road Trip", (1..12).toList()); p.music.refused = setOf("v9"); p.transfer(); assertEquals(11, p.music.byTitle("Road Trip").single().items.size); assertEquals("Song Number 9", p.app.missing.value.single().track.title)
+    }
+    @Test fun resultsOfSideActionsAreTold() = runBlocking {
+        val p = library(phone(byHalf)); suspend fun told(): Notice { val n = p.app.notice.first { it != null }!!; p.app.seen(n.id); assertNull(p.app.notice.value); return n }
+        p.app.restore("nothing"); told().run { assertTrue(failed); assertEquals("nothing", about) }
+        p.app.suggestSplit(LIKED); assertTrue(told().failed)
+        p.prepare(); assertEquals((80..90).map { "Song Number $it" }, p.app.songs(LIKED).map { it.title }); assertTrue(p.app.songs("strange").isEmpty())
+        p.app.suggestSplit(LIKED); told().run { assertFalse(failed); assertEquals(LIKED, about); assertEquals("Sorted into 2 groups", text) }; p.app.setSplit(LIKED, null); p.app.settle()
+        p.app.findBetterVersions(); assertTrue(told().failed); p.app.swap("s1"); assertEquals("s1", told().about)
+        p.start(); p.finish(); assertNull(p.app.notice.value); val run = p.app.runs.value[0].id
+        p.app.restore(run); p.app.settle(); p.finish(); told().run { assertEquals("Nothing was missing", text); assertEquals(run, about) }
+        p.app.restore(run); p.app.settle(); p.music.signedIn = "somebody else"; p.app.drive(); told().run { assertTrue(failed); assertEquals(run, about) }
+    }
+    @Test fun theSameTargetAgainMeansYes() = runBlocking {
+        val p = phone(); p.music.put("PLa", "Road", *(20..23).toList().toIntArray(), 70, 71, 72, 73); p.spotify.put(road, "Road Trip", (20..30).toList())
+        val r = p.prepare().rows.single(); assertEquals(r.toString(), Certainty.CHECK, r.certainty); p.app.setTarget(road, r.target?.id); p.app.settle()
+        val now = p.app.plan.value!!.rows.single(); assertEquals(Certainty.SURE, now.certainty); assertEquals(r.target, now.target)
+    }
+    @Test fun aSignInDuringReadingGoesOnWithTheSameFiles() = runBlocking {
+        var reads = 0; val files = object : FileImport { override suspend fun read(uris: List<android.net.Uri>): List<SourceTracks> { reads++; return listOf(SourceTracks(SourceList("spotify:playlist:csv1", "From a file", 2), listOf(FakeSpotify.track(1), FakeSpotify.track(2)))) } }
+        val p = Phone(files = files).also { phones += it }; p.music.signedIn = null
+        p.app.prepareFromFiles(emptyList()); assertEquals(Phase.READING, p.app.status.value.phase); p.app.settle(); assertEquals(Need.SIGN_IN_YTM, p.app.status.value.needs)
+        p.music.signedIn = "me"; p.app.resume(); p.app.settle(); assertEquals(2, reads); assertEquals("From a file", p.app.plan.value!!.rows.single().source.name); assertEquals(2, p.app.songs("spotify:playlist:csv1").size)
+        p.start(); p.finish(); assertEquals(2, p.music.byTitle("From a file").single().items.size)
     }
     @Test fun oneAtATime() = runBlocking {
         val p = library(phone()); p.prepare(); p.start(); var second: Outcome? = null; val at = p.music.n + 5; p.music.fault = { _, n -> if (n == at) second = runBlocking { p.app.drive() }; null }

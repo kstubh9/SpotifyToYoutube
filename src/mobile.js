@@ -107,7 +107,7 @@ module.exports = host => {
   function count(ytm, s) {
     const a = planned({ ytm, sources: [s], title: s.name }, memory), adds = a.toAdd.filter(x => !S.never.has(x.track.uri) && !open(x.track));
     const there = a.alreadyThere.length + a.byHand.length;
-    return { blocked: a.blocked, toAdd: adds.length, there, leftOut: a.blocked ? 0 : s.tracks.length + (s.skipped || []).length - adds.length - there, searches: adds.filter(x => !memoryOf(x.track, memory)).length, creates: ytm || !adds.length ? 0 : 1 };
+    return { blocked: a.blocked, toAdd: adds.length, there, searches: adds.filter(x => !memoryOf(x.track, memory)).length, creates: ytm || !adds.length ? 0 : 1 };
   }
   function rowOf(s) {
     const d = S.dflt.get(s.id), c = choice(s), sp = S.splits[s.id], groups = groupsOf(s), parts = [];
@@ -116,7 +116,7 @@ module.exports = host => {
     const sum = k => parts.reduce((n, p) => n + p[k], 0), stuck = parts.some(p => p.blocked), split = groups.length && sp.mode === 'SPLIT';
     const blocked = (split ? null : c.blocked) || (stuck ? 'This playlist could not be read completely. Try again later.' : null);
     return { id: s.id, target: split ? null : c.target, near: d.near, sure: c.chosen || d.sure || !!split, reason: c.chosen ? null : d.reason, blocked,
-      selected: !blocked && (split ? (S.picks[s.id] || {}).on !== false : c.on), toAdd: sum('toAdd'), there: sum('there'), leftOut: (split ? (s.skipped || []).length : 0) + sum('leftOut'), searches: sum('searches'), creates: sum('creates') };
+      selected: !blocked && (split ? (S.picks[s.id] || {}).on !== false : c.on), toAdd: sum('toAdd'), there: sum('there'), leftOut: (s.skipped || []).length, searches: sum('searches'), creates: sum('creates') };
   }
   const rows = ids => S.sources.filter(s => !ids || ids.includes(s.id)).map(rowOf);
 

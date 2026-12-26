@@ -11,6 +11,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.json.*
 
@@ -135,7 +137,7 @@ class FakeBackground : Background { val news = ArrayList<String>(); var begins =
     override fun mayRest() { awake = false } }
 
 /** One phone: the database file stays when the process dies. */
-class Phone(private val mood: MoodSorter? = null, private val file: String = "t${System.nanoTime()}.db") {
+class Phone(private val mood: MoodSorter? = null, private val files: FileImport? = null, private val file: String = "t${System.nanoTime()}.db") {
     val context: Context = ApplicationProvider.getApplicationContext()
     val clock = VClock(); val music = FakeMusic(clock); val spotify = FakeSpotify(); val background = FakeBackground()
     var killer = Killer(); private var scope = CoroutineScope(SupervisorJob() + Dispatchers.Default); private var seed = 1
@@ -145,7 +147,8 @@ class Phone(private val mood: MoodSorter? = null, private val file: String = "t$
         if (::app.isInitialized) { scope.cancel(); app.db.step = {}; app.db.close() }
         killer = Killer(at); music.killer = killer; scope = CoroutineScope(SupervisorJob() + Dispatchers.Default); val rnd = Random(seed++)
         val db = Db(context, file)
-        app = RealCratehop(context, spotify, music, mood, null, scope = scope, db = db, clock = clock, random = rnd::nextDouble, background = { background })
+        app = RealCratehop(context, spotify, music, mood, files, scope = scope, db = db, clock = clock, random = rnd::nextDouble, background = { background })
+        runBlocking { app.loaded.first { it } }
         val k = killer; db.step = { k.tick() }
         return app
     }

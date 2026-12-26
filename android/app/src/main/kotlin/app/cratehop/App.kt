@@ -1,10 +1,24 @@
 package app.cratehop
 
 import android.app.Application
+import android.net.Uri
 import app.cratehop.contract.Cratehop
+import app.cratehop.engine.FileImport
+import app.cratehop.engine.RealCratehop
+import app.cratehop.spotify.ExportifyFiles
+import app.cratehop.spotify.WebSpotify
 import app.cratehop.ui.HasCratehop
+import app.cratehop.ytm.WebYtmPage
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 
 class App : Application(), HasCratehop {
-    /** createCratehop: src/debug (sample data) and src/release (not wired yet). Replace the call with the real one and delete both files. */
-    override val cratehop: Cratehop by lazy { createCratehop(this) }
+    override lateinit var cratehop: Cratehop private set
+
+    /** Not lazily: Android also starts the process just for a transfer or a sync, without any screen. */
+    override fun onCreate() { super.onCreate()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default); val files = ExportifyFiles(this)
+        cratehop = RealCratehop(this, WebSpotify(this, scope), WebYtmPage(this, scope), files = object : FileImport { override suspend fun read(uris: List<Uri>) = files.read(uris) }, scope = scope)
+    }
 }

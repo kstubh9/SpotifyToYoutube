@@ -4,6 +4,7 @@ import android.net.Uri
 import android.os.SystemClock
 import app.cratehop.contract.MoodGroup
 import app.cratehop.contract.Settings
+import app.cratehop.contract.SourceException
 import app.cratehop.contract.SourceList
 import app.cratehop.contract.SourceTracks
 import app.cratehop.contract.Swap
@@ -25,8 +26,9 @@ interface FileImport { suspend fun read(uris: List<Uri>): List<SourceTracks> }
 /** Exchanging a song for a better version of it. Written later; until then nothing is ever offered. */
 interface Swaps {
     val found: StateFlow<List<Swap>?>
-    suspend fun look(work: Journaled)
-    suspend fun swap(id: String, work: Journaled)
+    /** Both return a short result for the person, or null. A SourceException's message is shown as the failure. */
+    suspend fun look(work: Journaled): String?
+    suspend fun swap(id: String, work: Journaled): String?
     fun skip(id: String)
     /** What a swap may use. Both keep the rules: written down first, read again after an unclear answer, own songs only. */
     interface Journaled {
@@ -38,8 +40,9 @@ interface Swaps {
     }
     object None : Swaps {
         override val found = MutableStateFlow<List<Swap>?>(null)
-        override suspend fun look(work: Journaled) = Unit
-        override suspend fun swap(id: String, work: Journaled) = Unit
+        override suspend fun look(work: Journaled) = notYet()
+        override suspend fun swap(id: String, work: Journaled) = notYet()
+        private fun notYet(): Nothing = throw SourceException(SourceException.Kind.UNREADABLE, "This version cannot look for better versions yet.")
         override fun skip(id: String) = Unit
     }
 }

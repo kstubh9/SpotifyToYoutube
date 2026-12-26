@@ -8,6 +8,7 @@ import app.cratehop.data.Db
 import app.cratehop.data.RunRec
 import app.cratehop.data.SongRec
 import java.security.MessageDigest
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.ceil
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -72,6 +73,17 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
     override val swaps: StateFlow<List<Swap>?> = swapper.found
     override val settings = MutableStateFlow(Settings())
     override val lastSync = MutableStateFlow<Long?>(null)
+    override val loaded = MutableStateFlow(false)
+    override val notice = MutableStateFlow<Notice?>(null)
+    private val notices = AtomicLong()
+    private fun say(text: String, about: String?, failed: Boolean = false) { notice.value = Notice(notices.incrementAndGet(), text, failed, about) }
+    override fun seen(noticeId: Long) = notice.update { if (it?.id == noticeId) null else it }
+    override suspend fun songs(sourceId: String) = sources.values.firstOrNull { it.list.id == sourceId }?.tracks.orEmpty()
+    /** Does a side action and tells how it went. */
+    private fun aside(about: String?, f: suspend () -> String?) { scope.launch {
+        try { f()?.let { say(it, about) } } catch (e: CancellationException) { throw e }
+        catch (e: SourceException) { say(e.message ?: trouble(e).headline, about, true) } catch (e: Exception) { say(trouble(e).headline, about, true) }
+    } }
 
     /** Call when the app comes to the front: finds out who is signed in. */
     fun appOpened() { for (s in listOf(spotify, ytm)) if (s.account.value == Account.Unknown) scope.launch { runCatching { s.check() } } }
@@ -123,7 +135,7 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
 
     // ---------------------------------------------------------------- planning
     private var planner: Js? = null
-    private var sources = emptyMap<String, SourceTracks>()
+    @Volatile private var sources = emptyMap<String, SourceTracks>()
     private var unread = emptyList<SourceList>()
     private var view: JView? = null
     private var rows = emptyMap<String, JRow>()
@@ -150,26 +162,33 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
         progress("your files", 0, 1); (this.files ?: throw SourceException(SourceException.Kind.UNREADABLE, "This version cannot read files.")).read(files).map { it to it.list }
     }
 
-    private fun readFrom(read: suspend ((String, Int, Int) -> Unit) -> List<Pair<SourceTracks?, SourceList>>) { act {
-        if (db.runs().any { it.pending }) { showResting(); return@act }       // finish or stop the transfer first
-        reading?.cancelAndJoin(); dropPlan()
-        status.value = Status(Phase.READING, "Reading your music")
-        reading = scope.launch {
-            try { gate.withLock {
-                background.stayAwake()
-                val got = read { name, i, n -> status.value = Status(Phase.READING, "Reading Spotify", current = name, done = i, total = n) }
-                status.value = Status(Phase.READING, "Reading YouTube Music")
-                ytm.check()
-                val who = ytm.account.value as? Account.SignedIn ?: throw signInProblem(ytm.account.value)
-                db.forgetOldMisses(clock.now() - 30 * DAY)
-                val js = Js.open(Host({ false }, { p -> if (p.reading != null) status.value = Status(Phase.READING, "Reading YouTube Music", current = p.reading, done = p.done, total = p.total) }), scripts)
-                try { taps.withLock { makePlan(js, got, who) } } catch (e: Throwable) { js.close(); throw e }
-            } }
-            catch (e: CancellationException) { status.value = Status(Phase.IDLE, "Stopped reading"); throw e }
-            catch (e: Exception) { status.value = trouble(e) }
-            finally { background.mayRest() }
+    /** What resume() repeats when reading was interrupted, for instance by a missing sign-in. */
+    @Volatile private var lastRead: (() -> Unit)? = null
+    private fun readFrom(read: suspend ((String, Int, Int) -> Unit) -> List<Pair<SourceTracks?, SourceList>>) {
+        lastRead = { readFrom(read) }
+        // At once: the plan screen starts a reading of its own if it finds none going on, and that would replace the chosen files.
+        status.update { if (it.phase in setOf(Phase.IDLE, Phase.READY, Phase.DONE)) Status(Phase.READING, "Reading your music") else it }
+        act {
+            if (db.runs().any { it.pending }) { showResting(); return@act }       // finish or stop the transfer first
+            reading?.cancelAndJoin(); dropPlan()
+            status.value = Status(Phase.READING, "Reading your music")
+            reading = scope.launch {
+                try { gate.withLock {
+                    background.stayAwake()
+                    val got = read { name, i, n -> status.value = Status(Phase.READING, "Reading Spotify", current = name, done = i, total = n) }
+                    status.value = Status(Phase.READING, "Reading YouTube Music")
+                    ytm.check()
+                    val who = ytm.account.value as? Account.SignedIn ?: throw signInProblem(ytm.account.value)
+                    db.forgetOldMisses(clock.now() - 30 * DAY)
+                    val js = Js.open(Host({ false }, { p -> if (p.reading != null) status.value = Status(Phase.READING, "Reading YouTube Music", current = p.reading, done = p.done, total = p.total) }), scripts)
+                    try { taps.withLock { makePlan(js, got, who) } } catch (e: Throwable) { js.close(); throw e }
+                } }
+                catch (e: CancellationException) { status.value = Status(Phase.IDLE, "Stopped reading"); throw e }
+                catch (e: Exception) { status.value = trouble(e) }
+                finally { background.mayRest() }
+            }
         }
-    } }
+    }
 
     private suspend fun makePlan(js: Js, got: List<Pair<SourceTracks?, SourceList>>, who: Account.SignedIn) {
         val all = got.mapNotNull { it.first }.distinctBy { sid(it.list) }
@@ -227,11 +246,11 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
         splits = if (split == null) splits - id else splits + (id to whole(SplitRec(split.mode.name, split.groups.map { GroupRec(it.id, it.name.trim().ifEmpty { "Songs" }, it.trackUris) }), sources.getValue(id).tracks))
         put("splits", savedSplits() - id + splits.filterKeys { it == id })
     }
-    override fun suggestSplit(sourceId: String) { scope.launch {
-        val tracks = sources.values.firstOrNull { it.list.id == sourceId }?.tracks ?: return@launch
-        val groups = mood?.split(tracks) ?: return@launch
-        setSplit(sourceId, MoodSplit(SplitMode.SPLIT, groups))
-    } }
+    override fun suggestSplit(sourceId: String) = aside(sourceId) {
+        val tracks = songs(sourceId).ifEmpty { throw SourceException(SourceException.Kind.UNREADABLE, "There are no songs to sort. Read your playlists again.") }
+        val groups = (mood ?: throw SourceException(SourceException.Kind.UNREADABLE, "This version cannot sort by mood yet.")).split(tracks).filter { it.trackUris.isNotEmpty() }
+        if (groups.size < 2) "These songs are too alike to split by mood." else { setSplit(sourceId, MoodSplit(SplitMode.SPLIT, groups)); "Sorted into ${groups.size} groups" }
+    }
 
     /** Whatever a person moved around: every song ends up in exactly one group. */
     private fun whole(s: SplitRec, tracks: List<Track>): SplitRec {
@@ -243,7 +262,7 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
 
     override fun start() { act {
         val js = planner ?: return@act; val who = planFor!!
-        if (clock.now() - plannedAt > 12 * 60 * MIN) { prepare(); return@act }     // the library may look different by now
+        if (clock.now() - plannedAt > 12 * 60 * MIN) { (lastRead ?: ::prepare)(); return@act }     // the library may look different by now
         val id = newId()
         val job = js.call("job", buildJsonObject { put("id", id) }).jsonObject; val work = job.getValue("plan").jsonObject
         val chosen = rows.values.filter { it.selected && it.blocked == null }
@@ -263,6 +282,7 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
     // ---------------------------------------------------------------- running
     /** Works until there is nothing left to do now. Only one caller at a time does anything; [budget] is for callers with little time. */
     suspend fun drive(budget: Long? = null): Outcome {
+        loaded.first { it }
         if (!gate.tryLock()) return Outcome.Busy
         yielding = false
         val timer = budget?.let { scope.launch { delay(it); yieldNow() } }
@@ -374,8 +394,11 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
         val rows = db.run(r.id)!!.rowList(); val added = rows.sumOf { it.added }; val look = db.songs().count { it.run == r.id && it.kind == "doubt" }; val lost = rows.sumOf { it.missing } - look
         val detail = listOfNotNull(if (look > 0) "${some(look, "song")} waiting for you" else null, if (lost > 0) "${some(lost, "song")} not found" else null).joinToString(", ").ifEmpty { null }
         last = Status(Phase.DONE, if (added > 0) words(r.kind).second.replace("#", some(added, "song")) else "Nothing new was added", (listOfNotNull(detail) + a.remarks).joinToString("\n").ifEmpty { null }, done = added, total = added)
+        restoring(r)?.let { from -> if (added > 0) say(last!!.headline, from) else say("Nothing was missing", from) }
         if (added > 0 || look > 0) background.tell(last!!.headline + (detail?.let { ". $it" } ?: ""))
     }
+    /** The run whose backup is being brought back. */
+    private fun restoring(r: RunRec) = if (r.kind == Run.Kind.RESTORE.name) data.decodeFromString<Prep>(r.prep ?: "{}").from else null
     /** What to show once nothing is running: the latest result. */
     @Volatile private var last: Status? = null
 
@@ -398,6 +421,7 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
             }
         }
         val r = db.run(id)!!
+        if (r.need == Need.SIGN_IN_YTM.name || r.need == Need.WRONG_ACCOUNT.name || r.paused) { restoring(r)?.let { say(r.stop!!, it, true) } }
         if (r.need == Need.SIGN_IN_YTM.name || r.need == Need.WRONG_ACCOUNT.name || r.paused) background.tell(r.stop + ". Open Cratehop to carry on.")
     }
 
@@ -447,7 +471,7 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
     }
     override fun resume() { act {
         val open = db.runs().filter { it.pending }
-        if (open.isEmpty()) { if (status.value.phase == Phase.PAUSED) prepare(); return@act }
+        if (open.isEmpty()) { if (status.value.phase == Phase.PAUSED) (lastRead ?: ::prepare)(); return@act }
         open.forEach { r -> db.change(r.id) { it.copy(paused = false, need = null, resumeAt = if (it.stop?.startsWith("Enough") == true) it.resumeAt else 0, fails = 0) } }
         begin()
     } }
@@ -467,8 +491,7 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
         if (r.open || gate.isLocked) halt()
         show(); begin()
     } }
-    override fun restore(runId: String) = addAndGo(Run.Kind.RESTORE, Prep(from = runId))
-    private fun addAndGo(kind: Run.Kind, prep: Prep) { act { addRun(kind, prep); show(); begin() } }
+    override fun restore(runId: String) = act { if (db.run(runId) == null) say("There is no backup of that transfer", runId, true) else { addRun(Run.Kind.RESTORE, Prep(from = runId)); show(); begin() } }
     private fun addRun(kind: Run.Kind, prep: Prep) {
         val account = prep.from?.let { db.run(it)?.account } ?: db["account"] ?: return
         val waiting = if (prep.from == null) db.runs().firstOrNull { it.kind == kind.name && it.open && !it.planned && it.id != active } else null
@@ -502,7 +525,7 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
             Run(r.id, r.started, r.finished, Run.Kind.valueOf(r.kind), rows, r.undo == null && rows.any { !it.undone && (it.added > 0 || it.created) })
         }
         val songs = db.songs().map { it to data.decodeFromString<Asked>(it.json) }
-        doubts.value = songs.filter { it.first.kind == "doubt" && it.second.hit != null }.map { (s, a) -> Doubt(s.id, a.track, a.title, a.hit!!.song(), a.others.map { it.song() }, a.why) }
+        doubts.value = songs.filter { it.first.kind == "doubt" && it.second.hit != null }.map { (s, a) -> Doubt(s.id, a.track, a.title, a.hit!!.song(), a.others.map { it.song() }, a.why.replaceFirstChar { it.lowercase() }.ifEmpty { "the best result may be a different song" }) }
         missing.value = songs.filter { it.first.kind == "missing" }.map { (_, a) -> Missing(a.track, a.title, a.why) }
     }
 
@@ -512,6 +535,7 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
 
     /** Looks for songs saved on Spotify since the last time and adds them. Quiet unless there is something to say. */
     suspend fun sync(budget: Long? = null): Outcome {
+        loaded.first { it }
         if (db.runs().any { it.pending }) return drive(budget)                 // finish that first; the next sync finds the new songs
         if (plan.value != null && clock.now() - plannedAt < 60 * MIN) return Outcome.Busy   // the person is looking at a plan
         if (!gate.tryLock()) return Outcome.Busy
@@ -585,8 +609,8 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
         override fun journal(run: String) = db.journal(run)
         override fun append(run: String, type: String, record: String) = db.append(run, type, clock.now(), record)
     }
-    override fun findBetterVersions() { scope.launch { gate.withLock { swapper.look(journaled) } } }
-    override fun swap(swapId: String) { scope.launch { gate.withLock { swapper.swap(swapId, journaled) } } }
+    override fun findBetterVersions() = aside(null) { gate.withLock { swapper.look(journaled) } }
+    override fun swap(swapId: String) = aside(swapId) { gate.withLock { swapper.swap(swapId, journaled) } }
     override fun skipSwap(swapId: String) = swapper.skip(swapId)
     override fun playerView(context: Context, videoId: String) = ytm.playerView(context, videoId)
 
@@ -600,7 +624,7 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
     } }
     override suspend fun deleteEverything() {
         reading?.cancelAndJoin(); yieldNow(); background.wakeAt(null)
-        gate.withLock { taps.withLock { dropPlan(); db.wipe(); last = null; shown = JProgress(); settings.value = Settings(); lastSync.value = null; background.sync(Settings()); show(); showResting() } }
+        gate.withLock { taps.withLock { dropPlan(); db.wipe(); last = null; lastRead = null; notice.value = null; shown = JProgress(); settings.value = Settings(); lastSync.value = null; background.sync(Settings()); show(); showResting() } }
         spotify.signOut(); ytm.signOut()
     }
 
@@ -622,11 +646,16 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
     // Last, because it uses everything above.
     init {
         current = this
-        settings.value = db["settings"]?.let { readSettings(it) } ?: Settings()
-        lastSync.value = db["lastSync"]?.toLong()
-        show(); showResting()
-        scope.launch { handleTaps() }
-        if (next(clock.now()) != null) this.background.begin()
+        scope.launch(Dispatchers.IO) {
+            try {
+                settings.value = db["settings"]?.let { readSettings(it) } ?: Settings()
+                lastSync.value = db["lastSync"]?.toLong()
+                show(); if (status.value.phase == Phase.IDLE) showResting()
+                if (next(clock.now()) != null) this@RealCratehop.background.begin()
+            } catch (e: CancellationException) { throw e } catch (e: Exception) { status.value = trouble(e) }
+            loaded.value = true
+            launch(Dispatchers.Default) { handleTaps() }
+        }
         // Signing in again is all it took: carry on without another tap.
         scope.launch { ytm.account.collect { a -> if (a is Account.SignedIn) act {
             val stuck = db.runs().filter { it.pending && it.account == a.key && it.need in setOf(Need.SIGN_IN_YTM.name, Need.WRONG_ACCOUNT.name) }
