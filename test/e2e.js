@@ -5,7 +5,7 @@ const { build } = require('./fixtures/shapes.js');
 const script = fs.readFileSync(path.join(__dirname, '../cratehop.user.js'), 'utf8').replace('const TEST = false', 'const TEST = true');
 
 // ---- pretend server
-let seq = 0, broken = true; const T = n => ({ videoId: 'v' + n, title: 'Song Number ' + n, artist: 'Artist ' + (n % 7) });
+let seq = 0, broken = true, topBox = true; const T = n => ({ videoId: 'v' + n, title: 'Song Number ' + n, artist: 'Artist ' + (n % 7) });
 const lists = new Map(), put = (id, title, ns) => lists.set(id, { id, title, description: '', items: ns.map(n => ({ ...T(n), set: 'S' + ++seq })) });
 put('PLgym', 'gym songs 💪', [1, 2, 3, 4, 5, 6]); put('PLother', 'Sunday Jazz', [900, 901]);
 lists.get('PLgym').items[5].videoId = 'v6alt';                                      // same song under another upload
@@ -23,6 +23,12 @@ function api(ep, b) {
   if (ep === 'browse' && b.browseId === 'FEmusic_liked_playlists') return { contents: { gridRenderer: { items: [build.tile('PLbroken', 'Someone else', '9 tracks', false), ...[...lists.values()].map(p => build.tile(p.id, p.title, p.items.length + ' tracks', true))] } } };
   if (ep === 'browse') return !lists.has(b.browseId.slice(2)) ? 404 : pageOf(lists.get(b.browseId.slice(2)));
   if (ep === 'search' && broken) return { nonsense: true };
+  const famous = ep === 'search' && /Song Number (8[1-3])\b/.exec(b.query);
+  if (famous) {                                                   // official version only in the "Top result" box, and only in the open search
+    const t = T(+famous[1]), upload = row({ videoId: 'lyr' + famous[1], title: t.artist + ' - ' + t.title + ' (Lyrics)', artist: 'Some Uploader' });
+    if (b.params || !topBox) return { contents: { musicShelfRenderer: { contents: [upload] } } };
+    return { contents: [{ musicCardShelfRenderer: { title: { runs: [{ text: t.title }] }, subtitle: { runs: [{ text: 'Song' }, { text: ' • ' }, row(t).musicResponsiveListItemRenderer.flexColumns[1].musicResponsiveListItemFlexColumnRenderer.text.runs[0], { text: ' • ' }, { text: '3:20' }] }, onTap: { watchEndpoint: { videoId: t.videoId, watchEndpointMusicSupportedConfigs: { watchEndpointMusicConfig: { musicVideoType: 'MUSIC_VIDEO_TYPE_ATV' } } } }, contents: [upload] } }] };
+  }
   if (ep === 'search') { if (calls.search % 40 === 0) return 429; const m = /Song Number (\d+)/.exec(b.query); return { contents: { musicShelfRenderer: { contents: m && +m[1] !== 666 ? [row(T(+m[1])), row({ ...T(+m[1]), videoId: 'x' + m[1], title: T(+m[1]).title + ' (Live)' })] : [] } } }; }
   if (ep === 'playlist/create') { assert.equal(b.privacyStatus, 'PRIVATE'); const id = 'PLnew' + ++seq; lists.set(id, { id, title: b.title, description: b.description, items: [] }); return { playlistId: id }; }
   if (ep === 'playlist/delete') { lists.delete(b.playlistId); return {}; }
@@ -56,7 +62,7 @@ const file = { name: 'spotify_playlists.zip', mimeType: 'application/zip', buffe
   await ctx.addCookies([{ name: 'SAPISID', value: 'fake', domain: 'music.youtube.com', path: '/', secure: true }]);
   await ctx.route('**/*', async r => {
     const u = new URL(r.request().url());
-    if (!u.pathname.startsWith('/youtubei/v1/')) return r.fulfill({ contentType: 'text/html', headers: { 'content-security-policy': "require-trusted-types-for 'script'" }, body: '<!doctype html><meta name=viewport content="width=device-width"><body style="background:#000"><script>window.ytcfg={data_:{INNERTUBE_CONTEXT:{client:{clientName:"WEB_REMIX",clientVersion:"1"}},LOGGED_IN:true,SESSION_INDEX:"0",DATASYNC_ID:"u1||"},get(k){return this.data_[k]}}</script>' });
+    if (!u.pathname.startsWith('/youtubei/v1/')) return r.fulfill({ contentType: 'text/html', headers: { 'content-security-policy': "require-trusted-types-for 'script'" }, body: '<!doctype html><meta name=viewport content="width=device-width"><body style="background:#000"><script>window.ytcfg={data_:{INNERTUBE_CONTEXT:{client:{clientName:"WEB_REMIX",clientVersion:"1"}},LOGGED_IN:true,SESSION_INDEX:"0",DATASYNC_ID:"u1||"},get(k){return this.data_[k]}};document.addEventListener("click",e=>{if(e.composedPath().some(n=>n.tagName==="A"))e.preventDefault()},true)</script>' });
     assert.match(r.request().headers().authorization || '', /^SAPISIDHASH /);
     const a = api(u.pathname.slice(13), r.request().postDataJSON());
     return typeof a === 'number' ? r.fulfill({ status: a, json: { error: { code: a } } }) : r.fulfill({ json: a });
@@ -86,6 +92,11 @@ const file = { name: 'spotify_playlists.zip', mimeType: 'application/zip', buffe
   assert.deepEqual(ids(lists.get('PLgym')), ['v1', 'v2', 'v3', 'v4', 'v5', 'v6alt', ...range(7, 12).map(n => 'v' + n)]);
   assert.deepEqual(ids(by('Road Trip')).sort(), range(20, 90).map(n => 'v' + n).sort()); assert.equal(ids(by('Liked Songs (Spotify)')).length, 31); assert.equal(lists.size, 4);
   assert.ok(await page.getByText('Song Number 666').count());
+  let [dl] = await Promise.all([page.waitForEvent('download', { timeout: 5000 }), tap('Save the list of songs to check')]); assert.match(dl.suggestedFilename(), /not-added\.csv$/);
+  lists.get('PLgym').items.pop(); const edits = calls['browse/edit_playlist'];
+  await tap('Check what is there and what is missing'); await see('2 songs missing'); await shot('7-check'); assert.equal(calls['browse/edit_playlist'], edits);      // only reads
+  await tap('Look for the missing songs again'); await see('All done'); assert.equal(ids(lists.get('PLgym')).length, 12);
+  await tap('Check what is there and what is missing'); await see('1 song missing'); await tap('Back'); await tap('Continue'); await see('All done');
   const n = calls['browse/edit_playlist'], c = calls['playlist/create'];
   assert.equal(await page.getByText('null', { exact: true }).count(), 0);
   await tap('Finish'); await tap(/Use the file from last time/); await see('Is this the right account?'); await tap('Yes, use this account'); await see('Check the plan'); await tap('Move everything'); await page.getByRole('heading', { name: /All done|Nothing to add/ }).waitFor();

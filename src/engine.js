@@ -34,9 +34,31 @@ async function scan(yt, sleep, onProgress, extra = []) {
   return out;
 }
 
+const memoryOf = (t, memory) => { const key = t.uri || Matcher.trackKey(t); return memory.get('s2:' + key) || memory.get('s:' + key); };
+/** What is there and what is not, using what earlier searches resolved to. A song accepted by hand counts as there. */
+function planned(pair, memory) {
+  const resolved = {}, ids = new Set(((pair.ytm && pair.ytm.tracks) || []).map(t => t.videoId));
+  for (const s of pair.sources) for (const t of s.tracks) { const m = memoryOf(t, memory); if (t.uri && m && m.status === 'match') resolved[t.uri] = m.hit; }
+  const add = Pairing.planAdditions(pair, { resolved });
+  add.byHand = add.toAdd.filter(x => { const m = memoryOf(x.track, memory); return m && m.hit && ids.has(m.hit.videoId); });
+  add.toAdd = add.toAdd.filter(x => !add.byHand.includes(x));
+  return add;
+}
+/** Read-only comparison, one line per Spotify playlist. */
+function compare(sources, decisions, ytmLists, memory) {
+  return sources.map(sp => {
+    const id = decisions[sp.id], ytm = ytmLists.find(p => p.id === id) || null, out = { name: sp.name, total: sp.tracks.length, target: ytm && ytm.name, leftOut: id === 'skip', there: 0, repeats: 0, missing: [], removed: sp.skipped || [], blocked: null };
+    if (out.leftOut) return out;
+    const add = planned({ ytm, sources: [sp], title: sp.name }, memory);
+    out.blocked = add.blocked; out.there = add.alreadyThere.length + add.byHand.length; out.repeats = add.duplicatesInSource.length;
+    out.missing = add.toAdd.concat(add.overflow, add.cannotAdd).map(x => { const m = memoryOf(x.track, memory); return { title: x.track.title, artists: x.track.artists || [], closest: m && m.hit ? m.hit.title + ' - ' + m.hit.artists.map(a => a.name).join(', ') : '' }; });
+    return out;
+  });
+}
+
 /** pairing + choices -> the runner's plan. Existing playlists come first: they need no "create", which YouTube limits most. */
-function makePlan(pairing, decisions, ytmLists, jobId, trial) {
-  let work = Pairing.applyDecisions(pairing, decisions, ytmLists).map(pair => ({ pair, add: Pairing.planAdditions(pair) }));
+function makePlan(pairing, decisions, ytmLists, jobId, trial, memory = new Map()) {
+  let work = Pairing.applyDecisions(pairing, decisions, ytmLists).map(pair => ({ pair, add: planned(pair, memory) }));
   const notes = [];
   for (const { pair, add } of work) {
     const name = pair.ytm ? pair.ytm.name : pair.title;
@@ -59,16 +81,23 @@ function makePlan(pairing, decisions, ytmLists, jobId, trial) {
 function transport(yt, notes, sleep) {
   const sessions = new Map();
   const answerFor = async tr => {
-    const key = tr.uri || Matcher.trackKey(tr), known = notes.get('s:' + key);
+    const key = tr.uri || Matcher.trackKey(tr), known = notes.get('s2:' + key) || (o => (o && o.status === 'match' ? o : null))(notes.get('s:' + key)); // 1.0.2 missed top results: only its matches count
     if (known) return known;
     let n = 0;
-    const r = await Matcher.matchTrack(tr, async (q, filter) => {
+    const look = async (q, filter) => {
       if (n++) await sleep(1200);
-      return (await yt.search(q, filter)).map(c => ({ ...c, resultType: filter === 'songs' ? 'song' : 'video', videoType: c.type, durationSec: c.seconds, isAvailable: c.available }));
-    });
+      return (await yt.search(q, filter)).map(c => ({ ...c, resultType: filter === 'songs' || /_ATV$/.test(c.type || '') ? 'song' : 'video', videoType: c.type, durationSec: c.seconds, isAvailable: c.available }));
+    };
+    let r = await Matcher.matchTrack(tr, look);
+    if (r.status !== 'match') {                                    // the open search shows the best-known version on top
+      const wide = Matcher.pickBest(tr, await look(Matcher.buildQueries(tr)[0].query, null));
+      const official = x => [x, ...(x.alternatives || [])].find(y => y.candidate && y.candidate.resultType === 'song');
+      const best = wide.status === 'match' ? wide : (r.status === 'unsure' && official(r)) || (wide.status === 'unsure' && official(wide)) || (r.status === 'none' ? wide : r);
+      r = { status: best.status || 'unsure', candidate: best.candidate, reasons: best.reasons };
+    }
     const slim = c => c && { videoId: c.videoId, title: c.title, artists: c.artists, album: c.album, durationMs: c.durationSec ? c.durationSec * 1000 : null, videoType: c.videoType };
-    const out = { status: r.status, hit: slim(r.candidate) };
-    await notes.put('s:' + key, out);
+    const out = { status: r.status, hit: slim(r.candidate), why: (r.reasons || []).filter(x => /^doubt/.test(x)).join('; ').replace(/doubt: /g, '') };
+    await notes.put('s2:' + key, out);
     return out;
   };
   return {
@@ -80,7 +109,7 @@ function transport(yt, notes, sleep) {
     search: tr => translated(async () => {
       if (tr.v) return tr.v;
       const r = await answerFor(tr);
-      if (r.status !== 'match') { await notes.put('u:' + tr.k, { status: r.status, hit: r.hit }); return null; }
+      if (r.status !== 'match') { await notes.put('u:' + tr.k, { status: r.status, hit: r.hit, why: r.why }); return null; }
       if (!tr.target) return r.hit.videoId;
       if (!sessions.has(tr.target)) {
         const p = await yt.playlist(tr.target);
@@ -100,4 +129,4 @@ function transport(yt, notes, sleep) {
     deletePlaylist: id => translated(() => yt.call('playlist/delete', { playlistId: id })),
   };
 }
-module.exports = { YTM, Pairing, Runner, scan, makePlan, transport };
+module.exports = { YTM, Pairing, Runner, scan, makePlan, compare, transport };

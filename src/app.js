@@ -1,6 +1,6 @@
 'use strict';
 /* The screens. Runs inside music.youtube.com. No innerHTML (Trusted Types) and no page-world assumptions. */
-const { YTM, Pairing, Runner, scan, makePlan, transport } = require('./engine.js'), { readFiles } = require('./source.js');
+const { YTM, Pairing, Runner, scan, makePlan, compare, transport } = require('./engine.js'), { readFiles } = require('./source.js');
 const TEST = false; // replaced by the browser test only, to shorten the pauses
 const sleepMs = ms => new Promise(r => setTimeout(r, TEST ? Math.min(ms, 2) : ms));
 
@@ -38,7 +38,11 @@ const CSS = {
 };
 const el = (tag, css, ...kids) => { const n = document.createElement(tag); if (css) n.style.cssText = CSS[css] || css; for (const k of kids) if (k != null) n.append(k); return n; };
 const tap = (label, fn, css = 'main') => { const b = el('button', css, label); b.type = 'button'; b.addEventListener('click', async () => { if (b.disabled) return; b.disabled = true; try { await fn(); } catch (e) { fail(e); } b.disabled = false; }); return b; };
-const save = (name, text, type) => { const a = el('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
+const save = (name, text, type) => { const a = el('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); /* never attached: YouTube Music swallows clicks on links in its page */ setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
+const copy = async text => {
+  try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* older way below */ }
+  const t = el('textarea', 'width:100%;height:120px'); t.value = text; box.append(t); t.select(); const ok = document.execCommand('copy'); if (ok) t.remove(); return ok;
+};
 const many = (n, one, more) => n.toLocaleString() + ' ' + (n === 1 ? one : more || one + 's');
 
 let host, sheet, box, opener;
@@ -66,6 +70,7 @@ async function home() {
     el('p', 'p', '1. Open ', link, ', sign in to Spotify and tap Export All. It saves one ZIP file.'), el('p', 'p', '2. Come back and pick that file.'),
     input, tap('Pick the ZIP file', async () => input.click()),
     src ? tap('Use the file from last time (' + many(src.length, 'playlist') + ')', accountScreen, 'plain') : null,
+    src ? tap('Check what is already there', checkScreen, 'plain') : null,
     el('p', 'small', 'Your songs and sign-in stay in this browser. Cratehop only talks to YouTube Music.'));
 }
 async function accountScreen() {
@@ -75,15 +80,43 @@ async function accountScreen() {
     el('p', 'p', 'It has ' + many(lib.length, 'playlist') + (lib.length ? ', such as ' + lib.slice(0, 5).map(p => '“' + p.title + '”').join(', ') + '.' : '.')),
     tap('Yes, use this account', pairScreen), el('p', 'small', 'If not, switch account with your picture at the top of YouTube Music, then open Cratehop again. Nothing has been changed.'));
 }
+function choice(sp, dflt, linked, editable) {
+  const kept = (notes.get('picks') || {})[sp.id];
+  if (kept === 'skip' || (!linked && (kept === 'create' || editable.some(p => p.id === kept)))) return kept;
+  return sp.savedAlbums || !sp.tracks.length ? 'skip' : dflt;
+}
+/** Compares the Spotify files with YouTube Music. Changes nothing. */
+async function checkScreen() {
+  const src = notes.get('source'); if (!src) throw new Error('Pick your Spotify files first.');
+  const line = el('p', 'p', 'Starting…'); show(el('h1', 'h', 'Comparing Spotify with YouTube Music'), line, el('p', 'small', 'This only reads. Nothing is changed.'));
+  yt = client(); account = await yt.account(); await keepAwake();
+  const job = notes.get('job'); if (job && who(account) !== job.account) throw new Error('The transfer went to ' + job.account + ', but this page is signed in as ' + who(account) + '. Switch account first.');
+  let mine; try { mine = await scan(yt, sleepMs, (i, n, t) => { line.textContent = (i + 1) + ' of ' + n + ': ' + t; }, notes.get('made') || []); } finally { rest(); }
+  const pairing = Pairing.pairPlaylists(src, mine), editable = mine.filter(p => p.editable), picks = {};
+  for (const a of pairing.auto) picks[a.spotify.id] = choice(a.spotify, a.ytm.id, a.linked, editable);
+  for (const r of pairing.review) picks[r.spotify.id] = choice(r.spotify, r.suggested === 'merge' ? r.candidates[0].ytm.id : 'create', false, editable);
+  for (const c of pairing.create) picks[c.spotify.id] = choice(c.spotify, 'create', false, editable);
+  const rep = compare(src, picks, mine, notes), used = rep.filter(r => !r.leftOut), miss = used.reduce((n, r) => n + r.missing.length, 0), there = used.reduce((n, r) => n + r.there, 0);
+  const text = used.map(r => r.name + ': ' + r.there + ' there, ' + r.missing.length + ' missing\n' + r.missing.map(m => '  - ' + m.title + ' - ' + m.artists.join(', ')).join('\n')).join('\n\n');
+  const card = r => el('div', 'card', el('b', '', r.name), el('div', 'small', r.leftOut ? 'You left this one out.' : r.blocked ? 'Could not be read completely. Check again later.' : (r.target ? 'In “' + r.target + '”: ' : 'Not on YouTube Music yet: ') + r.there + ' there, ' + r.missing.length + ' missing' + (r.repeats ? ', ' + many(r.repeats, 'repeat') + ' in the Spotify list' : '') + (r.removed.length ? ', ' + r.removed.length + ' no longer on Spotify or podcasts' : '')),
+    r.missing.length ? el('details', 'margin-top:8px', el('summary', 'min-height:40px;font-weight:600;color:#0b6e5f', 'Show the ' + many(r.missing.length, 'missing song')), ...r.missing.map(m => el('p', 'small', m.title + ' - ' + m.artists.join(', ')))) : null);
+  const said = el('p', 'small', '');
+  show(el('h1', 'h', miss ? many(miss, 'song') + ' missing' : 'Everything is there'), el('p', 'p', many(there, 'song') + ' from your Spotify files ' + (there === 1 ? 'is' : 'are') + ' in YouTube Music.'),
+    mine.unread ? el('div', 'err', many(mine.unread, 'playlist') + ' could not be read, so this list may show too many missing songs.') : null,
+    miss ? tap('Look for the missing songs again', async () => {
+      const id = Date.now().toString(36), { plan, notes: remarks } = makePlan(pairing, picks, mine, id, false, notes);
+      if (!plan.playlists.length) throw new Error('There is nothing to look for right now.');
+      const next = { id, remarks, account: who(account) }; await notes.put('job', next); await work(next, plan);
+    }) : null, miss ? el('p', 'small', 'Songs it is sure about are added. The rest are shown for you to tick. After this, the previous transfer can no longer be undone here.') : null,
+    ...rep.map(card), miss ? tap('Copy the missing list', async () => { said.textContent = await copy(text) ? 'Copied. Paste it into any notes app.' : 'Select the text above and copy it.'; }, 'plain') : null, said, tap('Back', home, 'plain'));
+}
 async function pairScreen() {
   const line = el('p', 'p', 'Starting…'); show(el('h1', 'h', 'Reading your YouTube Music playlists'), line);
   await keepAwake();
   const mine = await scan(yt, sleepMs, (i, n, t) => { line.textContent = (i + 1) + ' of ' + n + ': ' + t; }, notes.get('made') || []);
   const src = notes.get('source'), pairing = Pairing.pairPlaylists(src, mine), editable = mine.filter(p => p.editable), picks = {};
   const row = (sp, dflt, why, linked) => {
-    if (sp.savedAlbums || !sp.tracks.length) dflt = 'skip';
-    const kept = (notes.get('picks') || {})[sp.id];
-    if (kept === 'skip' || (!linked && (kept === 'create' || editable.some(p => p.id === kept)))) dflt = kept;
+    dflt = choice(sp, dflt, linked, editable);
     picks[sp.id] = dflt;
     const s = el('select', 'select'), opt = (v, t) => { const o = el('option', '', t); o.value = v; s.append(o); };
     opt('create', 'Make a new playlist'); opt('skip', 'Leave this one out'); for (const p of editable) opt(p.id, 'Add missing songs to “' + p.name + '” (' + p.tracks.length + ')');
@@ -93,7 +126,7 @@ async function pairScreen() {
   const join = pairing.auto.map(a => row(a.spotify, a.ytm.id, a.why, a.linked)), ask = pairing.review.map(r => row(r.spotify, r.suggested === 'merge' ? r.candidates[0].ytm.id : 'create', r.why)), make = pairing.create.map(c => row(c.spotify, 'create', c.spotify.savedAlbums ? 'saved albums, not a playlist' : c.note));
   const section = (t, d, rows) => (rows.length ? [el('h2', 'h2', t + ' (' + rows.length + ')'), el('p', 'small', d), ...rows] : []);
   const begin = trial => async () => {
-    const id = Date.now().toString(36), { plan, notes: remarks } = makePlan(pairing, picks, mine, id, trial);
+    const id = Date.now().toString(36), { plan, notes: remarks } = makePlan(pairing, picks, mine, id, trial, notes);
     if (!plan.playlists.length) return show(el('h1', 'h', 'Nothing to add'), el('p', 'p', 'Every song you chose is already in YouTube Music.'), ...remarks.map(x => el('p', 'small', x)), tap('Start over', home));
     save('youtube-music-backup-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify(mine.map(p => ({ id: p.id, name: p.name, songs: p.raw || [] }))), 'application/json');
     const job = { id, trial, remarks, account: who(account) };
@@ -107,6 +140,7 @@ async function pairScreen() {
 async function resumeScreen(job) {
   show(el('h1', 'h', 'You have a transfer in progress'), el('p', 'p', 'It picks up exactly where it stopped.'),
     tap('Continue', async () => { yt = client(); account = await yt.account(); if (who(account) !== job.account) throw new Error('This transfer was started with ' + job.account + ', but the page is signed in as ' + who(account) + '. Switch account first.'); await work(job); }),
+    notes.get('source') ? tap('Check what is already there', checkScreen, 'plain') : null,
     tap('Stop this transfer for good', async () => { await notes.put('job', { ...job, closed: true }); await home(); }, 'plain'));
 }
 
@@ -159,7 +193,7 @@ async function results(job, plan, res, log) {
   const track = new Map(plan.playlists.flatMap(p => p.tracks.map(t => [t.k, t]))), label = t => t.title + ' - ' + (t.artists || []).join(', ');
   const sum = f => res.report.reduce((n, r) => n + f(r), 0), complete = res.status === 'complete';
   const doubt = [], missing = [];
-  for (const r of res.report) for (const k of r.notFound) { const u = notes.get('u:' + k), x = { r, t: track.get(k), hit: u && u.status === 'unsure' ? u.hit : null }; (x.hit ? doubt : missing).push(x); }
+  for (const r of res.report) for (const k of r.notFound) { const u = notes.get('u:' + k), x = { r, t: track.get(k), hit: u && u.status === 'unsure' ? u.hit : null, why: u && u.why }; (x.hit ? doubt : missing).push(x); }
   const failed = res.report.flatMap(r => r.failed.map(([k, why]) => ({ r, t: track.get(k), why })));
   const got = sum(r => r.added.length + r.otherVersion.length + r.alreadyThere.length);
   const kids = [el('h1', 'h', complete ? (job.trial ? (got ? 'The test worked' : 'The test added nothing') : 'All done') : 'Paused'),
@@ -167,9 +201,10 @@ async function results(job, plan, res, log) {
     el('p', 'p', many(sum(r => r.added.length + r.otherVersion.length), 'song') + ' added, ' + sum(r => r.alreadyThere.length) + ' already there, ' + doubt.length + ' to check, ' + (missing.length + failed.length) + ' not available or not found.'), ...(job.remarks || []).map(x => el('p', 'small', x))];
   if (!complete) kids.push(tap('Continue', () => work(job)));
   else if (job.trial && got) kids.push(el('p', 'p', 'Open “' + plan.playlists[0].title + '” in YouTube Music and check it looks right. Then come back for the rest.'), tap('Do the rest', async () => { await notes.put('job', { ...job, closed: true }); await pairScreen(); }));
+  if (complete && !job.trial) kids.push(tap('Check what is there and what is missing', checkScreen));
   if (complete && doubt.length && !job.trial) {
     const yes = new Set();
-    kids.push(el('h2', 'h2', 'Is it the same song?'), el('p', 'small', 'Tick the ones that are right, then add them.'), ...doubt.map(x => { const c = el('input', 'width:22px;height:22px;margin-right:12px;flex:none'); c.type = 'checkbox'; c.addEventListener('change', () => (c.checked ? yes.add(x) : yes.delete(x))); return el('label', 'display:flex;align-items:center;background:#fff;border-radius:12px;padding:12px 14px;margin:10px 0;', c, el('span', '', el('b', '', label(x.t)), el('div', 'small', 'Found: ' + x.hit.title + ' - ' + x.hit.artists.map(a => a.name).join(', ')))); }),
+    kids.push(el('h2', 'h2', 'Is it the same song?'), el('p', 'small', 'Tick the ones that are right, then add them.'), ...doubt.map(x => { const c = el('input', 'width:22px;height:22px;margin-right:12px;flex:none'); c.type = 'checkbox'; c.addEventListener('change', () => (c.checked ? yes.add(x) : yes.delete(x))); return el('label', 'display:flex;align-items:center;background:#fff;border-radius:12px;padding:12px 14px;margin:10px 0;', c, el('span', '', el('b', '', label(x.t)), el('div', 'small', 'Found: ' + x.hit.title + ' - ' + x.hit.artists.map(a => a.name).join(', ') + (x.why ? ' (' + x.why + ')' : '')))); }),
       tap('Add the ticked songs', async () => {
         if (!yes.size) return; const by = new Map();
         for (const x of yes) { if (!by.has(x.r.id)) by.set(x.r.id, { key: x.r.key + 'r', title: x.r.title, targetId: x.r.id, tracks: [] }); const p = by.get(x.r.id); p.tracks.push({ ...x.t, k: p.key + ':' + p.tracks.length, v: x.hit.videoId }); }

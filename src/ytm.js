@@ -229,12 +229,26 @@
 
   // ---------- (g) search ----------
   const SEARCH_PARAMS = { songs: "EgWKAQIIAWoMEA4QChADEAQQCRAF", videos: "EgWKAQIQAWoMEA4QChADEAQQCRAF" } // [SOURCE: ytmusicapi]
+  // The "Top result" box. Shape as read by ytmusicapi's parse_top_result. [SOURCE]
+  function parseCard(c) {
+    const watch = dig(c, "onTap", "watchEndpoint") || dig(c, "title", "runs", 0, "navigationEndpoint", "watchEndpoint")
+    if (!watch || !watch.videoId) return null                                     // an artist, album or playlist
+    const artists = []; let album = null, duration = null
+    for (const run of arr(dig(c, "subtitle", "runs"))) {
+      const t = (run.text || "").trim(), type = pageTypeOf(run)
+      if (ARTIST.test(type)) artists.push({ name: t, id: null }); else if (ALBUM.test(type)) album = { name: t, id: null }; else if (seconds(t) != null) duration = t
+    }
+    return { videoId: watch.videoId, setVideoId: null, title: text(c.title), artists, album, duration, seconds: seconds(duration),
+      type: dig(watch, "watchEndpointMusicSupportedConfigs", "watchEndpointMusicConfig", "musicVideoType") || null, explicit: JSON.stringify(c.subtitleBadges || "").includes("EXPLICIT"), available: true, addedAt: null }
+  }
   function parseSearch(data) {
     if (!data || !data.contents) throw new YtmError("bad-shape", "search answer has no contents")
     const rows = collect(data.contents, "musicShelfRenderer").flatMap((s) => arr(s.contents))
       .concat(collect(data.contents, "itemSectionRenderer").flatMap((s) => arr(s.contents)))
+    const cards = collect(data.contents, "musicCardShelfRenderer")
+    for (const c of cards) rows.push(...arr(c.contents))
     const seen = new Set()
-    return rows.map(parseRow).filter((t) => t && t.videoId && t.title && !seen.has(t.videoId) && seen.add(t.videoId))
+    return cards.map(parseCard).concat(rows.map(parseRow)).filter((t) => t && t.videoId && t.title && !seen.has(t.videoId) && seen.add(t.videoId))
   }
 
   // ---------- (d)(e) writes ----------
