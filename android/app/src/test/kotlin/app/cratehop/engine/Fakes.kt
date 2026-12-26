@@ -59,7 +59,9 @@ class FakeMusic(private val clock: VClock) : YtmPage {
     fun ids(l: Listed) = l.items.map { it.videoId }
     fun snapshot() = lists.values.associate { it.id to it.items.toList() }
 
-    override suspend fun check() { account.value = signedIn?.let { Account.SignedIn(it, "Test Person", null) } ?: Account.SignedOut }
+    /** Called while the account is being checked. */
+    var checking: suspend () -> Unit = {}
+    override suspend fun check() { checking(); account.value = signedIn?.let { Account.SignedIn(it, "Test Person", null) } ?: Account.SignedOut }
     override suspend fun config(): String { val u = signedIn ?: throw SourceException(SourceException.Kind.SIGNED_OUT, "out"); return JsTest.CONFIG.replace("u1||", "$u||") }
     override fun signingCookie() = "SAPISID=fake"
     override suspend fun renew() { renewals++ }
