@@ -10,8 +10,10 @@ Read `docs/APP_PLAN.md` first. Times are UTC (the person is at UTC+5:30).
 
 - 22:04 Virtual phones work on GitHub: the skeleton opens on Android 8, 10, 13, 14 and 16. Android 17 still to add.
 
+- 22:10 Agent 1 (Spotify) merged: 30 app tests, 19 script tests. Its hidden page still needs a run on a virtual phone.
+
 ## Next
-- Wave 1: four agents (Spotify, YouTube Music, Engine, Interface), each in its own worktree. Lead merges.
+- Wave 1 still running: YouTube Music, Engine, Interface. Wave 2 started early with Mood. Then Matches (listen, fix versions), then integration.
 
 ## Decisions
 - One Gradle module with a package per part, not six modules: simpler, faster builds.
