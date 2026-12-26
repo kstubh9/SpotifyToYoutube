@@ -1,6 +1,6 @@
 # Cratehop for Android: spec and build plan
 
-Status: **planning, on hold: the person said not to start yet (2026-12-27). Build only after they say go.** Nothing below is built yet, except the sign-in test in `signin-test/`.
+Status: **building. The person said "start building" on 2026-12-27.** Nothing below is built yet, except the sign-in test in `signin-test/`.
 This file is the source of truth for the build. After any interruption, read it and `docs/PROGRESS.md`, then continue.
 
 ## 1. Goal
@@ -136,7 +136,7 @@ If time or credits run short, cut in this order: Fix versions, Restore, landscap
 ## 9. Working overnight
 
 - Commit and push after every finished step, and update `docs/PROGRESS.md` with what is done, what is next and the time.
-- An hourly scheduled task wakes this session. It is switched off until the person says go; switch it on then. It continues if work remains and deletes itself when finished.
+- An hourly scheduled task wakes this session. It is switched on. It continues if work remains and deletes itself when finished.
 - When included credits run out: stop, wait for the reset, continue. Stop if usage ever switches to paid extra usage.
 - The person approved the permissions this work needs, so routine ones need no question. That does not cover the "Never" list below.
 - No questions overnight. Take the safest option and write it under "Decisions" in the progress file.
