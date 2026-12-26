@@ -116,9 +116,9 @@ class LocalMoodSorter(private val table: MoodTable) {
         if (tracks.isEmpty()) return emptyList()
         val songs = read(tracks); val (known, unknown) = songs.partition { it.known }
         val n = tracks.size
-        val most = when { n < 24 -> 1; n < 100 -> (n / 20).coerceIn(1, 4); else -> (n / 60).coerceIn(4, 8) }
+        val most = when { n < 24 -> 1; n < 100 -> (n / 20).coerceIn(1, 4); else -> (n / 45).coerceIn(4, 8) }
         val smallest = (n / 25).coerceIn(6, 25)
-        if (known.size < smallest * 2) return listOf(MoodGroup("mood-1", "Mixed songs", tracks.map { it.uri }))
+        if (known.size < smallest * 2) return listOf(MoodGroup("mood-1", MoodNames.MIXED, tracks.map { it.uri }))
         place(known)
 
         var groups = join(cells(known), most).toMutableList()
@@ -135,13 +135,13 @@ class LocalMoodSorter(private val table: MoodTable) {
 
         val home = IntArray(n) { -1 }
         groups.forEachIndexed { g, c -> for (s in c.songs) home[s.index] = g }
-        val names = MoodNames.of(groups.map { it.songs })
         val mixed = groups.size
         // With only a few unknown songs, their neighbours are a fair guess. With many, a separate group is more honest.
-        val guess = unknown.size <= n * .4
+        val guess = unknown.size <= n * .4 || unknown.size < smallest
+        val names = MoodNames.of(groups.map { it.songs }, if (guess) emptySet() else setOf(MoodNames.MIXED))
         val near = home.copyOf()
-        for (s in unknown) home[s.index] = if (guess || unknown.size < smallest) neighbour(near, s.index, groups) else mixed
-        return (0..mixed).map { g -> tracks.indices.filter { home[it] == g } to (names.getOrNull(g) ?: "Mixed songs") }.filter { it.first.isNotEmpty() }
+        for (s in unknown) home[s.index] = if (guess) neighbour(near, s.index, groups) else mixed
+        return (0..mixed).map { g -> tracks.indices.filter { home[it] == g } to (names.getOrNull(g) ?: MoodNames.MIXED) }.filter { it.first.isNotEmpty() }
             .sortedWith(compareByDescending<Pair<List<Int>, String>> { it.first.size }.thenBy { it.first.first() })
             .mapIndexed { i, (list, name) -> MoodGroup("mood-${i + 1}", name, list.map { tracks[it].uri }) }
     }

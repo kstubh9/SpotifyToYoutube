@@ -22,6 +22,7 @@ class MoodTable(table: ByteArray, genresTsv: String) {
     private val ids: LongBuffer
     private val names: LongBuffer
     private val genres = HashMap<String, Vibe>()
+    private val tongues = HashMap<String, String>()
     private var longestGenre = 1
 
     init {
@@ -33,6 +34,7 @@ class MoodTable(table: ByteArray, genresTsv: String) {
         names = ByteBuffer.wrap(table, lineEnd + 1 + idCount.toInt() * 8, nameCount.toInt() * 8).slice().asLongBuffer()
         for (line in genresTsv.lineSequence()) if (line.isNotBlank() && !line.startsWith("#")) {
             val (style, energy, lang, words) = line.split('\t')
+            if (style == "LANG") { for (word in words.split('|')) tongues[word] = lang; continue }
             for (word in words.split('|')) genres.getOrPut(genreKey(word)) { Vibe(Style.valueOf(style), null, lang.takeIf { it != "-" }, energy.toInt() / 9.0) }
         }
         longestGenre = genres.keys.maxOf { it.count { c -> c == ' ' } + 1 }
@@ -45,9 +47,10 @@ class MoodTable(table: ByteArray, genresTsv: String) {
     /** The longest known phrase in a genre name: "modern bollywood" gives "bollywood", "punjabi hip hop" is not just "hip hop". */
     fun genre(name: String): Vibe? {
         val words = genreKey(name).split(' ')
-        for (length in minOf(words.size, longestGenre) downTo 1) for (start in words.size - length downTo 0)
-            genres[words.subList(start, start + length).joinToString(" ")]?.let { return it }
-        return null
+        fun <T> longest(found: (String) -> T?): T? { for (length in minOf(words.size, longestGenre) downTo 1) for (start in words.size - length downTo 0) found(words.subList(start, start + length).joinToString(" "))?.let { return it }; return null }
+        val vibe = longest { genres[it] }; if (vibe?.lang != null) return vibe
+        val lang = longest { tongues[it] } ?: return vibe
+        return vibe?.copy(lang = lang) ?: Vibe(null, null, lang, null)
     }
 
     private fun find(records: LongBuffer, hash: Long): Vibe? {

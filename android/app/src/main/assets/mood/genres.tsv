@@ -1,5 +1,6 @@
-# style	energy 0-9	language or -	genre words, separated by |. The longest one found in a genre name wins. Used by the app and by tools/mood/build.py
-POP	5	-	pop|pop music|contemporary|top 40|vocal music|schlager|eurovision|boy band|girl group|chanson|canción|variety|entechna|entechno|laika|vocal|teen pop|soft rock|adult contemporary|yacht rock|easy listening|traditional pop|sunshine pop|neo mellow|idol
+# style	energy 0-9	language or -	genre words, separated by |. The longest one found in a genre name wins.
+# LANG lines: a word that tells the language when the genre itself does not ("italian hip hop"). Used by the app and by tools/mood/build.py
+POP	5	-	pop|pop music|contemporary|top 40|vocal music|eurovision|boy band|girl group|canción|variety|entechna|entechno|laika|vocal|teen pop|soft rock|adult contemporary|yacht rock|easy listening|traditional pop|sunshine pop|neo mellow|idol
 POP	7	-	dance-pop|dance pop|electropop|europop|synth-pop|synthpop|power pop|bubblegum|bubblegum pop|new wave|new romantic|hyperpop|disco polo|turbo-folk|turbo folk|manele|chalga|pop-folk|arabesque|italo dance
 POP	2	-	ballad|sentimental ballad|power ballad|torch song|bolero|slow
 POP	6	ko	k-pop|korean pop|korean popular music|k-pop boy group|k-pop girl group|korean dance music
@@ -75,3 +76,53 @@ DEVOTIONAL	2	hi	bhajan|kirtan|mantra|aarti|indian devotional|shabad|hindu devoti
 KIDS	6	-	children's music|children's song|nursery rhymes|kids|lullaby|children's|kidz bop|childrens music|children's songs|preschool|music for children
 TRAD	4	-	world|world music|traditional|traditional music|ethnic|folklore|polka|klezmer|flute|volksmusik|volkstümliche musik|traditional folk music|romani music|balkan|ethnic music|balkan brass|sevdalinka|throat singing|fado music|rebetiko|chant|joik|levenslied|native american music|cajun|zydeco|hawaiian music|hawaiian|gamelan|dansband|marching band|brass band|march|yodeling|military music|starogradska muzika|cante alentejano|sardana|bagpipe
 SPOKEN	3	-	comedy|spoken word|audiobook|podcast|comedy music|stand-up comedy|parody music|parody|novelty song|poetry|satire|asmr|humor|comedy rock|hörspiel|kabarett|slam poetry|audio play|comedy hip hop
+POP	4	fr	chanson|variété française|nouvelle chanson française|yé-yé|zouk love|chanson française|french variety|chanson québécoise
+POP	6	de	schlager|neue deutsche welle|ndw|german pop|deutschpop
+POP	4	it	canzone|canzone napoletana|canzone d'autore|musica leggera
+POP	5	nl	levenslied|nederlandstalig
+LANG	0	en	american|british|uk|canadian|australian|english|scottish|welsh|irish|east coast|west coast|southern|atlanta|chicago|detroit|memphis|texas|new orleans
+LANG	0	fr	french|français|francophone|québécois|quebec|francoton
+LANG	0	it	italian|italo|napoletana|neapolitan
+LANG	0	de	german|deutsch|deutschrap|austrian|swiss|deutschrock
+LANG	0	nl	dutch|belgian|flemish|nederlandse|nederhop
+LANG	0	es	spanish|mexican|argentine|colombian|chilean|cuban|peruvian|español|venezuelan|dominican|puerto rican|catalan|latin american
+LANG	0	pt	brazilian|portuguese|brasileiro|brasileira
+LANG	0	sv	swedish|svensk
+LANG	0	no	norwegian
+LANG	0	da	danish
+LANG	0	fi	finnish|suomi
+LANG	0	is	icelandic
+LANG	0	ru	russian|soviet
+LANG	0	uk	ukrainian
+LANG	0	pl	polish|polski
+LANG	0	cs	czech|slovak
+LANG	0	hu	hungarian
+LANG	0	ro	romanian
+LANG	0	yu	serbian|croatian|bosnian|yugoslav|slovenian|macedonian|albanian
+LANG	0	bg	bulgarian
+LANG	0	el	greek
+LANG	0	blt	estonian|latvian|lithuanian
+LANG	0	tr	turkish|azerbaijani|türkçe
+LANG	0	ar	arab|arabic|egyptian|lebanese|moroccan|algerian|tunisian|iraqi
+LANG	0	fa	persian|iranian|afghan
+LANG	0	he	israeli|hebrew
+LANG	0	ku	kurdish
+LANG	0	ka	georgian|armenian
+LANG	0	af	nigerian|ghanaian|kenyan|south african|african|tanzanian|naija|congolese|ethiopian
+LANG	0	hi	hindi|desi|indian
+LANG	0	ur	pakistani|urdu
+LANG	0	pa	punjabi
+LANG	0	ta	tamil
+LANG	0	te	telugu
+LANG	0	ml	malayalam
+LANG	0	kn	kannada
+LANG	0	bn	bengali|bangla|bangladeshi
+LANG	0	ne	nepali
+LANG	0	si	sinhala|sri lankan
+LANG	0	ko	korean
+LANG	0	ja	japanese
+LANG	0	zh	chinese|taiwanese|cantonese|mandarin|hong kong
+LANG	0	id	indonesian|malaysian|malay
+LANG	0	tl	pinoy|filipino|philippine
+LANG	0	vi	vietnamese
+LANG	0	th	thai

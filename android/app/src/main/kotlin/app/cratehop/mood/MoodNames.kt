@@ -4,8 +4,10 @@ import app.cratehop.mood.LocalMoodSorter.Song
 
 /** Short names that say what is in a group, made from what most of its songs have in common. */
 internal object MoodNames {
-    fun of(groups: List<List<Song>>): List<String> {
-        val options = groups.map { options(it) }; val used = HashSet<String>()
+    const val MIXED = "Mixed songs"
+
+    fun of(groups: List<List<Song>>, taken: Set<String> = emptySet()): List<String> {
+        val options = groups.map { options(it) }; val used = HashSet(taken)
         return options.map { all -> (all.firstOrNull { it !in used } ?: generateSequence(2) { it + 1 }.map { "${all[0]} $it" }.first { it !in used }).also { used += it } }
     }
 
@@ -51,13 +53,13 @@ internal object MoodNames {
             share(Style.DANCE, Style.DISCO) >= .55 -> "Party & dance"
             share(Style.RNB) >= .55 -> "R&B & soul"
             energy < .37 -> "Slow & late night"
-            share(Style.POP, Style.FILM) >= .6 -> if (energy > .6) "Upbeat pop" else "Pop hits"
+            share(Style.POP, Style.FILM) >= .6 -> if (energy > .68) "Upbeat pop" else "Pop hits"
             top.size == 2 -> pair(top[0], top[1])
             top.size == 1 -> top[0].label
-            else -> "Mixed songs"
+            else -> MIXED
         }
-        val named = if (world && best in setOf("Pop hits", "Upbeat pop", "Mixed songs")) "Around the world" else best
-        return listOfNotNull(named, if (top.size == 2) pair(top[0], top[1]) else null, "${feel ?: "Easy"} ${named.replaceFirstChar { if (named.startsWith("R&B")) it else it.lowercaseChar() }}", if (energy > .6) "Party & dance" else null, "Mixed songs").distinct()
+        val named = if (world && best in setOf("Pop hits", "Upbeat pop", MIXED)) "Around the world" else best
+        return listOfNotNull(named, if (top.size == 2) pair(top[0], top[1]) else null, "${feel ?: "Easy"} ${named.replaceFirstChar { if (named.startsWith("R&B")) it else it.lowercaseChar() }}", if (energy > .6) "Party & dance" else null, MIXED).distinct()
     }
 
     private fun pair(a: Style, b: Style) = when {
