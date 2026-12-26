@@ -60,7 +60,7 @@ interface YtmPage : SignIn {
 
 // ---------- planning ----------
 enum class Certainty { SURE, CHECK }
-/** What will happen to one Spotify playlist. target null = new playlist. */
+/** What will happen to one Spotify playlist. target null = new playlist. leftOut = podcasts, local files and removed songs, which cannot be copied. */
 data class PlanRow(val source: SourceList, val target: YtmList?, val choices: List<YtmList>, val certainty: Certainty, val reason: String?,
     val toAdd: Int, val alreadyThere: Int, val leftOut: Int, val selected: Boolean, val split: MoodSplit? = null, val blocked: String? = null)
 enum class SplitMode { ONE, SPLIT, BOTH }
@@ -81,6 +81,8 @@ data class RunRow(val key: String, val title: String, val created: Boolean, val 
 data class Run(val id: String, val startedAt: Long, val finishedAt: Long?, val kind: Kind, val rows: List<RunRow>, val undoable: Boolean) { enum class Kind { TRANSFER, SYNC, APPROVED, SWAP, RESTORE } }
 data class Swap(val id: String, val playlist: String, val now: YtmSong, val better: YtmSong, val why: String)
 enum class SyncEvery { OFF, DAILY, WEEKLY }
+data class Notice(val id: Long, val text: String, val failed: Boolean, val about: String? = null)
+/** syncLists: source ids. Empty = every playlist that was transferred before. */
 data class Settings(val sync: SyncEvery = SyncEvery.OFF, val wifiOnly: Boolean = false, val syncLists: Set<String> = emptySet())
 
 /** Everything the interface can see and ask for. Actions return at once; results arrive in the flows. */
@@ -95,6 +97,14 @@ interface Cratehop {
     val swaps: StateFlow<List<Swap>?>          // null = not looked yet
     val settings: StateFlow<Settings>
     val lastSync: StateFlow<Long?>
+    /** False until saved runs and settings have been read from disk. */
+    val loaded: StateFlow<Boolean>
+    /** Short results and failures of side actions (restore, swap, split, looking for versions). The newest one; call seen(id) after showing it. */
+    val notice: StateFlow<Notice?>
+
+    /** Songs of a playlist in the current plan, from what was already read. Works for files too. */
+    suspend fun songs(sourceId: String): List<Track>
+    fun seen(noticeId: Long)
 
     fun prepare()                              // read both libraries and make a plan
     fun prepareFromFiles(files: List<android.net.Uri>)
