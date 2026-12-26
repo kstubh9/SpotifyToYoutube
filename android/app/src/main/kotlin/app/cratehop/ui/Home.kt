@@ -31,13 +31,15 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.cratehop.R
 import app.cratehop.contract.Cratehop
+import app.cratehop.contract.Need
 import app.cratehop.contract.Phase
 import app.cratehop.contract.Run
 
 @Composable internal fun HomeScreen(crate: Cratehop, onProgress: () -> Unit, onAdd: () -> Unit, onFix: (Fix) -> Unit, onMatches: () -> Unit, onMissing: () -> Unit, onSwaps: () -> Unit, onHistory: () -> Unit, onSettings: () -> Unit) {
     val s by crate.status.collectAsStateWithLifecycle(); val doubts by crate.doubts.collectAsStateWithLifecycle(); val missing by crate.missing.collectAsStateWithLifecycle(); val runs by crate.runs.collectAsStateWithLifecycle(); val synced by crate.lastSync.collectAsStateWithLifecycle()
-    val last = runs.maxByOrNull { it.startedAt }; val active = s.active; val reading = s.phase == Phase.READING; val need = s.needs != null
-    Page(str(when { need && active -> R.string.home_needs; s.phase == Phase.UNDOING -> R.string.undo_title; s.phase == Phase.PAUSED -> R.string.progress_paused; active -> R.string.progress_title; reading -> R.string.home_reading; last == null -> R.string.home_empty; doubts.isNotEmpty() -> R.string.home_almost; else -> R.string.home_done }),
+    val last = runs.maxByOrNull { it.startedAt }; val active = s.active; val reading = s.phase == Phase.READING; val need = s.needs != null; val ready by crate.loaded.collectAsStateWithLifecycle()
+    if (!ready && !active) return Page(str(R.string.app_name)) { item { Busy(str(R.string.opening)) } }
+    Page(str(when { s.needs == Need.NETWORK && active -> R.string.on_hold; need && s.needs != Need.NONE_WAITING_ON_YOUTUBE && active -> R.string.home_needs; s.phase == Phase.UNDOING -> R.string.undo_title; s.phase == Phase.PAUSED -> R.string.progress_paused; active -> R.string.progress_title; reading -> R.string.home_reading; last == null -> R.string.home_empty; doubts.isNotEmpty() -> R.string.home_almost; else -> R.string.home_done }),
         if (active || reading) null else if (last == null) str(R.string.home_empty_body) else runLine(last), actions = { IconButton(onSettings) { Icon(Icons.Rounded.Settings, str(R.string.settings)) } }) {
         if (active) item(key = "now") { Column(Modifier.padding(bottom = 12.dp), Arrangement.spacedBy(12.dp)) { Progress(s, false); if (need || s.phase == Phase.PAUSED) MessagePanel(statusMessage(s), onFix); Second(str(R.string.see_progress), onProgress, Modifier.fillMaxWidth()) } }
         else if (reading) item(key = "now") { Busy(s.headline.ifBlank { str(R.string.state_reading) }, s.detail, s.part) }
@@ -57,14 +59,16 @@ import app.cratehop.contract.Run
 @Composable private fun runLine(r: Run): String { val n = r.rows.sumOf { it.added }; val text = if (n == 0) str(R.string.nothing_added) else many(R.plurals.songs_added, n)
     return str(R.string.two_facts, text, if (r.rows.isNotEmpty() && r.rows.all { it.undone }) str(R.string.undone) else whenWas(r.startedAt)) }
 
-@Composable internal fun HistoryScreen(crate: Cratehop, onBack: () -> Unit, onRun: (String) -> Unit) { val runs by crate.runs.collectAsStateWithLifecycle()
+@Composable internal fun HistoryScreen(crate: Cratehop, onBack: () -> Unit, onRun: (String) -> Unit) { val runs by crate.runs.collectAsStateWithLifecycle(); val ready by crate.loaded.collectAsStateWithLifecycle()
+    if (!ready) return Page(str(R.string.history), onBack = onBack) { item { Busy(str(R.string.opening)) } }
     Page(str(R.string.history), if (runs.isEmpty()) null else str(R.string.history_body), onBack) {
         if (runs.isEmpty()) item { Nothing(str(R.string.history_none), str(R.string.history_none_body)) }
         items(runs.sortedByDescending { it.startedAt }, { it.id }) { r -> Go(kind(r.kind), runLine(r)) { onRun(r.id) }; Line() } }
 }
 
 @Composable internal fun RunScreen(crate: Cratehop, id: String, onBack: () -> Unit) {
-    val runs by crate.runs.collectAsStateWithLifecycle(); val s by crate.status.collectAsStateWithLifecycle(); val r = runs.find { it.id == id }
+    val runs by crate.runs.collectAsStateWithLifecycle(); val s by crate.status.collectAsStateWithLifecycle(); val r = runs.find { it.id == id }; val ready by crate.loaded.collectAsStateWithLifecycle()
+    if (r == null && !ready) return Page(str(R.string.history), onBack = onBack) { item { Busy(str(R.string.opening)) } }
     if (r == null) return Page(str(R.string.history), onBack = onBack) { item { Nothing(str(R.string.run_gone), str(R.string.run_gone_body)) } }
     var ask by rememberSaveable { mutableStateOf<String?>(null) } // a row key, "*" for the whole run, "+" for restore. A row key is prefixed with "="
     val free = !s.active && s.phase != Phase.READING; val open = r.rows.filter { !it.undone && (it.added > 0 || it.created) }; val swap = r.kind == Run.Kind.SWAP

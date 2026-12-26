@@ -14,6 +14,7 @@ import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -44,14 +45,16 @@ import app.cratehop.contract.SyncEvery
     if (s.phase == Phase.DONE) return DoneScreen(crate, onBack, onMatches, onMissing, onRun)
     if (s.phase == Phase.IDLE) return Page(str(R.string.idle_title), onBack = onBack, bottom = { Main(str(R.string.go_home), onBack) }) { item { Body(str(R.string.idle_body)) } }
     val m = statusMessage(s); val panel = s.needs != null || s.phase == Phase.WAITING || s.phase == Phase.PAUSED; val undoing = s.phase == Phase.UNDOING; val plain = str(R.string.state_running)
-    Page(str(if (undoing) R.string.undo_title else if (s.phase == Phase.PAUSED) R.string.progress_paused else if (s.needs != null && m.fix != null) R.string.home_needs else R.string.progress_title), onBack = onBack, bottom = when (s.phase) {
+    Page(str(if (undoing) R.string.undo_title else if (s.phase == Phase.PAUSED) R.string.progress_paused else if (s.needs == Need.NETWORK) R.string.on_hold else if (s.needs != null && m.fix != null) R.string.home_needs else R.string.progress_title), onBack = onBack, bottom = when (s.phase) {
         Phase.RUNNING, Phase.WAITING -> { { FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Arrangement.Center) { Quiet(str(R.string.stop_transfer), { stopping = true }, danger = true); Second(str(R.string.pause), { crate.pause() }) } } }
-        Phase.PAUSED -> { { Main(str(R.string.resume), { crate.resume() }); Quiet(str(R.string.stop_transfer), { stopping = true }, Modifier.fillMaxWidth(), danger = true) } }
+        Phase.PAUSED -> { { FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Arrangement.Center) { Quiet(str(R.string.stop_transfer), { stopping = true }, danger = true); Button({ crate.resume() }, Modifier.heightIn(min = 48.dp), shape = MaterialTheme.shapes.medium) { Text(str(R.string.resume), style = MaterialTheme.typography.titleSmall) } } } }
         else -> null }) {
-        item { Progress(s, true) }; val stopped = s.needs != null && m.fix != null
-        if (panel) item { MessagePanel(if (s.phase == Phase.PAUSED && s.needs == null) m.copy(button = null) else m, onFix, Modifier.padding(top = 20.dp)) }
+        val stopped = s.needs != null && m.fix != null
+        if (stopped) item { MessagePanel(m, onFix, Modifier.padding(bottom = 20.dp)) } // first, so the way out is in view on any screen
+        item { Progress(s, true) }
+        if (stopped) {} else if (panel) item { MessagePanel(if (s.phase == Phase.PAUSED && s.needs == null) m.copy(button = null) else m, onFix, Modifier.padding(top = 20.dp)) }
         else if (m.title != plain || m.body != null) item { Column(Modifier.padding(top = 20.dp).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(2.dp)) { Text(m.title, style = MaterialTheme.typography.titleMedium); m.body?.let { Note(it) } } }
-        if (!stopped) s.current?.let { name -> item { Row(Modifier.fillMaxWidth().padding(top = 20.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Sleeve(name); Column { Note(str(if (undoing) R.string.now_undoing else R.string.now_filling)); Text(name, style = MaterialTheme.typography.titleMedium) } } } }
+        if (!stopped && s.phase != Phase.PAUSED) s.current?.let { name -> item { Row(Modifier.fillMaxWidth().padding(top = 20.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Sleeve(name); Column { Note(str(if (undoing) R.string.now_undoing else R.string.now_filling)); Text(name, style = MaterialTheme.typography.titleMedium) } } } }
         if (!undoing && !stopped && s.phase != Phase.PAUSED) item { Note(str(R.string.lock_phone), Modifier.padding(top = 24.dp)) }
     }
     if (stopping) Ask(str(R.string.stop_ask), str(R.string.stop_ask_body), str(R.string.stop_transfer), { crate.stopForGood(); onBack() }, { stopping = false }, cancel = str(R.string.keep_going))
@@ -72,7 +75,7 @@ import app.cratehop.contract.SyncEvery
 
 /** On means daily, unless weekly was chosen in Settings. */
 @Composable internal fun SyncSwitch(crate: Cratehop) {
-    val set by crate.settings.collectAsStateWithLifecycle(); val on = set.sync != SyncEvery.OFF
+    val set by crate.settings.collectAsStateWithLifecycle(); val ready by crate.loaded.collectAsStateWithLifecycle(); if (!ready) return; val on = set.sync != SyncEvery.OFF
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp).clip(MaterialTheme.shapes.medium).toggleable(on, role = Role.Switch) { crate.change(set.copy(sync = if (it) SyncEvery.DAILY else SyncEvery.OFF)) }.heightIn(min = 60.dp).padding(vertical = 8.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
         Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) { Text(str(R.string.keep_in_sync), style = MaterialTheme.typography.titleMedium); Note(str(when (set.sync) { SyncEvery.OFF -> R.string.sync_off_body; SyncEvery.DAILY -> R.string.sync_daily_body; SyncEvery.WEEKLY -> R.string.sync_weekly_body })) }
         Switch(on, null) }

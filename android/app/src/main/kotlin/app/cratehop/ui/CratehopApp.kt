@@ -12,6 +12,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,7 +50,7 @@ internal class Stage(context: Context) { private val p = context.getSharedPrefer
         Fix.SWITCH -> { replan = !app.status.value.active; scope.launch { safely { app.youTubeMusic.signOut() }; signIn("ytm") } } } }
     // A plan or transfer that stopped for a sign-in goes on by itself after it.
     fun signedIn() { val s = app.status.value; back(); if (replan) { replan = false; app.prepare(); if (!nav.popBackStack("plan", false)) go("plan") } else if (s.needs == Need.SIGN_IN_SPOTIFY || s.needs == Need.SIGN_IN_YTM || s.needs == Need.WRONG_ACCOUNT) { if (s.phase == Phase.READING || app.plan.value == null && !s.active) app.prepare() else app.resume() } }
-    NavHost(nav, stage.at, enterTransition = { fadeIn(tween(180)) }, exitTransition = { fadeOut(tween(120)) }) {
+    CompositionLocalProvider(LocalCrate provides app) { NavHost(nav, stage.at, enterTransition = { fadeIn(tween(180)) }, exitTransition = { fadeOut(tween(120)) }) {
         composable("welcome") { WelcomeScreen { stage.at = "connect"; go("connect") } }
         composable("connect") { ConnectScreen(app, if (nav.previousBackStackEntry != null) back else null, { signIn("spotify") }, { signIn("ytm") }) { files: List<Uri> -> if (files.isEmpty()) app.prepare() else app.prepareFromFiles(files); go("plan") } }
         composable("signin/{which}") { e -> val spotify = e.arg("which") == "spotify"
@@ -67,9 +68,10 @@ internal class Stage(context: Context) { private val p = context.getSharedPrefer
         composable("swaps") { SwapsScreen(app, back, ::fix) }
         composable("history") { HistoryScreen(app, back) { go("run/" + Uri.encode(it)) } }
         composable("run/{id}") { e -> RunScreen(app, e.arg("id"), back) }
-        composable("settings") { SettingsScreen(app, back, { signIn("spotify") }, { signIn("ytm") }, { go("background") }, { go("diagnostics") }) { stage.at = "welcome"; root("welcome") } }
+        composable("settings") { SettingsScreen(app, back, { signIn("spotify") }, { signIn("ytm") }, { go("background") }, { go("diagnostics") }, { go("synclists") }) { stage.at = "welcome"; root("welcome") } }
         composable("background") { BackgroundScreen(back) }
         composable("diagnostics") { DiagnosticsScreen(app, back) }
-    }
+        composable("synclists") { SyncListsScreen(app, back) }
+    } }
 }
 private fun NavBackStackEntry.arg(name: String) = arguments?.getString(name).orEmpty()
