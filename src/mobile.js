@@ -2,13 +2,13 @@
 /*
  * The app's way into the shared scripts. Pure logic: everything that touches the outside comes in through `host`.
  *   now() ms, sleep(ms) promise, random(), halted() bool (the person paused, or the system wants us to stop)
- *   fetch(path, headers, body) promise {status, body}, config() promise json, cookie(), renew() promise
- *   append(job, type, t, json) durable when it returns, journal(job) json[], creates() [ms]
+ *   fetch(path, headers, body) promise {status, body} or {notSent}, config() promise {config} or {fail}, cookie()
+ *   append(job, type, t, json) durable when it returns, journal(job) [records], creates() [ms]
  *   notes() {key: value}, note(key, json), progress(object), settled(object)
  * Ids of Spotify playlists are letters and digits only: they go into the marker in the playlist's description.
  */
 const { YTM, Pairing, Runner, scan, makePlan, transport, planned, memoryOf } = require('./engine.js'), { Stop } = require('./runner.js'), { parseCsv } = require('./source.js');
-const MIN = 60000, LONG = 6 * MIN, RENEW = 50 * MIN, TRIAL = 5;
+const MIN = 60000, LONG = 6 * MIN, TRIAL = 5;
 const { describeName, compareNames } = Pairing._internals;
 
 module.exports = host => {
@@ -20,26 +20,33 @@ module.exports = host => {
     if (host.halted()) throw new Stop('stopped by user');
   };
   let last = null;                                                     // kind of the latest YouTube Music error; the runner only keeps a sentence
-  let cfg = null, cfgAt = 0, renewedAt = host.now(), raw = null;
+  let cfg = null, cfgAt = 0, raw = null;
   async function fresh() {
-    if (host.now() - renewedAt > RENEW) { renewedAt = host.now(); await host.renew(); cfgAt = 0; }
-    if (!cfg || host.now() - cfgAt > 20000) { cfg = JSON.parse(await host.config()); cfgAt = host.now(); }
+    if (cfg && host.now() - cfgAt < 20000) return;
+    const r = await host.config();
+    if (r.fail) throw new YTM.YtmError(r.fail === 'SIGNED_OUT' ? 'signed-out' : 'uncertain', 'the page is not ready');
+    cfg = r.config; cfgAt = host.now();
   }
   /** ytm.js, with a fresh look at the page before every call. */
   async function client() {
     if (raw) return raw;
     await fresh();
     const c = YTM.createClient({ getConfig: () => cfg, getCookie: () => host.cookie(), sleep: nap, now: () => host.now(),
-      fetch: async (path, o) => { const r = await host.fetch(path, o.headers, o.body); if (!r.status) throw new Error('no clear answer'); return { ok: r.status >= 200 && r.status < 300, status: r.status, text: async () => r.body }; } });
+      fetch: async (path, o) => {
+        let r = await host.fetch(path, o.headers, o.body);
+        if (r.notSent) { cfgAt = 0; await fresh(); r = await host.fetch(path, o.headers, o.body); }   // certainly never left the phone, so once more is safe
+        if (!r.status) { cfgAt = 0; throw new Error('no clear answer'); }
+        return { ok: r.status >= 200 && r.status < 300, status: r.status, text: async () => r.body };
+      } });
     raw = {};
     for (const m of ['call', 'account', 'library', 'playlist', 'search', 'create']) raw[m] = async (...a) => { try { await fresh(); const v = await c[m](...a); last = null; return v; } catch (e) { last = e.kind || null; throw e; } };
     return raw;
   }
   const memory = (() => { let m = null; const all = () => m || (m = new Map(Object.entries(host.notes()))); return { get: k => all().get(k), put: async (k, v) => { if (k.startsWith('u:')) return; all().set(k, v); host.note(k, JSON.stringify(v)); } }; })();
   /** Looked up before without a sure answer: it waits for the person or is listed as missing, and is not searched again. */
+  const open = t => { const m = memoryOf(t, memory); return !!m && m.status !== 'match'; };
   /** ...unless the question was never asked for this playlist: then it costs no search and belongs on the list. */
   const settledBefore = (key, t, asked) => open(t) && asked.has(key + '|' + t.uri);
-  const open = t => { const m = memoryOf(t, memory); return !!m && m.status !== 'match'; };
 
   // ---------------------------------------------------------------- the plan
   let S = null;
@@ -74,7 +81,7 @@ module.exports = host => {
     for (const s of sources) for (const a of aliases(s)) taken.set(a, taken.has(a) && taken.get(a) !== s.id ? null : s.id);
     for (const s of sources) {
       if (editable.has(links[s.id])) { known[s.id] = links[s.id]; continue; }
-      const own = [...editable.values()], hit = own.find(p => markers(p).includes(s.id)) || own.find(p => markers(p).some(m => taken.get(m) === s.id));
+      const own = [...editable.values()].sort((a, b) => b.tracks.length - a.tracks.length), hit = own.find(p => markers(p).includes(s.id)) || own.find(p => markers(p).some(m => taken.get(m) === s.id));
       if (hit) known[s.id] = hit.id;
     }
     const pairing = Pairing.pairPlaylists(sources.map(s => ({ ...s, kind: s.liked ? 'liked' : undefined })), mine.filter(p => !isGroup(p)), { links: known });
@@ -128,7 +135,7 @@ module.exports = host => {
     return 'other';
   }
   const add = (id, r) => host.append(id, r.type, r.t || host.now(), JSON.stringify(r));
-  const journal = id => host.journal(id).map(x => JSON.parse(x));
+  const journal = id => host.journal(id);
   /** The trial's "done" must not count once the whole plan follows it in the same journal. */
   function replay(id) {
     let out = [], whole = false;
@@ -170,10 +177,12 @@ module.exports = host => {
         progress(r, total);
         if (x.type === 'done' && r.s.plan.whole) host.settled(outcome(r, r._result('').report.find(y => y.key === x.key)));
       } });
-    if (only) { const load = r._load.bind(r); r._load = async () => { await load(); if (r.s.plan) r.s.plan = { ...r.s.plan, playlists: r.s.plan.playlists.filter(p => only(p, r.s)) }; }; }
+    const load = r._load.bind(r);
+    r._load = async () => { await load(); if (r.s.plan) { if (only) r.s.plan = { ...r.s.plan, playlists: r.s.plan.playlists.filter(only) }; progress(r, total); } };
     return r;
   }
-  const answer = (r, res, extra) => Object.assign({ status: res.status, reason: res.reason, code: res.reason ? code(res.reason) : null, resumeAt: res.resumeAt || null, records: r.s.n, rows: r.s.plan ? res.report.map(x => outcome(r, x)) : [] }, extra);
+  const whole = t => (t ? Math.ceil(t) : null);
+  const answer = (r, res, extra) => Object.assign({ status: res.status, reason: res.reason, code: res.reason ? code(res.reason) : null, resumeAt: whole(res.resumeAt), moved: r.s.matches.size + [...r.s.pl.values()].reduce((n, p) => n + p.own.size + p.done + p.deleted, 0), rows: r.s.plan ? res.report.map(x => outcome(r, x)) : [] }, extra);
 
   /** A few songs of one playlist: a new one if allowed, because that touches nothing of the person's. */
   function trial(plan, size) {
@@ -185,6 +194,13 @@ module.exports = host => {
   async function shows(r) {
     const p = r.s.plan.playlists[0], ps = r.s.pl.get(p.key), now = (await (await client()).playlist(p.targetId || ps.id)).tracks.map(t => t.setVideoId), base = r.s.backups.get(p.targetId);
     return [...ps.ownSets].every(x => now.includes(x)) && (!base || base.items.every((i, n) => now[n] === i[1]));
+  }
+  /** The browser engine may send "create" twice and tell us about the second only. The runner's own rule decides what is a copy: our exact marker, empty, not there before. */
+  const twins = s => { let any = false; for (const p of s.pl.values()) if (p.made) { any = true; p.lostCreates = p.lostCreates || 1; } return any && s.library; };
+  async function copies(r) {
+    if (!twins(r.s)) return [];
+    try { const n = (await r._strays()).length; return n ? ['YouTube Music made ' + (n > 1 ? n + ' empty extra copies' : 'an empty extra copy') + ' of a new playlist. You can delete ' + (n > 1 ? 'them' : 'it') + '; Undo does that too.'] : []; }
+    catch (e) { if (e instanceof Stop || e.name === 'TransportError') return []; throw e; }
   }
   /** A playlist the person deleted while we were busy: leave it out, and go on with the rest. */
   async function dropGone(id, r) {
@@ -238,7 +254,7 @@ module.exports = host => {
           if (now.whole && code(res.reason) === 'gone') { const g = await dropGone(id, r); if (g.length) { remarks.push(...g); continue; } }
           return answer(r, res, { remarks, proved });
         }
-        if (now.whole) return answer(r, res, { remarks, proved });
+        if (now.whole) return answer(r, res, { remarks: remarks.concat(await copies(r)), proved });
         const x = res.report[0], got = x.added.length + x.otherVersion.length + x.alreadyThere.length;
         if ((!got && x.failed.length) || (got && !await shows(r))) return answer(r, { ...res, status: 'failed' }, { remarks, proved });
         const bigger = trial(plan, now.size * 3), more = !got && now.playlists[0].tracks.length < plan.playlists.find(p => p.key === x.key).tracks.length;
@@ -250,11 +266,20 @@ module.exports = host => {
     async undo({ id, row }) {
       const plan = replay(id).filter(x => x.type === 'plan').map(x => x.plan).pop(); if (!plan) return { status: 'complete', rows: [] };
       const yt = await client(), here = new Set((await yt.library()).map(p => p.id)), gone = new Set();
-      for (const p of plan.playlists)
-        if (p.targetId && !here.has(p.targetId) && (!row || row === p.key)) try { await yt.playlist(p.targetId); } catch (e) { if (e.kind !== 'not-found') throw e; gone.add(p.key); }
+      // Already deleted, by the person or by us just before the app was killed: nothing left to take back there.
+      const old = replay(id), made = new Map(old.filter(x => x.type === 'created').map(x => [x.key, x])), hit = new Set(old.filter(x => x.type === 'remove').map(x => x.id));
+      for (const p of plan.playlists) {
+        const m = made.get(p.key), at = p.targetId || (m && m.id); if (!at || here.has(at) || (row && row !== p.key)) continue;
+        if (!p.targetId && !hit.has(at) && host.now() - m.t < 60 * MIN) continue;                    // new ones may take a while to show up
+        try { await yt.playlist(at); } catch (e) { if (e.kind !== 'not-found') throw e; gone.add(p.key); }
+      }
       for (let n = 0; ; n++) {
         const r = await runner(id, 0, p => (!row || p.key === row) && !gone.has(p.key)), res = await r.undo();
         if (res.reason && code(res.reason) === 'shrunk' && n < 20) continue;   // the person removed songs themselves; that is noted now and no reason to stop taking ours back
+        if (res.status === 'complete' && !row) {
+          const t = await runner(id, 0), read = t._load; t._load = async () => { await read(); if (!t.s.plan) return; for (const p of t.s.pl.values()) p.unclear = new Set(); if (!twins(t.s)) t.s.plan = { ...t.s.plan, playlists: [] }; };
+          const tidy = await t.repairDuplicates(); if (tidy.status !== 'complete') return answer(r, tidy);
+        }
         return answer(r, res);
       }
     },
@@ -289,5 +314,14 @@ module.exports = host => {
       return { ...makePlan({ auto, review: [], create: [] }, {}, mine, id, false, memory), left };
     },
   };
-  return api;
+  const KINDS = { 'signed-out': 'signedOut', 'wrong-account': 'account', 'rate-limited': 'rate', gated: 'creates', uncertain: 'network', 'not-found': 'gone', 'bad-shape': 'changed' };
+  /** name + JSON in, JSON out. Errors keep their kind and the place in our own code, never their text: that could name a song. */
+  return async (name, args) => {
+    try { return JSON.stringify({ ok: await api[name](JSON.parse(args)) }); }
+    catch (e) {
+      if (e instanceof Stop) return JSON.stringify({ code: code(e.reason), resumeAt: whole(e.resumeAt) });
+      if (e && e.name === 'YtmError') return JSON.stringify({ code: KINDS[e.kind] || 'other' });
+      return JSON.stringify({ code: 'bug', where: (e instanceof TypeError ? 'TypeError' : e instanceof RangeError ? 'RangeError' : 'Error') + ' ' + (String((e && e.stack) || '').match(/\w+\.js:\d+/g) || []).slice(0, 4).join(' < ') });
+    }
+  };
 };
