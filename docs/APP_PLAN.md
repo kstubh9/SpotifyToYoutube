@@ -118,15 +118,17 @@ The lead does the architecture, merges, final decisions and release. Each agent 
 2. Wave 1, then one full fake transfer from sign-in to done.
 3. Wave 2.
 4. Wave 3, fixes, wave 3 checks again on the fixed app.
-5. Release build, signing key, install and update test, README, GitHub release, morning test list.
+5. Release build, signing key, install and update test, README, morning test list. This session may not create GitHub releases, and that
+   is not to be worked around: deliver the APK as a direct download from this branch and in the chat. The person can publish a release later.
 
 If time or credits run short, cut in this order: Fix versions, Restore, landscape polish. Never cut the checks in section 6.
 
 ## 9. Working overnight
 
 - Commit and push after every finished step, and update `docs/PROGRESS.md` with what is done, what is next and the time.
-- An hourly scheduled task wakes this session. It continues if work remains and deletes itself when finished.
+- An hourly scheduled task (minute 35) wakes this session, and starts the build if it has not started. It continues if work remains and deletes itself when finished.
 - When included credits run out: stop, wait for the reset, continue. Stop if usage ever switches to paid extra usage.
+- The person approved the permissions this work needs, so routine ones need no question. That does not cover the "Never" list below.
 - No questions overnight. Take the safest option and write it under "Decisions" in the progress file.
 - Never: sign in anywhere, touch other branches, open a pull request, change the browser script's release link, or commit personal data.
 - Signing key: made for the release, never committed, sent to the person to keep. Without it, updates cannot install over the app.
