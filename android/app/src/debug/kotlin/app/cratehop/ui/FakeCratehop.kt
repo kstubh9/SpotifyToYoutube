@@ -29,11 +29,16 @@ class FakeCratehop(private val live: Boolean = false, signedIn: Boolean = false)
         override suspend fun signOut() { log += "signOut"; account.value = Account.SignedOut } }
     inner class FakeSpotify(start: Account) : FakeSignIn(fromAccount, start), SpotifySource {
         override suspend fun lists() = sampleRows.map { it.source }
-        override suspend fun tracks(list: SourceList, onProgress: (Int, Int?) -> Unit): SourceTracks { if (live) delay(700); return SourceTracks(list, songs(list.count ?: 0)) } }
+        override suspend fun tracks(list: SourceList, onProgress: (Int, Int?) -> Unit): SourceTracks { log += "tracks"; return SourceTracks(list, songs(list.count ?: 0)) } }
     override val spotify = FakeSpotify(if (signedIn) fromAccount else Account.SignedOut); override val youTubeMusic = FakeSignIn(intoAccount, if (signedIn) intoAccount else Account.SignedOut)
 
     override val status = MutableStateFlow(Status(Phase.IDLE, "")); override val plan = MutableStateFlow<Plan?>(null); override val doubts = MutableStateFlow(emptyList<Doubt>()); override val missing = MutableStateFlow(emptyList<Missing>())
     override val runs = MutableStateFlow(emptyList<Run>()); override val swaps = MutableStateFlow<List<Swap>?>(null); override val settings = MutableStateFlow(Settings()); override val lastSync = MutableStateFlow<Long?>(null)
+    override val loaded = MutableStateFlow(true); override val notice = MutableStateFlow<Notice?>(null); /** The next side action fails. */ var failing = false; private var notices = 0L
+    fun tell(text: String, failed: Boolean = false, about: String? = null) { notice.value = Notice(++notices, text, failed, about) }
+    private fun fails(text: String, about: String?) = failing.also { if (it) { failing = false; tell(text, true, about) } }
+    override fun seen(noticeId: Long) { notice.update { if (it?.id == noticeId) null else it } }
+    override suspend fun songs(sourceId: String): List<Track> { log += "songs $sourceId"; if (live) delay(300); return songs(plan.value?.rows?.find { it.source.id == sourceId }?.source?.count ?: 0) }
 
     override fun prepare() { log += "prepare"; plan.value = null; status.value = Status(Phase.READING, "Reading your playlists", null, "Slow Sunday", 4, 14); later(2500) { ready() } }
     fun ready(rows: List<PlanRow> = sampleRows) { plan.value = planOf(rows); status.value = Status(Phase.READY, "Ready") }
@@ -41,7 +46,7 @@ class FakeCratehop(private val live: Boolean = false, signedIn: Boolean = false)
     private fun row(id: String, f: (PlanRow) -> PlanRow) = plan.update { p -> p?.let { planOf(it.rows.map { r -> if (r.source.id == id) f(r) else r }) } }
     override fun select(sourceId: String, on: Boolean) = row(sourceId) { it.copy(selected = on) }
     override fun setTarget(sourceId: String, ytmId: String?) = row(sourceId) { it.copy(target = it.choices.find { c -> c.id == ytmId }, certainty = Certainty.SURE, reason = null) }
-    override fun suggestSplit(sourceId: String) { log += "suggest $sourceId"; later(1800) { row(sourceId) { it.copy(split = splitOf(it.source.count ?: 0)) } } }
+    override fun suggestSplit(sourceId: String) { log += "suggest $sourceId"; later(1800) { if (!fails("Cratehop couldn’t read the songs of this playlist.", sourceId)) row(sourceId) { it.copy(split = splitOf(it.source.count ?: 0)) } } }
     override fun setSplit(sourceId: String, split: MoodSplit?) = row(sourceId) { it.copy(split = split) }
     override fun start() { log += "start"; status.value = Status(Phase.RUNNING, "Adding the first 5 songs", "Then they are checked.", "Gym", 0, plan.value?.songsToAdd ?: 436, 52); if (live) run() }
     private fun run() { job?.cancel(); job = scope.launch { while (status.value.done < status.value.total) { delay(900); val s = status.value; val n = minOf(s.total, s.done + if (s.done == 0) 5 else 31); status.value = s.copy(phase = Phase.RUNNING, headline = "Adding songs", detail = null, current = listOf("Gym", "Road trip", "Kitchen", "Slow Sunday")[n / 50 % 4], done = n, minutesLeft = (s.total - n) / 9) }; finish() } }
@@ -50,11 +55,11 @@ class FakeCratehop(private val live: Boolean = false, signedIn: Boolean = false)
     override fun resume() { log += "resume"; status.update { it.copy(phase = Phase.RUNNING, needs = null, headline = "Adding songs", detail = null) }; if (live) run() }
     override fun stopForGood() { log += "stop"; job?.cancel(); status.value = Status(Phase.IDLE, "") }
     override fun undo(runId: String, rowKey: String?) { log += "undo $runId $rowKey"; status.value = Status(Phase.UNDOING, "", null, "Gym", 0, 12); later(2500) { runs.update { l -> l.map { r -> if (r.id != runId) r else r.copy(rows = r.rows.map { if (rowKey == null || it.key == rowKey) it.copy(undone = true) else it }) } }; status.value = Status(Phase.DONE, "Done") } }
-    override fun restore(runId: String) { log += "restore $runId" }
+    override fun restore(runId: String) { log += "restore $runId"; later(1500) { if (!fails("YouTube Music didn’t answer, so nothing was added.", runId)) tell("2 missing songs are back", about = runId) } }
     override fun approve(doubtId: String, song: YtmSong) { log += "approve $doubtId ${song.videoId}"; doubts.update { l -> l.filter { it.id != doubtId } } }
     override fun reject(doubtId: String, forever: Boolean) { log += "reject $doubtId $forever"; doubts.update { l -> l.filter { it.id != doubtId } } }
-    override fun findBetterVersions() { log += "find"; swaps.value = null; later(2500) { swaps.value = sampleSwaps } }
-    override fun swap(swapId: String) { log += "swap $swapId"; swaps.update { l -> l?.filter { it.id != swapId } } }
+    override fun findBetterVersions() { log += "find"; swaps.value = null; later(2500) { if (!fails("YouTube Music didn’t answer.", null)) swaps.value = sampleSwaps } }
+    override fun swap(swapId: String) { log += "swap $swapId"; later(1500) { if (!fails("The old version is still in the playlist.", swapId)) { swaps.update { l -> l?.filter { it.id != swapId } }; tell("Swapped. You can undo it in History.", about = swapId) } } }
     override fun skipSwap(swapId: String) { log += "skip $swapId"; swaps.update { l -> l?.filter { it.id != swapId } } }
     override fun change(settings: Settings) { this.settings.value = settings }
     override fun syncNow() { log += "sync"; prepare(); later(4000) { lastSync.value = System.currentTimeMillis(); status.value = Status(Phase.DONE, "Done") } }

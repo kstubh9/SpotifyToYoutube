@@ -54,11 +54,16 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -73,34 +78,51 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.cratehop.R
+import app.cratehop.contract.Cratehop
+import app.cratehop.contract.Notice
+import kotlinx.coroutines.delay
 
 @Composable internal fun str(@StringRes id: Int, vararg a: Any) = stringResource(id, *a)
 /** Plural with the number first; more arguments follow it. */
 @Composable internal fun many(@PluralsRes id: Int, n: Int, vararg more: Any) = pluralStringResource(id, n, n, *more)
 
+/** Where [Page] finds the newest notice. Set once, at the top of the app. */
+internal val LocalCrate = staticCompositionLocalOf<Cratehop?> { null }
+
+/** One line that says what just happened. Good news leaves by itself; a failure stays until it is closed. */
+@Composable internal fun NoticeBar(n: Notice, onSeen: () -> Unit) { val seen by rememberUpdatedState(onSeen); val manager = LocalAccessibilityManager.current
+    LaunchedEffect(n.id) { if (!n.failed) { delay(manager?.calculateRecommendedTimeoutMillis(6000, containsText = true, containsControls = true) ?: 6000); seen() } }
+    Bar(n.text) { IconButton(onSeen) { Icon(Icons.Rounded.Close, str(R.string.close_message)) } } }
+@Composable internal fun Bar(text: String, action: @Composable () -> Unit) = Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.medium, MaterialTheme.colorScheme.inverseSurface) { Row(Modifier.padding(start = 16.dp, end = 4.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+    Text(text, Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }.padding(vertical = 10.dp), style = MaterialTheme.typography.bodyMedium); action() } }
+
 /**
  * Every screen. The title scrolls with the content, so big text never eats a small phone.
  * [bottom] stays in reach of the thumb; on very low windows it moves to the end of the list instead, sooner when it is tall ([roomy]).
+ * In short windows the title moves up beside the back button. [bar] and notices are always in view; [mine] = notices the screen shows itself.
  */
 @Composable internal fun Page(title: String, intro: String? = null, onBack: (() -> Unit)? = null, state: LazyListState = rememberLazyListState(), actions: @Composable RowScope.() -> Unit = {},
-    bottom: (@Composable ColumnScope.() -> Unit)? = null, roomy: Boolean = false, content: LazyListScope.() -> Unit) = Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    bottom: (@Composable ColumnScope.() -> Unit)? = null, roomy: Boolean = false, bar: (@Composable () -> Unit)? = null, mine: (Notice) -> Boolean = { false }, content: LazyListScope.() -> Unit) = Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
     BoxWithConstraints {
-        val pinned = maxHeight / LocalDensity.current.fontScale >= if (roomy) 380.dp else 300.dp; val edge = if (maxWidth < 360.dp) 16.dp else 20.dp; val side = maxOf(edge, (maxWidth - 600.dp) / 2)
+        val short = maxHeight < 420.dp && LocalDensity.current.fontScale < 1.3f; val pinned = maxHeight / LocalDensity.current.fontScale >= if (roomy) 380.dp else 300.dp; val edge = if (maxWidth < 360.dp) 16.dp else 20.dp; val side = maxOf(edge, (maxWidth - 600.dp) / 2)
         val safe = WindowInsets.safeDrawing.asPaddingValues(); val dir = LocalLayoutDirection.current; val start = maxOf(side, safe.calculateStartPadding(dir) + edge); val end = maxOf(side, safe.calculateEndPadding(dir) + edge)
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().padding(top = safe.calculateTopPadding()).padding(start = start - 12.dp, end = end - 12.dp).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (onBack != null) IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, str(R.string.back)) }
-                Spacer(Modifier.weight(1f)); actions()
+                if (short) Text(title, Modifier.weight(1f).padding(start = if (onBack == null) 12.dp else 4.dp).semantics { heading() }, style = MaterialTheme.typography.headlineSmall) else Spacer(Modifier.weight(1f)); actions()
             }
             val inline = bottom != null && !pinned
             LazyColumn(Modifier.weight(1f).fillMaxWidth(), state, PaddingValues(start, 0.dp, end, 24.dp + if (bottom == null || inline) safe.calculateBottomPadding() else 0.dp)) {
-                item(key = "title") { Column(Modifier.padding(bottom = 16.dp)) {
-                    Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
-                    if (intro != null) Text(intro, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
+                if (!short || intro != null) item(key = "title") { Column(Modifier.padding(bottom = 16.dp)) {
+                    if (!short) Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
+                    if (intro != null) Text(intro, Modifier.padding(top = if (short) 0.dp else 8.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
                 content()
                 if (inline) item(key = "bottom") { Column(Modifier.padding(top = 24.dp), Arrangement.spacedBy(8.dp)) { bottom!!() } }
             }
+            val crate = LocalCrate.current; val notice = crate?.notice?.collectAsStateWithLifecycle()?.value?.takeIf { !mine(it) }
+            if (bar != null || notice != null) Column(Modifier.padding(start = start, end = end, top = 8.dp, bottom = 8.dp + if (bottom != null && pinned) 0.dp else safe.calculateBottomPadding()), Arrangement.spacedBy(8.dp)) { if (notice != null) NoticeBar(notice) { crate.seen(notice.id) }; bar?.invoke() }
             if (bottom != null && pinned) Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
                 Column(Modifier.fillMaxWidth().padding(start = start, end = end, top = 12.dp, bottom = 12.dp + safe.calculateBottomPadding()), Arrangement.spacedBy(8.dp)) { bottom() } }
         }

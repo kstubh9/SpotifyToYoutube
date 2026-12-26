@@ -47,6 +47,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.cratehop.R
 import app.cratehop.contract.Cratehop
 import app.cratehop.contract.MoodGroup
+import app.cratehop.contract.Notice
 import app.cratehop.contract.PlanRow
 import app.cratehop.contract.SplitMode
 import app.cratehop.contract.Track
@@ -57,15 +58,20 @@ import app.cratehop.contract.Track
     var wanted by rememberSaveable { mutableStateOf(emptyMap<String, SplitMode>()) }
     fun mode(r: PlanRow) = wanted[r.source.id] ?: r.split?.mode ?: SplitMode.ONE
     LaunchedEffect(plan, wanted) { for (r in rows) { val s = r.split; val w = wanted[r.source.id]; if (s != null && w != null && w != SplitMode.ONE && s.mode != w) crate.setSplit(r.source.id, s.copy(mode = w)) } }
-    val sorting = rows.any { mode(it) != SplitMode.ONE && it.split == null }
-    Page(str(R.string.mood_title), str(R.string.mood_body), onBack, bottom = { if (sorting) Note(str(R.string.mood_wait)); Main(str(R.string.continue_), onNext, enabled = !sorting) }) {
+    var failed by rememberSaveable { mutableStateOf(emptyMap<String, String>()) }; val notice by crate.notice.collectAsStateWithLifecycle()
+    fun mine(n: Notice) = n.failed && rows.any { it.source.id == n.about && it.split == null && mode(it) != SplitMode.ONE }
+    LaunchedEffect(notice) { notice?.let { n -> if (mine(n)) { failed = failed + (n.about!! to n.text); crate.seen(n.id) } } }
+    fun sort(id: String) { failed = failed - id; crate.suggestSplit(id) }
+    val broken = rows.any { it.source.id in failed && it.split == null && mode(it) != SplitMode.ONE }; val sorting = rows.any { mode(it) != SplitMode.ONE && it.split == null }
+    Page(str(R.string.mood_title), str(R.string.mood_body), onBack, bottom = { if (sorting) Note(str(if (broken) R.string.mood_broken else R.string.mood_wait)); Main(str(R.string.continue_), onNext, enabled = !sorting) }, mine = ::mine) {
         items(rows, { it.source.id }) { r -> Column(Modifier.padding(bottom = 16.dp)) {
             Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Sleeve(r.source.name); Column(Modifier.weight(1f)) {
                 Text(r.source.name, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge); Note(many(R.plurals.songs, r.source.count ?: r.toAdd)) } }
             Column(Modifier.selectableGroup()) { for ((m, t, d) in listOf(Triple(SplitMode.ONE, R.string.mood_one, R.string.mood_one_body), Triple(SplitMode.SPLIT, R.string.mood_split, R.string.mood_split_body), Triple(SplitMode.BOTH, R.string.mood_both, R.string.mood_both_body)))
-                Choice(str(t), str(d), mode(r) == m) { wanted = wanted + (r.source.id to m); if (m == SplitMode.ONE) crate.setSplit(r.source.id, null) else r.split.let { s -> if (s == null) crate.suggestSplit(r.source.id) else crate.setSplit(r.source.id, s.copy(mode = m)) } } }
+                Choice(str(t), str(d), mode(r) == m) { val idle = mode(r) == SplitMode.ONE || r.source.id in failed; wanted = wanted + (r.source.id to m); if (m == SplitMode.ONE) { failed = failed - r.source.id; crate.setSplit(r.source.id, null) } else r.split.let { s -> if (s == null) { if (idle) sort(r.source.id) } else crate.setSplit(r.source.id, s.copy(mode = m)) } } }
             if (mode(r) != SplitMode.ONE) { val s = r.split
-                if (s == null) Busy(str(R.string.mood_sorting, r.source.name)) else Panel(many(R.plurals.mood_result, s.groups.size), s.groups.joinToString(", ") { it.name + " " + it.trackUris.size }, modifier = Modifier.padding(top = 8.dp)) {
+                val why = failed[r.source.id]
+                if (s == null && why != null) Panel(str(R.string.mood_failed), why, Tone.BAD, Modifier.padding(top = 8.dp)) { Main(str(R.string.try_again), { sort(r.source.id) }) } else if (s == null) Busy(str(R.string.mood_sorting, r.source.name)) else Panel(many(R.plurals.mood_result, s.groups.size), s.groups.joinToString(", ") { it.name + " " + it.trackUris.size }, modifier = Modifier.padding(top = 8.dp)) {
                     Second(str(R.string.mood_edit), { onEdit(r.source.id) }, icon = Icons.Rounded.Edit) } } } }
     }
 }
@@ -79,7 +85,7 @@ import app.cratehop.contract.Track
 
 @Composable internal fun GroupScreen(crate: Cratehop, id: String, groupId: String, onBack: () -> Unit) {
     val plan by crate.plan.collectAsStateWithLifecycle(); val r = plan?.rows?.find { it.source.id == id }; val s = r?.split; val g = s?.groups?.find { it.id == groupId } ?: return Gone(onBack)
-    val songs by produceState<Map<String, Track>?>(null, id) { var m = emptyMap<String, Track>(); safely { m = crate.spotify.tracks(r.source).tracks.associateBy { it.uri } }; value = m }
+    val songs by produceState<Map<String, Track>?>(null, id) { var m = emptyMap<String, Track>(); safely { m = crate.songs(id).associateBy { it.uri } }; value = m }
     var picked by rememberSaveable { mutableStateOf(emptySet<String>()) }; var dialog by rememberSaveable { mutableStateOf("") }; val list = rememberLazyListState(); val here = picked.intersect(g.trackUris.toSet())
     fun save(groups: List<MoodGroup>) = crate.setSplit(id, s.copy(groups = groups.filter { it.trackUris.isNotEmpty() }))
     fun move(to: String?, name: String = "") {

@@ -54,5 +54,5 @@ internal val Status.part: Float? get() = if (total > 0) (done.toFloat() / total)
     Spines(s.part, count ?: str(R.string.working), height = if (big) 104.dp else 44.dp)
     if (count != null) Column(Modifier.semantics(mergeDescendants = true) { }) {
         Text(count, style = if (big) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleSmall)
-        if (s.minutesLeft != null) Note(str(R.string.time_left, time(s.minutesLeft)).replaceFirstChar { it.uppercase() }) }
+        if (s.minutesLeft != null && (s.needs == null || s.needs == Need.NONE_WAITING_ON_YOUTUBE)) Note(str(R.string.time_left, time(s.minutesLeft)).replaceFirstChar { it.uppercase() }) }
 }

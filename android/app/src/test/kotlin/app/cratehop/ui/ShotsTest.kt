@@ -3,11 +3,13 @@ package app.cratehop.ui
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
@@ -41,7 +43,7 @@ class ShotsTest(private val look: String, private val size: String, private val 
         rule.setContent { CratehopTheme { androidx.compose.runtime.key(slot.value?.first) { slot.value?.second?.invoke() } } }
         fun shot(name: String, bottom: Boolean = false, act: () -> Unit = {}, screen: @Composable () -> Unit) { slot.value = null; rule.waitForIdle(); slot.value = name to screen; rule.waitForIdle(); act(); rule.waitForIdle()
             save(name); if (bottom) { rule.onNode(hasScrollToIndexAction()).performScrollToIndex(999.coerceAtMost(lastIndex())); rule.waitForIdle(); save("$name-end") } }
-        fun tap(text: String) { if (rule.onAllNodesWithText(text).fetchSemanticsNodes().isEmpty()) rule.onNode(hasScrollToIndexAction()).performScrollToNode(androidx.compose.ui.test.hasText(text)); rule.onNodeWithText(text).performClick() }
+        fun tap(text: String) { if (rule.onAllNodesWithText(text).fetchSemanticsNodes().isEmpty()) rule.onNode(hasScrollToIndexAction()).performScrollToNode(androidx.compose.ui.test.hasText(text)); rule.onNodeWithText(text).let { n -> runCatching { n.performScrollTo() }; rule.waitForIdle(); n.performClick() } }
         val fresh = FakeCratehop(); val ready = FakeCratehop(signedIn = true).apply { ready() }; val used = FakeCratehop(signedIn = true).used()
         fun status(s: Status) = FakeCratehop(signedIn = true).used().apply { status.value = s }
         shot("01-welcome", true) { WelcomeScreen(none) }
@@ -88,7 +90,12 @@ class ShotsTest(private val look: String, private val size: String, private val 
         shot("12-swaps-none") { SwapsScreen(FakeCratehop().used().apply { swaps.value = emptyList() }, none, any) }
         shot("03-plan-search", act = { rule.onNode(androidx.compose.ui.test.hasSetTextAction()).performTextInput("fo") }) { PlanScreen(ready, none, any, any, none) }
         shot("12-swaps-start") { SwapsScreen(used, none, any) }
-        shot("11-settings", true) { SettingsScreen(used, none, none, none, none, none, none) }
+        shot("11-settings", true) { SettingsScreen(used, none, none, none, none, none, none, none) }
+        shot("11-sync-lists", true) { SyncListsScreen(FakeCratehop(signedIn = true).used().apply { settings.value = Settings(SyncEvery.DAILY, syncLists = setOf("gym", "kitchen")) }, none) }
+        shot("04-mood-failed", true, { tap("Split by mood") }) { MoodScreen(remember { FakeCratehop(signedIn = true).apply { ready(); failing = true } }, none, any, none) }
+        shot("12-swaps-failed", act = { tap("Look for better versions") }) { SwapsScreen(remember { FakeCratehop(signedIn = true).used().apply { failing = true } }, none, any) }
+        for ((n, f) in listOf("good" to false, "bad" to true)) shot("10-notice-$n") { val c = remember { FakeCratehop().used().apply { failing = f; restore("first") } }; androidx.compose.runtime.CompositionLocalProvider(LocalCrate provides c) { RunScreen(c, "first", none) } }
+        shot("09-home-loading") { HomeScreen(FakeCratehop().apply { loaded.value = false }, none, none, any, none, none, none, none, none) }
         shot("11-background", true) { BackgroundScreen(none, Brand.ONEPLUS) }
         shot("11-diagnostics") { DiagnosticsScreen(used, none) }
     }
