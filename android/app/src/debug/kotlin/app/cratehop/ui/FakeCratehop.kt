@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** Sample data and pretend behaviour, debug builds only. All names are invented. live: things take time by themselves; otherwise tests move it along. */
-class FakeCratehop(private val live: Boolean = false, signedIn: Boolean = false) : Cratehop {
+open class FakeCratehop(private val live: Boolean = false, signedIn: Boolean = false) : Cratehop {
     val log = mutableListOf<String>(); private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main); private var job: Job? = null
     private fun later(ms: Long, f: () -> Unit) { if (live) scope.launch { delay(ms); f() } else f() }
 
