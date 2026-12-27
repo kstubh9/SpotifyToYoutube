@@ -1,0 +1,9 @@
+.gradle/
+build/
+local.properties
+signin-test/app/src/main/assets/
+android/app/src/main/assets/js/
+*.jks
+*.keystore
+.kotlin/
+.claude/worktrees/

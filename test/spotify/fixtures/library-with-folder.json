@@ -1,0 +1,250 @@
+{
+ "_evidence": "REAL (rows trimmed, totalCount edited to match, user ids replaced)",
+ "_source": "christosk92/WaveeMusic playlists.json, 2026-06",
+ "body": {
+  "data": {
+   "me": {
+    "libraryV3": {
+     "__typename": "LibraryPage",
+     "availableFilters": [
+      {
+       "id": "By Spotify",
+       "name": "By Spotify"
+      },
+      {
+       "id": "By you",
+       "name": "By you"
+      },
+      {
+       "id": "Writable",
+       "name": "Writable"
+      }
+     ],
+     "availableSortOrders": [
+      {
+       "id": "Recents",
+       "name": "Recents"
+      },
+      {
+       "id": "Recently Added",
+       "name": "Recently Added"
+      },
+      {
+       "id": "Alphabetical",
+       "name": "Alphabetical"
+      },
+      {
+       "id": "Creator",
+       "name": "Creator"
+      },
+      {
+       "id": "Custom Order",
+       "name": "Custom Order"
+      }
+     ],
+     "breadcrumbs": [],
+     "items": [
+      {
+       "addedAt": {
+        "isoString": "2026-06-18T14:53:43Z"
+       },
+       "depth": 0,
+       "item": {
+        "__typename": "LibraryPseudoPlaylistResponseWrapper",
+        "_uri": "spotify:collection:tracks",
+        "data": {
+         "__typename": "PseudoPlaylist",
+         "count": 166,
+         "name": "Liked Songs",
+         "uri": "spotify:collection:tracks"
+        }
+       },
+       "pinnable": true,
+       "pinned": false,
+       "playedAt": {
+        "isoString": "2026-06-19T08:20:33.094Z"
+       }
+      },
+      {
+       "addedAt": {
+        "isoString": "2026-05-29T09:16:49.153Z"
+       },
+       "depth": 0,
+       "item": {
+        "__typename": "PlaylistResponseWrapper",
+        "_uri": "spotify:playlist:37i9dQZF1E38wY9VFrwrWy",
+        "data": {
+         "__typename": "Playlist",
+         "currentUserCapabilities": {
+          "canEditItems": false,
+          "canView": true
+         },
+         "description": "IVE, Urban Zakapa, 10CM and more",
+         "format": "daily-mix",
+         "name": "Daily Mix 1",
+         "ownerV2": {
+          "data": {
+           "__typename": "User",
+           "id": "spotify",
+           "name": "Spotify",
+           "uri": "spotify:user:spotify",
+           "username": "spotify"
+          }
+         },
+         "revisionId": "AAAAAB38jy0yDSV8HQVYpl6DxO+4eexj",
+         "uri": "spotify:playlist:37i9dQZF1E38wY9VFrwrWy"
+        }
+       },
+       "pinnable": true,
+       "pinned": false,
+       "playedAt": {
+        "isoString": "2026-06-19T07:22:12.572Z"
+       }
+      },
+      {
+       "addedAt": {
+        "isoString": "2026-06-02T09:50:13.913Z"
+       },
+       "depth": 0,
+       "item": {
+        "__typename": "PlaylistResponseWrapper",
+        "_uri": "spotify:playlist:0dijb70Boi9TIdmiLLq13V",
+        "data": {
+         "__typename": "Playlist",
+         "currentUserCapabilities": {
+          "canEditItems": true,
+          "canView": true
+         },
+         "description": "아이스아메리카노 나왔습니다 !",
+         "format": "",
+         "name": "Iced Americano",
+         "ownerV2": {
+          "data": {
+           "__typename": "User",
+           "id": "example-user",
+           "name": "Example",
+           "uri": "spotify:user:example-user",
+           "username": "example-user"
+          }
+         },
+         "revisionId": "AAAAyWA5R9cyNGhP9Gawaga6sRSNObrx",
+         "uri": "spotify:playlist:0dijb70Boi9TIdmiLLq13V"
+        }
+       },
+       "pinnable": true,
+       "pinned": false,
+       "playedAt": {
+        "isoString": "2026-06-17T13:41:12.507Z"
+       }
+      },
+      {
+       "addedAt": {
+        "isoString": "2026-06-05T12:22:23.833Z"
+       },
+       "depth": 0,
+       "item": {
+        "__typename": "PlaylistResponseWrapper",
+        "_uri": "spotify:playlist:37i9dQZF1EP6YuccBxUcC1",
+        "data": {
+         "__typename": "Playlist",
+         "currentUserCapabilities": {
+          "canEditItems": false,
+          "canView": true
+         },
+         "description": "Your day in a playlist.",
+         "format": "daylist",
+         "name": "daylist",
+         "ownerV2": {
+          "data": {
+           "__typename": "User",
+           "id": "spotify",
+           "name": "Spotify",
+           "uri": "spotify:user:spotify",
+           "username": "spotify"
+          }
+         },
+         "revisionId": "AAAAAKtd5kXMoWaGwLUm1VNB58pO8AVb",
+         "uri": "spotify:playlist:37i9dQZF1EP6YuccBxUcC1"
+        }
+       },
+       "pinnable": true,
+       "pinned": false,
+       "playedAt": {
+        "isoString": "2026-06-16T22:58:48.272Z"
+       }
+      },
+      {
+       "addedAt": {
+        "isoString": "2026-05-10T21:36:32Z"
+       },
+       "depth": 0,
+       "item": {
+        "__typename": "LibraryFolderResponseWrapper",
+        "_uri": "spotify:user:example-user:folder:bf9e64dce09a1afc",
+        "data": {
+         "__typename": "Folder",
+         "folderCount": 0,
+         "name": "New Folder",
+         "playlistCount": 1,
+         "uri": "spotify:user:example-user:folder:bf9e64dce09a1afc"
+        }
+       },
+       "pinnable": true,
+       "pinned": false,
+       "playedAt": null
+      },
+      {
+       "addedAt": {
+        "isoString": "2026-05-16T23:12:47.359Z"
+       },
+       "depth": 1,
+       "item": {
+        "__typename": "PlaylistResponseWrapper",
+        "_uri": "spotify:playlist:37i9dQZF1DX3bSdu6sAEDF",
+        "data": {
+         "__typename": "Playlist",
+         "currentUserCapabilities": {
+          "canEditItems": false,
+          "canView": true
+         },
+         "description": "Let this smooth mix carry you home in style.",
+         "format": "editorial",
+         "name": "Evening Commute",
+         "ownerV2": {
+          "data": {
+           "__typename": "User",
+           "id": "spotify",
+           "name": "Spotify",
+           "uri": "spotify:user:spotify",
+           "username": "spotify"
+          }
+         },
+         "revisionId": "AAAAAM6iB2TP42pK71d3+5gn8H6/O5eD",
+         "uri": "spotify:playlist:37i9dQZF1DX3bSdu6sAEDF"
+        }
+       },
+       "pinnable": false,
+       "pinned": false,
+       "playedAt": null
+      }
+     ],
+     "pagingInfo": {
+      "limit": 50,
+      "offset": 0
+     },
+     "selectedFilters": [
+      {
+       "id": "Playlists",
+       "name": "Playlists"
+      }
+     ],
+     "selectedSortOrder": {
+      "id": "Recents",
+      "name": "Recents"
+     },
+     "totalCount": 6
+    }
+   }
+  }
+ }
+}

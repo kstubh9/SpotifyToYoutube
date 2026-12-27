@@ -1,0 +1,231 @@
+{
+ "_evidence": "REAL (first 3 of 103 rows, totals edited)",
+ "_source": "arif-banai/MusicBot, captured 2026-12-03",
+ "body": {
+  "data": {
+   "playlistV2": {
+    "__typename": "Playlist",
+    "content": {
+     "__typename": "PlaylistItemsPage",
+     "items": [
+      {
+       "addedAt": {
+        "isoString": "2019-06-03T15:32:49Z"
+       },
+       "attributes": [],
+       "itemV2": {
+        "__typename": "TrackResponseWrapper",
+        "data": {
+         "__typename": "Track",
+         "albumOfTrack": {
+          "artists": {
+           "items": [
+            {
+             "profile": {
+              "name": "Marc Anthony"
+             },
+             "uri": "spotify:artist:4wLXwxDeWQ8mtUIRPxGiD6"
+            }
+           ]
+          },
+          "date": {
+           "isoString": "1999-09-28T00:00:00Z",
+           "precision": "DAY"
+          },
+          "name": "Marc Anthony",
+          "uri": "spotify:album:2zG5uEJ1zY00uN6qXjPu5d"
+         },
+         "artists": {
+          "items": [
+           {
+            "profile": {
+             "name": "Marc Anthony"
+            },
+            "uri": "spotify:artist:4wLXwxDeWQ8mtUIRPxGiD6"
+           }
+          ]
+         },
+         "contentRating": {
+          "label": "NONE"
+         },
+         "discNumber": 1,
+         "trackDuration": {
+          "totalMilliseconds": 227706
+         },
+         "mediaType": "AUDIO",
+         "name": "I Need to Know",
+         "playability": {
+          "playable": true,
+          "reason": "PLAYABLE"
+         },
+         "playcount": "54158840",
+         "playlistAudioAttributes": {
+          "bpm": 115.06099700927734,
+          "key": {
+           "camelotKey": {
+            "color": "#aff68e",
+            "value": "3A"
+           },
+           "key": "A#",
+           "mode": "MODE_MINOR"
+          }
+         },
+         "trackNumber": 3,
+         "uri": "spotify:track:7ffwRz8lZyDOE4Vj58Lo72"
+        }
+       },
+       "uid": "5885c2983981ed66"
+      },
+      {
+       "addedAt": {
+        "isoString": "2019-06-03T15:40:23Z"
+       },
+       "attributes": [],
+       "itemV2": {
+        "__typename": "TrackResponseWrapper",
+        "data": {
+         "__typename": "Track",
+         "albumOfTrack": {
+          "artists": {
+           "items": [
+            {
+             "profile": {
+              "name": "Ja Rule"
+             },
+             "uri": "spotify:artist:1J2VVASYAamtQ3Bt8wGgA6"
+            }
+           ]
+          },
+          "date": {
+           "isoString": "2002-01-01T00:00:00Z",
+           "precision": "DAY"
+          },
+          "name": "The Last Temptation",
+          "uri": "spotify:album:0rLZHGRrjPwwUTfEPNTawc"
+         },
+         "artists": {
+          "items": [
+           {
+            "profile": {
+             "name": "Ja Rule"
+            },
+            "uri": "spotify:artist:1J2VVASYAamtQ3Bt8wGgA6"
+           },
+           {
+            "profile": {
+             "name": "Ashanti"
+            },
+            "uri": "spotify:artist:5rkVyNGXEgeUqKkB5ccK83"
+           }
+          ]
+         },
+         "contentRating": {
+          "label": "EXPLICIT"
+         },
+         "discNumber": 1,
+         "trackDuration": {
+          "totalMilliseconds": 278720
+         },
+         "mediaType": "AUDIO",
+         "name": "Mesmerize",
+         "playability": {
+          "playable": true,
+          "reason": "PLAYABLE"
+         },
+         "playcount": "418082639",
+         "playlistAudioAttributes": {
+          "bpm": 90.0999984741211,
+          "key": {
+           "camelotKey": {
+            "color": "#fea181",
+            "value": "5B"
+           },
+           "key": "D#",
+           "mode": "MODE_MAJOR"
+          }
+         },
+         "trackNumber": 3,
+         "uri": "spotify:track:2iclfHORMqpR3TxuhwVRhD"
+        }
+       },
+       "uid": "48dbe0c304854c74"
+      },
+      {
+       "addedAt": {
+        "isoString": "2019-08-03T01:48:37Z"
+       },
+       "attributes": [],
+       "itemV2": {
+        "__typename": "TrackResponseWrapper",
+        "data": {
+         "__typename": "Track",
+         "albumOfTrack": {
+          "artists": {
+           "items": [
+            {
+             "profile": {
+              "name": "Citizen King"
+             },
+             "uri": "spotify:artist:2Ca9nb6MJ3lwyF7dRNJm3M"
+            }
+           ]
+          },
+          "date": {
+           "isoString": "1999-02-26T00:00:00Z",
+           "precision": "DAY"
+          },
+          "name": "Mobile Estates",
+          "uri": "spotify:album:74T4OTGbvmJWobgc4ABtMq"
+         },
+         "artists": {
+          "items": [
+           {
+            "profile": {
+             "name": "Citizen King"
+            },
+            "uri": "spotify:artist:2Ca9nb6MJ3lwyF7dRNJm3M"
+           }
+          ]
+         },
+         "contentRating": {
+          "label": "NONE"
+         },
+         "discNumber": 1,
+         "trackDuration": {
+          "totalMilliseconds": 207026
+         },
+         "mediaType": "AUDIO",
+         "name": "Better Days (And the Bottom Drops Out)",
+         "playability": {
+          "playable": true,
+          "reason": "PLAYABLE"
+         },
+         "playcount": "52053399",
+         "playlistAudioAttributes": {
+          "bpm": 94.91100311279297,
+          "key": {
+           "camelotKey": {
+            "color": "#56d9f8",
+            "value": "11B"
+           },
+           "key": "A",
+           "mode": "MODE_MAJOR"
+          }
+         },
+         "trackNumber": 2,
+         "uri": "spotify:track:460Wn6Dq2uMviG5nPXtPnb"
+        }
+       },
+       "uid": "e0acc320ef5b8fa9"
+      }
+     ],
+     "pagingInfo": {
+      "limit": 5,
+      "offset": 5
+     },
+     "totalCount": 8
+    }
+   }
+  }
+ }
+}

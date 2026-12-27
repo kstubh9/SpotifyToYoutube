@@ -1,0 +1,369 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_name">Cratehop</string>
+  <!-- general -->
+  <string name="back">Back</string>
+  <string name="cancel">Cancel</string>
+  <string name="save">Save</string>
+  <string name="done">Done</string>
+  <string name="undo">Undo</string>
+  <string name="undone">Undone</string>
+  <string name="stop">Stop</string>
+  <string name="try_again">Try again</string>
+  <string name="continue_">Continue</string>
+  <string name="clear_search">Clear search</string>
+  <string name="copied">Copied</string>
+  <string name="close_message">Close message</string>
+  <string name="opening">Opening your history</string>
+  <string name="working">Working</string>
+  <string name="shown">Shown</string>
+  <string name="hidden">Hidden</string>
+  <string name="spotify">Spotify</string>
+  <string name="ytm">YouTube Music</string>
+  <string name="two_facts">%1$s, %2$s</string>
+  <string name="count_of">%1$,d of %2$s</string>
+  <plurals name="songs"><item quantity="one">%,d song</item><item quantity="other">%,d songs</item></plurals>
+  <plurals name="playlists"><item quantity="one">%,d playlist</item><item quantity="other">%,d playlists</item></plurals>
+  <plurals name="songs_added"><item quantity="one">%,d song added</item><item quantity="other">%,d songs added</item></plurals>
+  <string name="nothing_added">No songs added</string>
+  <string name="time_moment">less than a minute</string>
+  <plurals name="time_minutes"><item quantity="one">about %,d minute</item><item quantity="other">about %,d minutes</item></plurals>
+  <plurals name="time_hours"><item quantity="one">about %,d hour</item><item quantity="other">about %,d hours</item></plurals>
+  <plurals name="time_days"><item quantity="one">about %,d day</item><item quantity="other">about %,d days</item></plurals>
+  <!-- welcome -->
+  <string name="welcome_title">Copy your Spotify playlists to YouTube Music</string>
+  <string name="welcome_body">Sign in to both. Cratehop finds your songs and adds the ones that are missing.</string>
+  <string name="welcome_go">Get started</string>
+  <string name="welcome_adds">It only adds. Nothing you have in either app is removed or changed.</string>
+  <string name="welcome_background">Long lists take hours, because it goes slowly on purpose. You can lock your phone meanwhile.</string>
+  <string name="welcome_risk">Before you start</string>
+  <string name="welcome_risk_body">Cratehop is unofficial, and YouTube’s terms don’t allow automated tools like this one. YouTube could limit your account. Going slowly makes that less likely but doesn’t rule it out.</string>
+  <!-- connect -->
+  <string name="connect_title">Connect your accounts</string>
+  <string name="connect_body">Your playlists are read as soon as both are signed in.</string>
+  <string name="from_spotify">From Spotify</string>
+  <string name="into_ytm">Into YouTube Music</string>
+  <string name="sign_in_spotify">Sign in to Spotify</string>
+  <string name="sign_in_ytm">Sign in to YouTube Music</string>
+  <string name="connect_spotify_hint">A free account works too.</string>
+  <string name="connect_ytm_hint">Use the Google account you listen with.</string>
+  <string name="connect_passwords">You type your password only on official sign-in pages, with their address shown at the top. Cratehop has no server. It talks only to Spotify and YouTube Music.</string>
+  <string name="use_files">Use Exportify files instead of signing in to Spotify</string>
+  <string name="use_spotify_instead">Sign in to Spotify instead of using files</string>
+  <plurals name="files_chosen"><item quantity="one">%,d file chosen</item><item quantity="other">%,d files chosen</item></plurals>
+  <string name="signed_in_as">Signed in as %s</string>
+  <string name="signed_out">Signed out</string>
+  <string name="checking_account">Checking your account</string>
+  <string name="sign_in_page">%s, web page</string>
+  <string name="sign_in_auto">Use the Google account you listen with.</string>
+  <string name="page_address">Address: %s</string>
+  <string name="not_official">Cratehop only opens official sign-in pages, so this page was not opened.</string>
+  <string name="try_another_way">Page not working?</string>
+  <string name="im_signed_in">I’m signed in</string>
+  <string name="not_signed_in_yet">You’re not signed in yet. Finish on the page above, then try again.</string>
+  <!-- plan -->
+  <string name="plan_title">Your playlists</string>
+  <string name="plan_body">Untick anything you don’t want to copy.</string>
+  <string name="search_songs">Search songs</string>
+  <string name="search_playlists">Search playlists</string>
+  <string name="no_match">Nothing called “%s”</string>
+  <string name="no_match_body">Check the spelling, or clear the search.</string>
+  <string name="check_these">Check these</string>
+  <string name="check_these_body">You have a similar playlist in YouTube Music. Is it the same one?</string>
+  <string name="same_playlist">Yes, the same</string>
+  <string name="make_new">Make a new one</string>
+  <string name="choose_another">Choose another</string>
+  <string name="ready_to_copy">Ready to copy (%,d)</string>
+  <string name="select_all">Select all</string>
+  <string name="select_none">Select none</string>
+  <string name="none_picked">Nothing is ticked</string>
+  <string name="cant_copy">Can’t be copied</string>
+  <plurals name="up_to_date"><item quantity="one">%,d playlist has nothing to add</item><item quantity="other">%,d playlists have nothing to add</item></plurals>
+  <plurals name="new_with"><item quantity="one">New playlist with %,d song</item><item quantity="other">New playlist with %,d songs</item></plurals>
+  <plurals name="adds_to"><item quantity="one">Adds %1$,d song to %2$s</item><item quantity="other">Adds %1$,d songs to %2$s</item></plurals>
+  <plurals name="into_moods"><item quantity="one">Split into %,d mood playlist</item><item quantity="other">Split into %,d mood playlists</item></plurals>
+  <plurals name="into_moods_and_one"><item quantity="one">One full playlist and %,d mood playlist</item><item quantity="other">One full playlist and %,d mood playlists</item></plurals>
+  <plurals name="left_out"><item quantity="one">%,d song can’t be copied</item><item quantity="other">%,d songs can’t be copied</item></plurals>
+  <plurals name="songs_to_add"><item quantity="one">%,d song to add</item><item quantity="other">%,d songs to add</item></plurals>
+  <string name="all_there">All songs are already in %s</string>
+  <string name="no_songs">No songs in it</string>
+  <string name="change_target">Change where %s goes</string>
+  <string name="target_title">Where should %s go?</string>
+  <string name="target_body">Songs are only added. What’s already in the playlist stays.</string>
+  <string name="target_new">New playlist called %s</string>
+  <string name="target_new_body">Private, so only you can see it</string>
+  <string name="your_ytm_playlists">Your YouTube Music playlists</string>
+  <string name="not_editable">You can’t add songs to this one</string>
+  <string name="plan_empty">No playlists found</string>
+  <string name="plan_empty_body">This Spotify account has no playlists or liked songs. If you expected some, check which account you’re signed in with.</string>
+  <string name="plan_done">Everything is already there</string>
+  <string name="plan_done_body">All your Spotify songs that can be found are in YouTube Music.</string>
+  <string name="read_again">Read playlists again</string>
+  <string name="not_read_yet">Your playlists haven’t been read yet</string>
+  <string name="not_read_yet_body">This takes a minute or two and changes nothing.</string>
+  <string name="read_playlists">Read my playlists</string>
+  <string name="gone_title">This list is out of date</string>
+  <string name="gone_body">Your playlists need to be read again before you go on. Nothing was changed.</string>
+  <string name="back_to_playlists">Back to your playlists</string>
+  <!-- mood -->
+  <string name="mood_title">Sort by mood?</string>
+  <string name="mood_body">Long playlists can be sorted into smaller ones by how the songs feel. You decide, and you can edit the result.</string>
+  <string name="mood_one">Keep as one playlist</string>
+  <string name="mood_one_body">Same as on Spotify</string>
+  <string name="mood_split">Split by mood</string>
+  <string name="mood_split_body">Every song goes into exactly one mood playlist</string>
+  <string name="mood_both">Do both</string>
+  <string name="mood_both_body">One full playlist, plus the mood playlists</string>
+  <string name="mood_sorting">Sorting %s by mood</string>
+  <string name="mood_broken">Sorting didn’t work. Try again, or keep it as one playlist.</string>
+  <string name="mood_failed">Sorting didn’t work</string>
+  <string name="mood_wait">You can continue when the sorting is done.</string>
+  <plurals name="mood_result"><item quantity="one">%,d mood playlist</item><item quantity="other">%,d mood playlists</item></plurals>
+  <string name="mood_edit">See and edit</string>
+  <string name="split_title">%s by mood</string>
+  <string name="split_body">Open a playlist to rename it or move songs.</string>
+  <string name="split_total">%1$s in %2$s, each song once</string>
+  <string name="rename">Rename</string>
+  <string name="rename_title">Rename playlist</string>
+  <string name="new_playlist">New playlist</string>
+  <string name="playlist_name">Playlist name</string>
+  <string name="name_taken">Another one here has this name.</string>
+  <string name="pick_songs">Tick songs to move them to another playlist.</string>
+  <plurals name="move_songs"><item quantity="one">Move %,d song</item><item quantity="other">Move %,d songs</item></plurals>
+  <string name="reading_songs">Reading the songs</string>
+  <string name="no_song_names">The song names can’t be shown right now</string>
+  <string name="no_song_names_body">The split itself is safe. Go back and open this again to retry.</string>
+  <string name="unknown_song">Unknown song</string>
+  <!-- confirm -->
+  <plurals name="confirm_title"><item quantity="one">Ready to add %,d song</item><item quantity="other">Ready to add %,d songs</item></plurals>
+  <plurals name="confirm_go"><item quantity="one">Add %,d song</item><item quantity="other">Add %,d songs</item></plurals>
+  <string name="confirm_account">Songs go into this YouTube Music account</string>
+  <string name="not_you">Not you? Switch account</string>
+  <string name="what_happens">What will happen</string>
+  <plurals name="confirm_old"><item quantity="one">Adds songs to %,d playlist you already have.</item><item quantity="other">Adds songs to %,d playlists you already have.</item></plurals>
+  <plurals name="confirm_new"><item quantity="one">Makes %,d new private playlist.</item><item quantity="other">Makes %,d new private playlists.</item></plurals>
+  <string name="confirm_time">Takes %s. It pauses between batches on purpose, and you can lock your phone.</string>
+  <string name="confirm_first">Adds 5 songs first and checks them before it goes on.</string>
+  <string name="confirm_never">Removes and renames nothing. You can undo it later.</string>
+  <string name="confirm_unsure">You haven’t confirmed these</string>
+  <string name="goes_into">%1$s goes into %2$s</string>
+  <plurals name="and_more"><item quantity="one">and %,d more</item><item quantity="other">and %,d more</item></plurals>
+  <string name="good_to_know">Good to know</string>
+  <!-- progress -->
+  <string name="progress_title">Adding your songs</string>
+  <string name="idle_title">Nothing is running</string>
+  <string name="idle_body">Start from home. What was added earlier is in History.</string>
+  <string name="progress_paused">Paused</string>
+  <string name="undo_title">Undoing</string>
+  <string name="state_starting">Getting ready</string>
+  <string name="state_reading">Reading your playlists</string>
+  <string name="of">%1$,d of %2$,d</string>
+  <string name="state_reading_body">Nothing is changed. Keep Cratehop open until it’s done.</string>
+  <string name="state_running">Adding songs</string>
+  <string name="state_waiting">Taking a short break</string>
+  <string name="state_waiting_body">It carries on by itself.</string>
+  <string name="state_paused">You paused this</string>
+  <string name="state_paused_body">Nothing is added until you resume.</string>
+  <string name="state_undoing">Taking out the songs Cratehop added</string>
+  <string name="state_undoing_body">Your own songs stay.</string>
+  <string name="state_done">Done</string>
+  <string name="resumes_at">Next songs: %s</string>
+  <string name="time_left">%s left</string>
+  <string name="now_filling">Now adding to</string>
+  <string name="now_undoing">Now undoing</string>
+  <string name="lock_phone">You can lock your phone or use other apps.</string>
+  <string name="lock_phone_notice">Progress is also shown in a notification.</string>
+  <string name="pause">Pause</string>
+  <string name="resume">Resume</string>
+  <string name="stop_transfer">Stop copying</string>
+  <string name="stop_ask">Stop copying?</string>
+  <string name="stop_ask_body">Songs already added stay. The rest won’t be added unless you copy again. To take a break, use Pause instead.</string>
+  <string name="keep_going">Keep going</string>
+  <string name="need_spotify">Spotify signed you out</string>
+  <string name="need_spotify_body">Sign in again and it carries on where it stopped.</string>
+  <string name="need_ytm">YouTube Music signed you out</string>
+  <string name="need_ytm_body">Sign in again and it carries on where it stopped.</string>
+  <string name="need_account">This is a different YouTube Music account</string>
+  <string name="need_account_body">This was started with another account. Nothing is added until you switch back to that one.</string>
+  <string name="switch_account">Switch account</string>
+  <string name="need_network">No internet connection</string>
+  <string name="need_network_body">It carries on by itself when you’re back online.</string>
+  <string name="need_network_read">Check your connection, then try again.</string>
+  <string name="need_background">Your phone keeps stopping Cratehop</string>
+  <string name="need_background_body">A battery setting closes it when the screen is off. Changing that takes a minute.</string>
+  <string name="show_me_how">Show me how</string>
+  <string name="need_waiting">Waiting for YouTube Music</string>
+  <string name="next_try">Next try: %s</string>
+  <string name="need_waiting_body">YouTube Music limits how much can be added at once. You don’t need to do anything, it carries on by itself.</string>
+  <!-- done -->
+  <plurals name="done_title"><item quantity="one">%,d song added</item><item quantity="other">%,d songs added</item></plurals>
+  <string name="done_nothing">No songs were added</string>
+  <plurals name="done_new"><item quantity="one">%,d new playlist, private.</item><item quantity="other">%,d new playlists, private.</item></plurals>
+  <plurals name="done_there"><item quantity="one">%,d song was already there.</item><item quantity="other">%,d songs were already there.</item></plurals>
+  <string name="done_all_found">Every song was found.</string>
+  <plurals name="to_check"><item quantity="one">%,d song to check</item><item quantity="other">%,d songs to check</item></plurals>
+  <string name="to_check_body">Listen and decide if it’s the same song</string>
+  <plurals name="not_found"><item quantity="one">%,d song not found</item><item quantity="other">%,d songs not found</item></plurals>
+  <string name="not_found_body">See, copy or share the list</string>
+  <string name="see_or_undo">See details or undo</string>
+  <string name="go_home">Go to home</string>
+  <string name="missing_title">Songs not found</string>
+  <string name="missing_body">YouTube Music doesn’t seem to have these, or not under the same name.</string>
+  <string name="missing_none">Nothing is missing</string>
+  <string name="missing_none_body">Songs that can’t be found in YouTube Music are listed here.</string>
+  <string name="copy_list">Copy list</string>
+  <string name="share_list">Share list</string>
+  <!-- matches -->
+  <string name="matches_title">Songs to check</string>
+  <string name="matches_question">Is this the same song?</string>
+  <plurals name="left_to_check"><item quantity="one">%,d song to check</item><item quantity="other">%,d songs to check</item></plurals>
+  <string name="on_spotify">On Spotify</string>
+  <string name="suggested">Found in YouTube Music</string>
+  <string name="why_asking">Why you’re asked: %s</string>
+  <string name="for_playlist">For the playlist %s</string>
+  <string name="listen">Listen</string>
+  <string name="player">Player for %s</string>
+  <string name="open_ytm">Open in YouTube Music</string>
+  <string name="cant_open">No app on this phone can open the link.</string>
+  <string name="same_song">Same song, add it</string>
+  <string name="not_it">Not this one</string>
+  <string name="never_ask">Never ask again</string>
+  <plurals name="other_versions"><item quantity="one">See %,d other version</item><item quantity="other">See %,d other versions</item></plurals>
+  <string name="hide_others">Hide other versions</string>
+  <string name="use_this">Use this version</string>
+  <string name="said_same">%s will be added</string>
+  <string name="said_no">%s moved to songs not found</string>
+  <string name="said_never">%s won’t be asked again</string>
+  <string name="matches_none">Nothing to check</string>
+  <string name="matches_none_body">When Cratehop isn’t sure about a song, it asks you here instead of guessing.</string>
+  <!-- home -->
+  <string name="home_done">You’re all set</string>
+  <string name="home_almost">Almost done</string>
+  <string name="on_hold">On hold</string>
+  <string name="home_needs">This needs you</string>
+  <string name="home_reading">Reading your playlists</string>
+  <string name="home_empty">Nothing copied yet</string>
+  <string name="home_empty_body">Pick the playlists you want in YouTube Music.</string>
+  <string name="home_empty_go">Choose playlists</string>
+  <string name="plan_ready">Your playlists have been read</string>
+  <string name="plan_ready_go">Choose what to copy</string>
+  <string name="plan_again">The list was old, so your playlists were read again. Nothing has been added yet.</string>
+  <string name="see_progress">See progress</string>
+  <string name="keep_in_sync">Keep in sync</string>
+  <string name="sync_off_body">Adds songs you save on Spotify later</string>
+  <string name="sync_daily_body">Adds your new Spotify songs once a day</string>
+  <string name="sync_weekly_body">Adds your new Spotify songs once a week</string>
+  <string name="sync_now">Sync now</string>
+  <string name="last_sync">Last sync: %s</string>
+  <string name="never_synced">Not synced yet</string>
+  <string name="syncing">Looking for new songs on Spotify. This can take a few minutes.</string>
+  <string name="sync_late">No result yet. Check your connection, and that you’re signed in.</string>
+  <string name="sync_signed_out">Until you sign in again, new songs aren’t copied.</string>
+  <string name="add_playlists">Copy more playlists</string>
+  <string name="add_playlists_body">Reads Spotify again and shows what’s missing</string>
+  <!-- better versions -->
+  <string name="swaps_title">Better versions</string>
+  <string name="swaps_row">Replace lyric videos, live takes and fan uploads</string>
+  <string name="swaps_body">Finds lyric videos, live takes and fan uploads that Cratehop added, and offers the official song. Nothing changes until you approve it.</string>
+  <string name="swaps_go">Look for better versions</string>
+  <string name="swaps_looking">Looking for better versions</string>
+  <string name="swaps_looking_body">This can take a few minutes.</string>
+  <string name="swaps_failed">The search didn’t work</string>
+  <string name="swap_failed">This one wasn’t swapped</string>
+  <string name="swapping">Swapping</string>
+  <string name="swaps_none">No better versions found</string>
+  <string name="swaps_none_body">The songs Cratehop added are the best ones it can find.</string>
+  <string name="look_again">Look again</string>
+  <string name="swap_now">Now in %s</string>
+  <string name="swap_better">Official version</string>
+  <string name="swap_go">Swap</string>
+  <string name="labelled">%1$s: %2$s</string>
+  <string name="swap_keep">Keep the current one</string>
+  <string name="wait_for_transfer">You can do this when Cratehop has finished what it’s doing now.</string>
+  <!-- history -->
+  <string name="history">History</string>
+  <string name="history_row">See or undo what was added</string>
+  <string name="history_body">Open one to see what was added, or to undo it.</string>
+  <string name="history_none">Nothing copied yet</string>
+  <string name="history_none_body">Everything Cratehop adds is listed here, so you can undo it.</string>
+  <string name="nothing_added_body">There was nothing new to add.</string>
+  <string name="kind_transfer">Copied playlists</string>
+  <string name="kind_sync">Sync</string>
+  <string name="kind_approved">Songs you approved</string>
+  <string name="kind_swap">Better versions</string>
+  <string name="kind_restore">Restore</string>
+  <string name="run_gone">This entry no longer exists</string>
+  <string name="run_gone_body">Go back to see the others.</string>
+  <string name="undo_one">Undo %s</string>
+  <string name="undo_all">Undo everything</string>
+  <string name="undo_all_ask">Undo all of this?</string>
+  <string name="undo_ask">Undo %s?</string>
+  <plurals name="undo_ask_body"><item quantity="one">Removes the %,d song Cratehop added. Your own songs stay.</item><item quantity="other">Removes the %,d songs Cratehop added. Your own songs stay.</item></plurals>
+  <string name="undo_created">Playlists Cratehop made are deleted if nothing else is in them.</string>
+  <string name="undo_swaps">Put old versions back</string>
+  <string name="undo_swaps_ask">Put all the old versions back?</string>
+  <string name="undo_swaps_body">Adds the old version again, then removes the one that replaced it.</string>
+  <string name="cant_undo">This can no longer be undone.</string>
+  <string name="restore_title">Restore from backup</string>
+  <string name="restore_body">Before this, Cratehop saved a list of what was in your playlists. If songs have gone missing since, this adds them back.</string>
+  <string name="restore_go">Add missing songs back</string>
+  <string name="restore_ask">Add missing songs back?</string>
+  <string name="restore_ask_body">Cratehop compares your playlists with the backup and adds what’s gone. It removes nothing. Songs you took out yourself come back too.</string>
+  <!-- settings -->
+  <string name="settings">Settings</string>
+  <string name="sync_body">Adds songs you’ve saved on Spotify since last time. It never removes any.</string>
+  <string name="sync_off">Off</string>
+  <string name="sync_daily">Every day</string>
+  <string name="sync_weekly">Every week</string>
+  <string name="sync_lists">Playlists to keep in sync</string>
+  <string name="sync_lists_all">All the playlists you’ve copied</string>
+  <string name="sync_lists_body">New songs are added only to the ticked ones.</string>
+  <string name="sync_lists_some">Playlists you copy later aren’t kept in sync until you tick them here.</string>
+  <string name="sync_lists_last">To stop syncing altogether, set Keep in sync to Off.</string>
+  <string name="sync_lists_none">Copy a playlist first. Then you can choose it here.</string>
+  <string name="sync_lists_failed">Your playlists couldn’t be read</string>
+  <string name="sync_lists_failed_body">Check your connection, and that you’re signed in to Spotify.</string>
+  <string name="wifi_only">Only on Wi-Fi</string>
+  <string name="wifi_only_body">Waits for Wi-Fi before it reads or adds songs</string>
+  <string name="background_title">Running with the screen off</string>
+  <string name="background_row">Stop your phone from closing Cratehop</string>
+  <string name="background_body">To save battery, many phones close apps that run for a long time. These steps let Cratehop finish.</string>
+  <string name="background_ok">Your phone already allows this</string>
+  <string name="background_ok_body">If copying still stops, go through the steps below.</string>
+  <string name="background_note">Names can differ a little between phone versions. If Cratehop is closed anyway, nothing is lost. It carries on from the same song.</string>
+  <string name="open_battery">Open Cratehop’s app settings</string>
+  <string name="open_autostart">Open auto-start settings</string>
+  <string name="cant_open_settings">This settings page couldn’t be opened</string>
+  <string name="cant_open_settings_body">Open your phone’s Settings, then Apps, then Cratehop, and follow the steps.</string>
+  <string name="steps_oneplus">Open Cratehop’s app settings and tap Battery usage.\nTurn on “Allow background activity”, and “Allow auto launch” if you see it.\nOpen the recent apps view, tap the menu on Cratehop and choose Lock.</string>
+  <string name="steps_xiaomi">Open Cratehop’s app settings and turn on Autostart.\nTap Battery saver and choose “No restrictions”.\nOpen the recent apps view, hold Cratehop and tap the lock.</string>
+  <string name="steps_samsung">Open Cratehop’s app settings and tap Battery.\nChoose Unrestricted.\nIn your phone’s Settings, under Battery and “Background usage limits”, make sure Cratehop isn’t listed as a sleeping app.</string>
+  <string name="steps_huawei">Open auto-start settings and find Cratehop.\nTurn off “Manage automatically”, then allow all the options shown.</string>
+  <string name="steps_vivo">Open Cratehop’s app settings and tap Battery.\nAllow high background power use.\nOpen auto-start settings and turn on Cratehop.</string>
+  <string name="steps_other">Open Cratehop’s app settings and tap Battery.\nChoose Unrestricted, or turn on “Allow background usage”.</string>
+  <string name="accounts">Accounts</string>
+  <string name="sign_out">Sign out</string>
+  <string name="sign_out_of">Sign out of %s</string>
+  <string name="sign_out_ask">Sign out of %s?</string>
+  <string name="sign_out_body">This signs out Cratehop only. You need to sign in again before you copy or sync.</string>
+  <string name="sign_out_running">Copying stops until you sign in again. This signs out Cratehop only.</string>
+  <string name="help_data">Help and data</string>
+  <string name="diagnostics">Diagnostics</string>
+  <string name="diagnostics_row">A technical report for when something goes wrong</string>
+  <string name="diagnostics_body">This has no names, songs, passwords or sign-in data. It stays on your phone unless you share it.</string>
+  <string name="diagnostics_busy">Making the report</string>
+  <string name="diagnostics_failed">The report couldn’t be made</string>
+  <string name="diagnostics_failed_body">Close Cratehop, open it again and retry.</string>
+  <string name="copy_text">Copy</string>
+  <string name="share_text">Share</string>
+  <string name="delete_all">Delete everything</string>
+  <string name="delete_ask">Delete all Cratehop data?</string>
+  <string name="delete_ask_body">Deletes history, backups and both sign-ins from this phone. Playlists in YouTube Music stay as they are, but you can no longer undo or restore them here.</string>
+  <string name="delete_running">Copying stops too.</string>
+  <string name="deleting">Deleting</string>
+  <string name="delete_failed">Not everything was deleted</string>
+  <string name="delete_failed_body">Try again. If it keeps failing, uninstall Cratehop. That removes all its data.</string>
+  <string name="licences">Open-source licences</string>
+  <string name="licences_body">Cratehop is built with the work of these projects.</string>
+  <string name="about">Cratehop is unofficial and not connected to Spotify, Google or YouTube.</string>
+</resources>

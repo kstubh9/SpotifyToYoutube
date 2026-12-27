@@ -1,0 +1,171 @@
+# Well-known songs whose pace a listener would agree on. Written before the app's own song list (assets/mood/songs.tsv) existed, and not changed since.
+# slow or party | artists (;) | title | album
+slow	Rihanna	Stay
+slow	Rihanna	Love On The Brain
+party	Rihanna	Don't Stop The Music
+slow	Beyoncé	Halo
+party	Beyoncé	Crazy In Love
+slow	Christina Aguilera	Beautiful
+slow	P!nk	Just Give Me a Reason
+party	P!nk	Get the Party Started
+slow	Kelly Clarkson	Because of You
+slow	Sia	Breathe Me
+party	Sia	Cheap Thrills
+slow	Demi Lovato	Skyscraper
+party	Demi Lovato	Cool for the Summer
+slow	Selena Gomez	Lose You To Love Me
+slow	Jonas Brothers	When You Look Me in the Eyes
+party	Kesha	TiK ToK
+party	Black Eyed Peas	I Gotta Feeling
+slow	Black Eyed Peas	Where Is The Love?
+party	Pitbull	Give Me Everything
+party	LMFAO	Party Rock Anthem
+slow	Jason Mraz	I Won't Give Up
+slow	John Legend	All of Me
+slow	OneRepublic	Apologize
+party	OneRepublic	Counting Stars
+slow	Imagine Dragons	Demons
+party	Imagine Dragons	Believer
+slow	Post Malone	I Fall Apart
+slow	Eminem	Mockingbird
+party	Eminem	Without Me
+slow	Drake	Marvins Room
+party	Drake	One Dance
+slow	Kanye West	Runaway
+slow	XXXTENTACION	changes
+slow	Juice WRLD	Lucid Dreams
+slow	The Weeknd	Call Out My Name
+party	The Weeknd	Blinding Lights
+slow	Usher	U Got It Bad
+party	Usher	Yeah!
+slow	Chris Brown	With You
+party	Chris Brown	Forever
+slow	Queen	Love Of My Life
+party	Queen	Don't Stop Me Now
+slow	Aerosmith	I Don't Want to Miss a Thing
+slow	Bon Jovi	Bed Of Roses
+slow	Guns N' Roses	Don't Cry
+slow	Scorpions	Still Loving You
+slow	Metallica	Nothing Else Matters
+slow	Extreme	More Than Words
+slow	Green Day	Wake Me up When September Ends
+slow	Linkin Park	My December
+slow	Red Hot Chili Peppers	Under the Bridge
+slow	Foo Fighters	Walking After You
+slow	Coldplay	Fix You
+party	Coldplay	A Sky Full of Stars
+slow	U2	One
+slow	Eagles	Desperado
+slow	Goo Goo Dolls	Iris
+slow	Nickelback	Far Away
+slow	The Cranberries	Linger
+slow	Elton John	Your Song
+party	Elton John	I'm Still Standing
+slow	George Michael	Careless Whisper
+slow	Prince	Purple Rain
+slow	Michael Jackson	You Are Not Alone
+party	Michael Jackson	Don't Stop 'Til You Get Enough
+slow	Madonna	Take a Bow
+party	Madonna	Hung Up
+slow	Cyndi Lauper	Time After Time
+slow	Lady Gaga	Million Reasons
+party	Lady Gaga	Just Dance
+slow	Miley Cyrus	The Climb
+party	Miley Cyrus	Party In The U.S.A.
+slow	Katy Perry	The One That Got Away
+party	Katy Perry	California Gurls
+slow	Taylor Swift	All Too Well
+slow	Taylor Swift	Back To December
+party	Taylor Swift	We Are Never Ever Getting Back Together
+slow	Ariana Grande	pov
+party	Ariana Grande	Break Free
+slow	Ed Sheeran	Photograph
+party	Ed Sheeran	Bad Habits
+slow	Justin Bieber	Ghost
+party	Justin Bieber	Beauty And A Beat
+slow	Bruno Mars	Talking to the Moon
+party	Bruno Mars	24K Magic
+slow	One Direction	Night Changes
+party	One Direction	What Makes You Beautiful
+slow	Harry Styles	Falling
+slow	Olivia Rodrigo	traitor
+slow	Shawn Mendes	Treat You Better - Acoustic
+party	Dua Lipa	Physical
+slow	Maroon 5	She Will Be Loved
+party	Maroon 5	Moves Like Jagger
+slow	Backstreet Boys	Show Me the Meaning of Being Lonely
+slow	Westlife	My Love
+party	Shakira	Waka Waka (This Time for Africa)
+slow	Shakira	Antología
+slow	Enrique Iglesias	Hero
+party	Enrique Iglesias	Súbeme La Radio
+slow	Ricky Martin	Vuelve
+party	Ricky Martin	Livin' la Vida Loca
+slow	Bad Bunny	Amorfoda
+slow	KAROL G	Ocean
+slow	Camilo	Vida de Rico - Acústico
+slow	Luis Fonsi	No Me Doy por Vencido
+party	Juanes	La Camisa Negra
+slow	Juanes	Para Tu Amor
+slow	Maná	Vivir Sin Aire
+party	Alizée	Moi... Lolita
+slow	Indochine	J'ai demandé à la lune
+party	Eros Ramazzotti	Fuego en el fuego
+slow	Tiziano Ferro	Ti scatterò una foto
+slow	Rammstein	Ohne dich
+slow	BTS	Spring Day
+party	BTS	Butter
+slow	BLACKPINK	STAY
+party	BLACKPINK	BOOMBAYAH
+slow	EXO	Universe
+slow	BIGBANG	IF YOU
+party	Girls' Generation	Gee
+slow	Kenshi Yonezu	Uchiage Hanabi
+party	RADWIMPS	Oshakashama
+slow	RADWIMPS	Nandemonaiya
+slow	Jay Chou	An Jing
+slow	Wizkid	Joro
+party	Davido	Skelewu
+slow	Amr Diab	Wayah
+party	Amr Diab	Nour El Ein
+party	Arijit Singh	Ghungroo
+party	Arijit Singh	Ilahi
+slow	Pritam;KK	Alvida	Life in a Metro
+party	Pritam;Mika Singh	Mauja Hi Mauja	Jab We Met
+party	Sunidhi Chauhan	Sheila Ki Jawani
+party	Sunidhi Chauhan	Kamli
+party	Mamta Sharma	Munni Badnaam
+party	Labh Janjua	London Thumakda
+slow	Neha Kakkar	Mile Ho Tum
+slow	Neha Kakkar	Maahi Ve
+party	KK	Koi Kahe
+slow	Shaan	Jab Se Tere Naina
+party	Udit Narayan	Radha Kaise Na Jale
+slow	Udit Narayan	Pehla Nasha
+party	Sonu Nigam	Bijuria
+slow	Sonu Nigam	Abhi Mujh Mein Kahin
+party	Shreya Ghoshal	Chikni Chameli
+party	Shreya Ghoshal	Ooh La La
+party	Kishore Kumar	Khaike Paan Banaraswala
+party	Asha Bhosle	Piya Tu Ab To Aja
+party	Vishal-Shekhar	Lungi Dance
+party	Vishal-Shekhar	Nashe Si Chadh Gayi
+party	Amit Trivedi	Gal Mitthi Mitthi
+slow	Amit Trivedi	Iktara
+party	A.R. Rahman	Humma Humma
+slow	A.R. Rahman	Tere Bina
+party	Himesh Reshammiya	Aashiq Banaya Aapne
+slow	Diljit Dosanjh	Ikk Kudi
+party	Diljit Dosanjh	Proper Patola
+slow	Karan Aujla	Winning Speech
+slow	AP Dhillon	With You
+slow	AP Dhillon	Tere Te
+party	Guru Randhawa	Lahore
+slow	Hardy Sandhu	Soch
+party	Hardy Sandhu	Naah Goriye
+slow	Ammy Virk	Qismat
+slow	Imran Khan	Bewafa
+party	Imran Khan	Amplifier
+party	Anirudh Ravichander	Arabic Kuthu
+slow	Anirudh Ravichander	Kanave Kanave
+party	Devi Sri Prasad	Ringa Ringa

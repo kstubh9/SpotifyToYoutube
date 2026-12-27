@@ -1,0 +1,291 @@
+# Well-known public songs, with the kind of group a listener would expect. Written from general knowledge before the table or sorter existed.
+# expected | artists (;) | title | album | genres as an Exportify file might give them (from memory, often blank there too)
+hindi-slow	Arijit Singh;Mithoon	Tum Hi Ho	Aashiqui 2	bollywood, filmi
+hindi-slow	Arijit Singh	Channa Mereya (From "Ae Dil Hai Mushkil")	Ae Dil Hai Mushkil	bollywood
+hindi-slow	Arijit Singh;Pritam	Kesariya	Brahmastra	bollywood
+hindi-slow	Atif Aslam	Jeene Laga Hoon	Ramaiya Vastavaiya	bollywood, urdu pop
+hindi-slow	Atif Aslam	Tera Hone Laga Hoon	Ajab Prem Ki Ghazab Kahani	bollywood
+hindi-slow	Shreya Ghoshal	Sun Raha Hai	Aashiqui 2	bollywood, filmi
+hindi-slow	KK	Zara Sa	Jannat	bollywood
+hindi-slow	Mohit Chauhan	Tum Se Hi	Jab We Met	bollywood
+hindi-slow	Mustafa Zahid	Toh Phir Aao	Awarapan	bollywood
+hindi-slow	Armaan Malik	Main Rahoon Ya Na Rahoon		bollywood
+hindi-slow	Jubin Nautiyal	Raataan Lambiyan	Shershaah	bollywood
+hindi-slow	B Praak	Mann Bharryaa 2.0	Shershaah	punjabi pop, bollywood
+hindi-slow	Lata Mangeshkar	Lag Ja Gale		filmi, bollywood
+hindi-slow	Kishore Kumar	Pal Pal Dil Ke Paas		filmi
+hindi-slow	Mohammed Rafi	Kya Hua Tera Wada		filmi
+hindi-slow	Anuv Jain	Husn		hindi indie
+hindi-slow	Prateek Kuhad	Kasoor		hindi indie
+hindi-slow	Rahat Fateh Ali Khan	O Re Piya	Aaja Nachle	bollywood, qawwali
+hindi-slow	Jagjit Singh	Hothon Se Chhu Lo Tum		ghazal
+hindi-slow	A.R. Rahman	Kun Faya Kun	Rockstar	bollywood, filmi
+hindi-party	Badshah	DJ Waley Babu		desi pop, desi hip hop
+hindi-party	Mika Singh	Subha Hone Na De	Desi Boyz	bollywood, bhangra
+hindi-party	Benny Dayal	Badtameez Dil	Yeh Jawaani Hai Deewani	bollywood
+hindi-party	Neha Kakkar	Kala Chashma	Baar Baar Dekho	bollywood
+hindi-party	Vishal Dadlani	Swag Se Swagat	Tiger Zinda Hai	bollywood
+hindi-party	Sukhwinder Singh	Chaiyya Chaiyya	Dil Se	bollywood
+desi-rap	Divine	Kohinoor		desi hip hop
+desi-rap	Emiway Bantai	Firse Machayenge		desi hip hop
+desi-rap	Seedhe Maut	Namastute		desi hip hop
+desi-rap	KR$NA	Joota Japani		desi hip hop
+desi-rap	Raftaar	Swag Mera Desi		desi hip hop
+desi-rap	Yo Yo Honey Singh	Brown Rang		desi pop, punjabi pop
+punjabi	Sidhu Moose Wala	So High		punjabi hip hop
+punjabi	Sidhu Moose Wala	295		punjabi hip hop
+punjabi	Karan Aujla	Softly		punjabi pop
+punjabi	Diljit Dosanjh	Lover		punjabi pop
+punjabi	Diljit Dosanjh	Born to Shine		punjabi pop
+punjabi	AP Dhillon	Brown Munde		punjabi pop
+punjabi	Shubh	We Rollin		punjabi hip hop
+punjabi	Amrit Maan	Bamb Jatt		punjabi pop
+punjabi	Panjabi MC	Mundian To Bach Ke		bhangra
+punjabi	Gurdas Maan	Apna Punjab Hove		bhangra, punjabi folk
+punjabi	Jasmine Sandlas	Illegal Weapon		punjabi pop
+south	Anirudh Ravichander	Why This Kolaveri Di		tamil pop, kollywood
+south	Sid Sriram	Srivalli	Pushpa	telugu pop, tollywood
+south	S. P. Balasubrahmanyam	Ilaya Nila		tamil film
+south	K. S. Chithra	Kannalane	Bombay	filmi, kollywood
+south	Devi Sri Prasad	Oo Antava	Pushpa	tollywood
+south	Ilaiyaraaja	Rakkamma Kaiya Thattu	Thalapathi	kollywood, tamil film
+south	K. J. Yesudas	Harivarasanam		malayalam film
+south	Hariharan	Uyire Uyire	Bombay	kollywood
+kpop	BTS	Dynamite		k-pop
+kpop	BLACKPINK	DDU-DU DDU-DU		k-pop
+kpop	TWICE	What Is Love?		k-pop
+kpop	EXO	Love Shot		k-pop
+kpop	NewJeans	Hype Boy		k-pop
+kpop	Stray Kids	God's Menu		k-pop
+kpop	IU	Palette		k-pop, k-ballad
+kpop	SEVENTEEN	Super		k-pop
+kpop	aespa	Next Level		k-pop
+kpop	PSY	Gangnam Style		k-pop
+kpop	Red Velvet	Psycho		k-pop
+kpop	BIGBANG	Bang Bang Bang		k-pop
+jpop	YOASOBI	Idol		j-pop, anime
+jpop	Kenshi Yonezu	Lemon		j-pop
+jpop	Official HIGE DANdism	Pretender		j-pop
+jpop	LiSA	Gurenge		anime, j-pop
+jpop	Hikaru Utada	First Love		j-pop
+jpop	Ado	Usseewa		j-pop
+jpop	RADWIMPS	Zenzenzense		j-rock
+jpop	Mariya Takeuchi	Plastic Love		city pop
+chinese	Jay Chou	Qi Li Xiang		mandopop
+chinese	Teresa Teng	The Moon Represents My Heart		mandopop
+chinese	Eason Chan	Ten Years		cantopop
+chinese	G.E.M.	Light Years Away		mandopop
+latin	Bad Bunny	Tití Me Preguntó		reggaeton, trap latino
+latin	Bad Bunny	Dákiti		reggaeton
+latin	J Balvin	Mi Gente		reggaeton
+latin	Karol G	Provenza		reggaeton
+latin	Daddy Yankee	Gasolina		reggaeton
+latin	Luis Fonsi	Despacito		latin pop
+latin	Shakira	Hips Don't Lie		latin pop
+latin	Marc Anthony	Vivir Mi Vida		salsa
+latin	Celia Cruz	La Vida Es Un Carnaval		salsa
+latin	Romeo Santos	Propuesta Indecente		bachata
+latin	Juan Luis Guerra	Burbujas de Amor		bachata, merengue
+latin	Ozuna	Taki Taki		reggaeton
+latin	Enrique Iglesias	Bailando		latin pop
+latin	Vicente Fernández	Volver Volver		ranchera, mariachi
+latin	Peso Pluma	Ella Baila Sola		corridos tumbados
+latin	Selena	Como La Flor		tejano
+latin	Rosalía	Malamente		flamenco pop
+brazil	Anitta	Envolver		funk carioca, brazilian pop
+brazil	João Gilberto	Chega de Saudade		bossa nova
+brazil	Marília Mendonça	Infiel		sertanejo
+brazil	Jorge Ben Jor	Mas Que Nada		mpb, samba
+brazil	Caetano Veloso	Sozinho		mpb
+afro	Burna Boy	Last Last		afrobeats
+afro	Wizkid	Essence		afrobeats
+afro	Davido	Fall		afrobeats
+afro	Rema	Calm Down		afrobeats
+afro	Tems	Free Mind		afro r&b
+afro	Ayra Starr	Rush		afrobeats
+afro	Tyla	Water		amapiano
+afro	Fela Kuti	Zombie		afrobeat
+afro	Miriam Makeba	Pata Pata		afropop
+afro	Kabza De Small	Sponono		amapiano
+reggae	Bob Marley & The Wailers	Three Little Birds		reggae
+reggae	Shaggy	Boombastic		dancehall
+reggae	Sean Paul	Temperature		dancehall
+reggae	Jimmy Cliff	The Harder They Come		reggae
+reggae	Damian Marley	Welcome to Jamrock		reggae
+reggae	Toots and the Maytals	Pressure Drop		reggae, ska
+hiphop	Kendrick Lamar	HUMBLE.		hip hop, west coast hip hop
+hiphop	Eminem	Lose Yourself		hip hop, rap
+hiphop	Drake	God's Plan		rap, canadian hip hop
+hiphop	JAY-Z	99 Problems		east coast hip hop
+hiphop	The Notorious B.I.G.	Juicy		east coast hip hop
+hiphop	2Pac	California Love		west coast hip hop
+hiphop	Travis Scott	SICKO MODE		trap, rap
+hiphop	Nicki Minaj	Super Bass		rap
+hiphop	Cardi B	Bodak Yellow		rap
+hiphop	Kanye West	Stronger		rap
+hiphop	Nas	N.Y. State of Mind		east coast hip hop
+hiphop	21 Savage	a lot		trap
+hiphop	Stormzy	Vossi Bop		grime
+hiphop	Migos	Bad and Boujee		trap
+rnb	SZA	Kill Bill		r&b
+rnb	Frank Ocean	Pink + White		alternative r&b
+rnb	Usher	Burn		r&b
+rnb	Alicia Keys	If I Ain't Got You		r&b
+rnb	Daniel Caesar	Best Part		r&b
+rnb	H.E.R.	Focus		r&b
+rnb	Marvin Gaye	What's Going On		soul, motown
+rnb	Stevie Wonder	Superstition		soul, funk
+rnb	Aretha Franklin	Respect		soul
+rnb	Al Green	Let's Stay Together		soul
+rnb	Lauryn Hill	Ex-Factor		neo soul
+rnb	Erykah Badu	On & On		neo soul
+pop	Taylor Swift	Shake It Off		pop
+pop	Ariana Grande	thank u, next		pop
+pop	Ed Sheeran	Shape of You		pop
+pop	Justin Bieber	Sorry		pop
+pop	Dua Lipa	Levitating		dance pop
+pop	Katy Perry	Firework		pop
+pop	Lady Gaga	Poker Face		dance pop
+pop	Michael Jackson	Billie Jean		pop
+pop	Madonna	Like a Prayer		pop
+pop	Britney Spears	Toxic		pop
+pop	Bruno Mars	Just the Way You Are		pop
+pop	Miley Cyrus	Flowers		pop
+pop	Olivia Rodrigo	good 4 u		pop
+pop	Harry Styles	As It Was		pop
+pop	ABBA	Dancing Queen		europop
+pop	Maroon 5	Sugar		pop
+pop	Sabrina Carpenter	Espresso		pop
+pop	Adele	Someone Like You		pop soul
+pop	Whitney Houston	I Wanna Dance with Somebody		pop, r&b
+pop	Backstreet Boys	I Want It That Way		boy band, pop
+dance	Avicii	Levels		edm
+dance	Calvin Harris	Summer		edm, dance pop
+dance	David Guetta	Titanium		edm
+dance	Martin Garrix	Animals		big room, edm
+dance	Swedish House Mafia	Don't You Worry Child		edm
+dance	Daft Punk	One More Time		french house
+dance	Tiësto	The Business		edm
+dance	Skrillex	Scary Monsters and Nice Sprites		dubstep
+dance	The Chemical Brothers	Block Rockin' Beats		big beat
+dance	Deadmau5	Strobe		progressive house
+dance	Armin van Buuren	Blah Blah Blah		trance
+dance	Fred again..	Marea (we've lost dancing)		house
+dance	Donna Summer	I Feel Love		disco
+dance	Bee Gees	Stayin' Alive		disco
+rock	Queen	Bohemian Rhapsody		classic rock
+rock	Led Zeppelin	Stairway to Heaven		classic rock, hard rock
+rock	The Beatles	Come Together		british invasion, rock
+rock	The Rolling Stones	Paint It, Black		classic rock
+rock	Pink Floyd	Comfortably Numb		progressive rock
+rock	Nirvana	Smells Like Teen Spirit		grunge
+rock	Foo Fighters	Everlong		alternative rock
+rock	Red Hot Chili Peppers	Californication		alternative rock, funk rock
+rock	Guns N' Roses	Sweet Child O' Mine		hard rock
+rock	AC/DC	Back In Black		hard rock
+rock	Green Day	Basket Case		punk
+rock	Linkin Park	In the End		nu metal, alternative rock
+rock	U2	With or Without You		rock
+rock	Eagles	Hotel California		classic rock
+rock	Arctic Monkeys	Do I Wanna Know?		indie rock
+rock	Radiohead	Creep		alternative rock
+rock	Coldplay	Yellow		alternative rock
+rock	Oasis	Wonderwall		britpop
+rock	The Strokes	Last Nite		indie rock
+rock	Paramore	Misery Business		pop punk
+rock	The Clash	London Calling		punk
+rock	Tame Impala	The Less I Know The Better		neo-psychedelic
+rock	Junoon	Sayonee		sufi rock
+metal	Metallica	Enter Sandman		metal, thrash metal
+metal	Iron Maiden	The Trooper		heavy metal
+metal	Black Sabbath	Paranoid		heavy metal
+metal	Slayer	Raining Blood		thrash metal
+metal	Slipknot	Duality		nu metal
+metal	Rammstein	Du hast		industrial metal
+metal	Megadeth	Symphony Of Destruction		thrash metal
+metal	Opeth	Ghost of Perdition		progressive death metal
+metal	Nightwish	Nemo		symphonic metal
+metal	Lamb of God	Redneck		groove metal
+folk	Bob Dylan	Blowin' in the Wind		folk
+folk	Simon & Garfunkel	The Sound of Silence		folk rock
+folk	Bon Iver	Skinny Love		indie folk
+folk	Joni Mitchell	A Case of You		folk, singer-songwriter
+folk	Nick Drake	Pink Moon		folk
+folk	Iron & Wine	Naked as We Came		indie folk
+folk	Fleet Foxes	White Winter Hymnal		indie folk
+folk	Leonard Cohen	Hallelujah		singer-songwriter
+country	Johnny Cash	Hurt		country
+country	Dolly Parton	Jolene		country
+country	Luke Combs	Beautiful Crazy		country
+country	Chris Stapleton	Tennessee Whiskey		country
+country	Morgan Wallen	Last Night		country
+country	Willie Nelson	On the Road Again		outlaw country
+country	Shania Twain	Man! I Feel Like A Woman!		country
+country	Garth Brooks	Friends in Low Places		country
+jazz	Miles Davis	So What	Kind of Blue	jazz, cool jazz
+jazz	John Coltrane	Giant Steps		jazz, hard bop
+jazz	Louis Armstrong	What a Wonderful World		jazz
+jazz	Billie Holiday	Strange Fruit		vocal jazz
+jazz	Ella Fitzgerald	Summertime		vocal jazz
+jazz	Dave Brubeck	Take Five		cool jazz
+jazz	Norah Jones	Don't Know Why		vocal jazz
+jazz	B.B. King	The Thrill Is Gone		blues
+jazz	Muddy Waters	Mannish Boy		blues
+jazz	Bill Evans	Waltz for Debby		jazz
+classical	Ludwig van Beethoven	Symphony No. 5 in C Minor, Op. 67: I. Allegro con brio		classical
+classical	Johann Sebastian Bach;Yo-Yo Ma	Cello Suite No. 1 in G Major, BWV 1007: Prélude		classical, baroque
+classical	Frédéric Chopin	Nocturne No. 2 in E-Flat Major, Op. 9		classical, romantic era
+classical	Wolfgang Amadeus Mozart	Requiem in D Minor, K. 626: Lacrimosa		classical
+classical	Antonio Vivaldi	The Four Seasons: Spring		baroque, classical
+classical	Luciano Pavarotti	Nessun dorma		opera
+classical	Claude Debussy	Clair de Lune		impressionism, classical
+classical	Ravi Shankar	Raga Jog		hindustani classical
+classical	Lang Lang	Für Elise		classical piano
+soundtrack	Hans Zimmer	Time	Inception	soundtrack, score
+soundtrack	John Williams	Imperial March		soundtrack
+soundtrack	Ennio Morricone	The Ecstasy of Gold		soundtrack
+soundtrack	Joe Hisaishi	Merry-Go-Round of Life	Howl's Moving Castle	soundtrack, anime
+soundtrack	Ramin Djawadi	Light of the Seven	Game of Thrones	soundtrack
+soundtrack	Howard Shore	Concerning Hobbits		soundtrack
+chill	Brian Eno	An Ending (Ascent)		ambient
+chill	Ludovico Einaudi	Nuvole Bianche		neoclassical, piano
+chill	Yiruma	River Flows in You		piano, new age
+chill	Enya	Only Time		new age, celtic
+chill	Nujabes	Feather		lo-fi, jazz rap
+chill	Tycho	Awake		chillwave, ambient
+chill	Aphex Twin	Avril 14th		ambient, idm
+chill	Ólafur Arnalds	Near Light		neoclassical
+arabic	Amr Diab	Tamally Maak		arabic pop, egyptian pop
+arabic	Fairuz	Nassam Alayna El Hawa		arabic
+arabic	Umm Kulthum	Enta Omri		arabic, classic arabic pop
+arabic	Nancy Ajram	Ah W Noss		arabic pop
+arabic	Cheb Khaled	Didi		rai
+arabic	Tamer Hosny	Naseny Leh		egyptian pop
+turkish	Tarkan	Şımarık		turkish pop
+turkish	Barış Manço	Gülpembe		anatolian rock
+turkish	Sezen Aksu	Gülümse		turkish pop
+persian	Googoosh	Talagh		persian pop
+persian	Mohsen Yeganeh	Behet Ghol Midam		persian pop
+french	Édith Piaf	La vie en rose		chanson
+french	Stromae	Alors on danse		french pop
+french	Indila	Dernière danse		french pop
+french	Charles Aznavour	La Bohème		chanson
+italian	Andrea Bocelli	Con te partirò		opera, classical crossover
+italian	Laura Pausini	La solitudine		italian pop
+italian	Måneskin	Zitti e buoni		italian rock
+german	Nena	99 Luftballons		neue deutsche welle
+german	Helene Fischer	Atemlos durch die Nacht		schlager
+russian	Kino	Группа крови		russian rock
+russian	Zemfira	Искала		russian rock
+devotional	Hillsong Worship	What A Beautiful Name		worship, christian
+devotional	Chris Tomlin	How Great Is Our God		worship, ccm
+devotional	Anuradha Paudwal	Hanuman Chalisa		bhajan, devotional
+devotional	Maher Zain	Ya Nabi Salam Alayka		nasheed
+devotional	Kirk Franklin	I Smile		gospel
+devotional	Nusrat Fateh Ali Khan	Allah Hoo		qawwali
+devotional	Lauren Daigle	You Say		christian pop
+kids	Pinkfong	Baby Shark		children's music
+kids	Raffi	Baby Beluga		children's music
+kids	The Wiggles	Hot Potato		children's music
+kids	CoComelon	Wheels on the Bus		children's music
+kids	Super Simple Songs	Twinkle Twinkle Little Star		children's music

@@ -1,0 +1,213 @@
+{
+ "_evidence": "REAL (first 12 of 307 rows, revisions already redacted by the source, user id replaced)",
+ "_source": "tal/spotify-playlist, captured 2026-08-04",
+ "body": {
+  "revision": "FIXTUREROOTREVISION0000000000000",
+  "length": 12,
+  "attributes": {},
+  "contents": {
+   "pos": 0,
+   "truncated": false,
+   "items": [
+    {
+     "uri": "spotify:playlist:5kKYkjvUCvNvjgtlNzfdEr",
+     "attributes": {
+      "timestamp": "1785635111870",
+      "public": true
+     }
+    },
+    {
+     "uri": "spotify:playlist:6X41JSMdblqe0S8CMbtLHy",
+     "attributes": {
+      "timestamp": "1770695058000",
+      "public": false
+     }
+    },
+    {
+     "uri": "spotify:playlist:37i9dQZF1E39p4N9gECKfq",
+     "attributes": {
+      "timestamp": "1753934103000",
+      "public": false
+     }
+    },
+    {
+     "uri": "spotify:start-group:46758b97bb37b942:History",
+     "attributes": {
+      "timestamp": "1329332509000"
+     }
+    },
+    {
+     "uri": "spotify:playlist:3AqDlEG8hrIx031iVJmtDU",
+     "attributes": {
+      "timestamp": "1783021514617",
+      "public": true
+     }
+    },
+    {
+     "uri": "spotify:playlist:6n4QF8cZ4C0FCSuimfg43F",
+     "attributes": {
+      "timestamp": "1780256712916",
+      "public": true
+     }
+    },
+    {
+     "uri": "spotify:playlist:37i9dQZEVXcXHWVVT0lfDq",
+     "attributes": {
+      "timestamp": "1764807974000",
+      "public": false
+     }
+    },
+    {
+     "uri": "spotify:playlist:1mPoRMnPlJ7NbV9O1wR9Tc",
+     "attributes": {
+      "timestamp": "1441561739000"
+     }
+    },
+    {
+     "uri": "spotify:playlist:3tGJXO8LnfKe8LpkOykwcm",
+     "attributes": {
+      "timestamp": "1381113783000"
+     }
+    },
+    {
+     "uri": "spotify:playlist:2XkEeCRvAcIi6FjiSQ6iei",
+     "attributes": {
+      "timestamp": "1329331884000",
+      "public": true
+     }
+    },
+    {
+     "uri": "spotify:end-group:46758b97bb37b942",
+     "attributes": {
+      "timestamp": "1329331878000"
+     }
+    },
+    {
+     "uri": "spotify:playlist:6SMHRtzNe2nrcdURu3uB18",
+     "attributes": {
+      "timestamp": "1732917249000",
+      "public": false
+     }
+    }
+   ],
+   "metaItems": [
+    {
+     "revision": "FIXTUREREVISION00AAAAAAAAAAAAAAA",
+     "attributes": {
+      "name": "2026 - July",
+      "description": "null",
+      "collaborative": false
+     },
+     "length": 2,
+     "ownerUsername": "example-user",
+     "statusCode": 200
+    },
+    {
+     "revision": "FIXTUREREVISION01AAAAAAAAAAAAAAA",
+     "attributes": {
+      "name": "All Easy Starred"
+     },
+     "length": 83,
+     "ownerUsername": "example-user",
+     "statusCode": 200
+    },
+    {
+     "revision": "FIXTUREREVISION02AAAAAAAAAAAAAAA",
+     "attributes": {
+      "name": "Daily Mix 2",
+      "description": "Ratatat, Glass Animals, Ren and more",
+      "format": "daily-mix",
+      "pictureSize": [
+       {
+        "targetName": "default",
+        "url": "https://pickasso.spotifycdn.com/image/ab67c0de0000deef/dt/v1/img/daily/2/4e3e13c8b993bde9898e49509fb9ae121636e05f/en"
+       }
+      ]
+     },
+     "length": 50,
+     "ownerUsername": "spotify",
+     "statusCode": 200
+    },
+    {},
+    {
+     "revision": "FIXTUREREVISION04AAAAAAAAAAAAAAA",
+     "attributes": {
+      "name": "2026 - June",
+      "description": "null",
+      "collaborative": false
+     },
+     "length": 23,
+     "ownerUsername": "example-user",
+     "statusCode": 200
+    },
+    {
+     "revision": "FIXTUREREVISION05AAAAAAAAAAAAAAA",
+     "attributes": {
+      "name": "2026 - May",
+      "description": "null",
+      "collaborative": false
+     },
+     "length": 27,
+     "ownerUsername": "example-user",
+     "statusCode": 200
+    },
+    {
+     "revision": "FIXTUREREVISION06AAAAAAAAAAAAAAA",
+     "attributes": {
+      "name": "Your Top Songs 2025",
+      "description": "Spotify Wrapped presents the songs you loved this year",
+      "collaborative": false,
+      "format": "wrapped-2025-top100",
+      "pictureSize": [
+       {
+        "targetName": "default",
+        "url": "https://pickasso.spotifycdn.com/image/ab67c0de0000deef/dt/v1/img/wrapped25/yts/en"
+       }
+      ]
+     },
+     "length": 101,
+     "ownerUsername": "spotify",
+     "statusCode": 200
+    },
+    {
+     "revision": "FIXTUREREVISION07AAAAAAAAAAAAAAA",
+     "attributes": {
+      "name": "2015 - Sept"
+     },
+     "length": 42,
+     "ownerUsername": "example-user",
+     "statusCode": 200
+    },
+    {
+     "revision": "FIXTUREREVISION08AAAAAAAAAAAAAAA",
+     "attributes": {
+      "name": "2013 - Oct (CMJ)"
+     },
+     "length": 122,
+     "ownerUsername": "example-user",
+     "statusCode": 200
+    },
+    {
+     "revision": "FIXTUREREVISION09AAAAAAAAAAAAAAA",
+     "attributes": {
+      "name": "2012 - Feb"
+     },
+     "length": 61,
+     "ownerUsername": "example-user",
+     "statusCode": 200
+    },
+    {},
+    {
+     "revision": "FIXTUREREVISION11AAAAAAAAAAAAAAA",
+     "attributes": {
+      "name": "Modern Christmas"
+     },
+     "length": 11,
+     "ownerUsername": "example-user",
+     "statusCode": 200
+    }
+   ]
+  },
+  "timestamp": "1785635111870"
+ }
+}

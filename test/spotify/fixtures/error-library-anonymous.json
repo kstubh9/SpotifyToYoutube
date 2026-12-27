@@ -1,0 +1,27 @@
+{
+ "_evidence": "REAL",
+ "_source": "arif-banai/MusicBot, captured 2026-12-03",
+ "body": {
+  "data": {
+   "me": null
+  },
+  "errors": [
+   {
+    "message": "Exception while fetching data (/me) : User is not authorized",
+    "locations": [
+     {
+      "line": 1,
+      "column": 43
+     }
+    ],
+    "path": [
+     "me"
+    ],
+    "extensions": {
+     "classification": "DataFetchingException",
+     "service": "pathfinder"
+    }
+   }
+  ]
+ }
+}

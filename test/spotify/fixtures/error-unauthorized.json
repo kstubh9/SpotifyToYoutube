@@ -1,0 +1,10 @@
+{
+ "_evidence": "REAL",
+ "_source": "arif-banai/MusicBot, captured 2026-12-03",
+ "body": {
+  "error": {
+   "status": 401,
+   "message": "Missing/invalid/expired access token"
+  }
+ }
+}

@@ -1,0 +1,412 @@
+{
+ "_evidence": "REAL items spliced together by the source project: normal, COUNTRY_RESTRICTED, local file, restricted episode, episode, removed",
+ "_source": "arif-banai/MusicBot, captured 2026-12-03",
+ "body": {
+  "data": {
+   "playlistV2": {
+    "__typename": "Playlist",
+    "content": {
+     "__typename": "PlaylistItemsPage",
+     "items": [
+      {
+       "addedAt": {
+        "isoString": "2023-03-10T15:02:42Z"
+       },
+       "attributes": [],
+       "itemV2": {
+        "__typename": "TrackResponseWrapper",
+        "data": {
+         "__typename": "Track",
+         "albumOfTrack": {
+          "artists": {
+           "items": [
+            {
+             "profile": {
+              "name": "KaiMina"
+             },
+             "uri": "spotify:artist:1YbV2vi1q7Dwulh7WbN8pC"
+            }
+           ]
+          },
+          "date": {
+           "isoString": "2022-09-24T00:00:00Z",
+           "precision": "DAY"
+          },
+          "name": "On The Regular",
+          "uri": "spotify:album:07U85DOgKJq5G80s8rQl8h"
+         },
+         "artists": {
+          "items": [
+           {
+            "profile": {
+             "name": "KaiMina"
+            },
+            "uri": "spotify:artist:1YbV2vi1q7Dwulh7WbN8pC"
+           }
+          ]
+         },
+         "contentRating": {
+          "label": "EXPLICIT"
+         },
+         "discNumber": 1,
+         "trackDuration": {
+          "totalMilliseconds": 290847
+         },
+         "mediaType": "AUDIO",
+         "name": "On The Regular",
+         "playability": {
+          "playable": true,
+          "reason": "PLAYABLE"
+         },
+         "playcount": "7811057",
+         "playlistAudioAttributes": {
+          "bpm": 130.0050048828125,
+          "key": {
+           "camelotKey": {
+            "color": "#7ff2a9",
+            "value": "2A"
+           },
+           "key": "D#",
+           "mode": "MODE_MINOR"
+          }
+         },
+         "trackNumber": 1,
+         "uri": "spotify:track:26Dci4txgyfyMFt8SMr7Dn"
+        }
+       },
+       "uid": "2ba23d20b1f0460f"
+      },
+      {
+       "addedAt": {
+        "isoString": "2023-03-10T17:43:56Z"
+       },
+       "attributes": [],
+       "itemV2": {
+        "__typename": "TrackResponseWrapper",
+        "data": {
+         "__typename": "Track",
+         "albumOfTrack": {
+          "artists": {
+           "items": [
+            {
+             "profile": {
+              "name": "!Dav1d"
+             },
+             "uri": "spotify:artist:1T0dilXQ364ci4Sl22Kn9n"
+            }
+           ]
+          },
+          "date": {
+           "isoString": "2022-08-12T00:00:00Z",
+           "precision": "DAY"
+          },
+          "name": "Mercedes Hoe",
+          "uri": "spotify:album:4SzDLJXfCJe1tZYhiDBgC9"
+         },
+         "artists": {
+          "items": [
+           {
+            "profile": {
+             "name": "!Dav1d"
+            },
+            "uri": "spotify:artist:1T0dilXQ364ci4Sl22Kn9n"
+           }
+          ]
+         },
+         "contentRating": {
+          "label": "EXPLICIT"
+         },
+         "discNumber": 1,
+         "trackDuration": {
+          "totalMilliseconds": 140805
+         },
+         "mediaType": "AUDIO",
+         "name": "Mercedes Hoe",
+         "playability": {
+          "playable": false,
+          "reason": "COUNTRY_RESTRICTED"
+         },
+         "playcount": "0",
+         "playlistAudioAttributes": {
+          "bpm": 152.9239959716797,
+          "key": {
+           "camelotKey": {
+            "color": "#ff80b4",
+            "value": "7B"
+           },
+           "key": "F",
+           "mode": "MODE_MAJOR"
+          }
+         },
+         "trackNumber": 1,
+         "uri": "spotify:track:5QmQIngR2TeVqGzRAHxhfD"
+        }
+       },
+       "uid": "ed350800a1ccda16"
+      },
+      {
+       "addedAt": {
+        "isoString": "2023-03-10T17:46:32Z"
+       },
+       "attributes": [],
+       "itemV2": {
+        "__typename": "LocalTrackResponseWrapper",
+        "data": {
+         "__typename": "LocalTrack",
+         "albumName": "4",
+         "artistName": "Juice WRLD",
+         "localTrackDuration": {
+          "totalMilliseconds": 140000
+         },
+         "name": "No Hook",
+         "uri": "spotify:local:Juice+WRLD:4:No+Hook:140"
+        }
+       },
+       "uid": "c48f22c3aee2f369"
+      },
+      {
+       "addedAt": {
+        "isoString": "2026-11-06T20:57:10Z"
+       },
+       "attributes": [],
+       "itemV2": {
+        "__typename": "EpisodeOrChapterResponseWrapper",
+        "data": {
+         "__typename": "RestrictedContent"
+        }
+       },
+       "uid": "2023a1484b56dc05"
+      },
+      {
+       "addedAt": {
+        "isoString": "2023-03-10T17:46:39Z"
+       },
+       "attributes": [],
+       "itemV2": {
+        "__typename": "TrackResponseWrapper",
+        "data": {
+         "__typename": "Track",
+         "albumOfTrack": {
+          "artists": {
+           "items": [
+            {
+             "profile": {
+              "name": "Juice WRLD"
+             },
+             "uri": "spotify:artist:4MCBfE4596Uoi2O4DtmEMz"
+            }
+           ]
+          },
+          "date": {
+           "isoString": "2018-12-10T00:00:00Z",
+           "precision": "DAY"
+          },
+          "name": "Goodbye & Good Riddance",
+          "uri": "spotify:album:6tkjU4Umpo79wwkgPMV3nZ"
+         },
+         "artists": {
+          "items": [
+           {
+            "profile": {
+             "name": "Juice WRLD"
+            },
+            "uri": "spotify:artist:4MCBfE4596Uoi2O4DtmEMz"
+           }
+          ]
+         },
+         "contentRating": {
+          "label": "EXPLICIT"
+         },
+         "discNumber": 1,
+         "trackDuration": {
+          "totalMilliseconds": 74590
+         },
+         "mediaType": "AUDIO",
+         "name": "Karma - Skit",
+         "playability": {
+          "playable": true,
+          "reason": "PLAYABLE"
+         },
+         "playcount": "51806475",
+         "playlistAudioAttributes": {
+          "bpm": 114.42400360107422,
+          "key": {
+           "camelotKey": {
+            "color": "#89e3f9",
+            "value": "11A"
+           },
+           "key": "F#",
+           "mode": "MODE_MINOR"
+          }
+         },
+         "trackNumber": 17,
+         "uri": "spotify:track:4TlZtoFcV9fKSxs3RVy9Td"
+        }
+       },
+       "uid": "21519bd1493296e6"
+      },
+      {
+       "addedAt": {
+        "isoString": "2026-11-02T19:30:41Z"
+       },
+       "attributes": [],
+       "itemV2": {
+        "__typename": "EpisodeOrChapterResponseWrapper",
+        "data": {
+         "__typename": "Episode",
+         "contentRating": {
+          "label": "NONE"
+         },
+         "episodeDuration": {
+          "totalMilliseconds": 111409
+         },
+         "language": {
+          "code": "pt"
+         },
+         "mediaTypes": [
+          "AUDIO"
+         ],
+         "name": "test-episode",
+         "playability": {
+          "playable": true,
+          "reason": "PLAYABLE"
+         },
+         "playedState": {
+          "playPositionMilliseconds": 0,
+          "state": "NOT_STARTED"
+         },
+         "podcastV2": {
+          "data": {
+           "__typename": "Podcast",
+           "contentRatingV2": {
+            "labels": [
+             "NOT_FOR_CHILDREN"
+            ]
+           },
+           "coverArt": {
+            "sources": [
+             {
+              "height": 64,
+              "url": "https://i.scdn.co/image/test-image",
+              "width": 64
+             },
+             {
+              "height": 300,
+              "url": "https://i.scdn.co/image/test-image",
+              "width": 300
+             },
+             {
+              "height": 640,
+              "url": "https://i.scdn.co/image/test-image",
+              "width": 640
+             }
+            ]
+           },
+           "mediaType": "AUDIO",
+           "name": "test-show",
+           "publisher": {
+            "name": "test-publisher"
+           },
+           "uri": "spotify:show:0000000000000000000000"
+          }
+         },
+         "restrictions": {
+          "paywallContent": false
+         },
+         "uri": "spotify:episode:0000000000000000000000"
+        }
+       },
+       "uid": "000e67ba52cf1f97"
+      },
+      {
+       "addedAt": {
+        "isoString": "2026-06-21T22:29:06Z"
+       },
+       "attributes": [],
+       "itemV2": {
+        "__typename": "EpisodeOrChapterResponseWrapper",
+        "data": {
+         "__typename": "NotFound"
+        }
+       },
+       "uid": "a7b303d64b0a1a03"
+      },
+      {
+       "addedAt": {
+        "isoString": "2023-03-10T17:46:45Z"
+       },
+       "attributes": [],
+       "itemV2": {
+        "__typename": "TrackResponseWrapper",
+        "data": {
+         "__typename": "Track",
+         "albumOfTrack": {
+          "artists": {
+           "items": [
+            {
+             "profile": {
+              "name": "Juice WRLD"
+             },
+             "uri": "spotify:artist:4MCBfE4596Uoi2O4DtmEMz"
+            }
+           ]
+          },
+          "date": {
+           "isoString": "2019-03-08T00:00:00Z",
+           "precision": "DAY"
+          },
+          "name": "Death Race For Love",
+          "uri": "spotify:album:1GYVNOzwhx1nMcIJDogSNp"
+         },
+         "artists": {
+          "items": [
+           {
+            "profile": {
+             "name": "Juice WRLD"
+            },
+            "uri": "spotify:artist:4MCBfE4596Uoi2O4DtmEMz"
+           }
+          ]
+         },
+         "contentRating": {
+          "label": "EXPLICIT"
+         },
+         "discNumber": 1,
+         "trackDuration": {
+          "totalMilliseconds": 156620
+         },
+         "mediaType": "AUDIO",
+         "name": "Out My Way",
+         "playability": {
+          "playable": true,
+          "reason": "PLAYABLE"
+         },
+         "playcount": "97269070",
+         "playlistAudioAttributes": {
+          "bpm": 164.1439971923828,
+          "key": {
+           "camelotKey": {
+            "color": "#ff80b4",
+            "value": "7B"
+           },
+           "key": "F",
+           "mode": "MODE_MAJOR"
+          }
+         },
+         "trackNumber": 15,
+         "uri": "spotify:track:0baYVkFX4vIXXmIuHRWXDN"
+        }
+       },
+       "uid": "3c5b2602213c13bc"
+      }
+     ],
+     "pagingInfo": {
+      "limit": 8,
+      "offset": 0
+     },
+     "totalCount": 8
+    }
+   }
+  }
+ }
+}
