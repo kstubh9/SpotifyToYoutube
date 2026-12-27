@@ -193,7 +193,6 @@
   <string name="need_background_body">A battery setting closes it when the screen is off. Changing that takes a minute.</string>
   <string name="show_me_how">Show me how</string>
   <string name="need_waiting">Waiting for YouTube Music</string>
-  <string name="need_waiting_until">YouTube Music limits how much can be added at once. It carries on by itself.</string>
   <string name="next_try">Next try: %s</string>
   <string name="need_waiting_body">YouTube Music limits how much can be added at once. You don’t need to do anything, it carries on by itself.</string>
   <!-- done -->
@@ -278,7 +277,6 @@
   <string name="swap_now">Now in %s</string>
   <string name="swap_better">Official version</string>
   <string name="swap_go">Swap</string>
-  <string name="listen_to">Listen to %s</string>
   <string name="labelled">%1$s: %2$s</string>
   <string name="swap_keep">Keep the current one</string>
   <string name="wait_for_transfer">You can do this when Cratehop has finished what it’s doing now.</string>
