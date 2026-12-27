@@ -1,5 +1,7 @@
 package app.cratehop.ui
 
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.ime
 import android.net.Uri
 import android.view.WindowManager.LayoutParams.FLAG_SECURE
 import android.webkit.WebView
@@ -93,7 +95,8 @@ import kotlinx.coroutines.launch
 
 /** Spotify's or Google's own page. We only show it; [onDone] runs when the service says the person is in. */
 @Composable internal fun SignInScreen(service: SignIn, title: String, canSwitch: Boolean, onBack: () -> Unit, onDone: () -> Unit) {
-    val account by service.account.collectAsStateWithLifecycle(); var asked by rememberSaveable { mutableStateOf(false) }; var web by remember { mutableStateOf<WebView?>(null) }; val done by rememberUpdatedState(onDone)
+    val account by service.account.collectAsStateWithLifecycle(); var asked by rememberSaveable { mutableStateOf(false) }; var web by remember { mutableStateOf<WebView?>(null) }; val finish by rememberUpdatedState(onDone)
+    var over by remember { mutableStateOf(false) }; fun done() { if (!over) { over = true; finish() } } // the page and the button may both report it
     BackHandler { val w = web; if (w != null && w.canGoBack()) w.goBack() else onBack() }
     LaunchedEffect(account, asked) { if (asked && account is Account.SignedIn) done() }
     // The address is how a person tells the real page from a copy. Asked again and again, because the page's own code changes it without telling us.
@@ -106,7 +109,8 @@ import kotlinx.coroutines.launch
         if (address.isNotEmpty()) { val spoken = str(R.string.page_address, address); Note(address, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp).semantics { contentDescription = spoken }) }
         val page = str(R.string.sign_in_page, title)
         AndroidView({ c -> service.signInView(c) { done() }.also { web = it } }, Modifier.weight(1f).fillMaxWidth().semantics { contentDescription = page }, onRelease = { it.stopLoading(); it.destroy() })
-        Surface(color = MaterialTheme.colorScheme.surfaceContainer) { Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0 // the keyboard needs the room
+        if (!typing) Surface(color = MaterialTheme.colorScheme.surfaceContainer) { Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
             if (asked && account !is Account.SignedIn) Note(when (val a = account) { is Account.Problem -> a.message; is Account.Checking -> str(R.string.checking_account); else -> str(R.string.not_signed_in_yet) }, Modifier.padding(vertical = 4.dp).semantics { liveRegion = LiveRegionMode.Polite })
             FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Arrangement.Center) {
                 if (canSwitch) Quiet(str(R.string.try_another_way), { asked = false; service.tryAnotherWay() }) else Note(str(R.string.sign_in_auto), Modifier.padding(vertical = 14.dp))

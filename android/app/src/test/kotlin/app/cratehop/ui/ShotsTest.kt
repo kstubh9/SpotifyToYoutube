@@ -1,5 +1,8 @@
 package app.cratehop.ui
 
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
@@ -42,7 +45,7 @@ class ShotsTest(private val look: String, private val size: String, private val 
         val slot = androidx.compose.runtime.mutableStateOf<Pair<String, @Composable () -> Unit>?>(null)
         rule.setContent { CratehopTheme { androidx.compose.runtime.key(slot.value?.first) { slot.value?.second?.invoke() } } }
         fun shot(name: String, bottom: Boolean = false, act: () -> Unit = {}, screen: @Composable () -> Unit) { slot.value = null; rule.waitForIdle(); slot.value = name to screen; rule.waitForIdle(); act(); rule.waitForIdle()
-            save(name); if (bottom) { rule.onNode(hasScrollToIndexAction()).performScrollToIndex(999.coerceAtMost(lastIndex())); rule.waitForIdle(); save("$name-end") } }
+            save(name); check(name); if (bottom) { rule.onNode(hasScrollToIndexAction()).performScrollToIndex(999.coerceAtMost(lastIndex())); rule.waitForIdle(); save("$name-end"); check("$name-end") } }
         fun tap(text: String) { if (rule.onAllNodesWithText(text).fetchSemanticsNodes().isEmpty()) rule.onNode(hasScrollToIndexAction()).performScrollToNode(androidx.compose.ui.test.hasText(text)); rule.onNodeWithText(text).let { n -> runCatching { n.performScrollTo() }; rule.waitForIdle(); n.performClick() } }
         val fresh = FakeCratehop(); val ready = FakeCratehop(signedIn = true).apply { ready() }; val used = FakeCratehop(signedIn = true).used()
         fun status(s: Status) = FakeCratehop(signedIn = true).used().apply { status.value = s }
@@ -65,18 +68,18 @@ class ShotsTest(private val look: String, private val size: String, private val 
         shot("04-rename", act = { tap("Rename") }) { GroupScreen(split, "liked-songs", "g0", none) }
         shot("05-confirm", true) { ConfirmScreen(ready, none, none, none) }
         val running = Status(Phase.RUNNING, "Adding songs", null, "Slow Sunday", 212, 436, 28)
-        shot("06-progress") { ProgressScreen(status(running), none, any, none, none, any) }
-        shot("06-idle") { ProgressScreen(status(Status(Phase.IDLE, "")), none, any, none, none, any) }
-        shot("06-progress-paused") { ProgressScreen(status(running.copy(phase = Phase.PAUSED)), none, any, none, none, any) }
-        shot("06-progress-stop", act = { tap("Stop transfer") }) { ProgressScreen(status(running), none, any, none, none, any) }
-        for (n in Need.entries) shot("06-need-" + n.name.lowercase()) { ProgressScreen(status(running.copy(phase = Phase.WAITING, needs = n, resumesAt = 1_792_000_000_000, minutesLeft = null)), none, any, none, none, any) }
-        shot("06-undoing") { ProgressScreen(status(Status(Phase.UNDOING, "", null, "Gym", 40, 120, 6)), none, any, none, none, any) }
+        shot("06-progress") { ProgressScreen(status(running), none, any, none, none, onRun = any) }
+        shot("06-idle") { ProgressScreen(status(Status(Phase.IDLE, "")), none, any, none, none, onRun = any) }
+        shot("06-progress-paused") { ProgressScreen(status(running.copy(phase = Phase.PAUSED, headline = "Paused")), none, any, none, none, onRun = any) }
+        shot("06-progress-stop", act = { tap("Stop copying") }) { ProgressScreen(status(running), none, any, none, none, onRun = any) }
+        for (n in Need.entries) shot("06-need-" + n.name.lowercase()) { ProgressScreen(status(running.copy(phase = Phase.WAITING, headline = "", needs = n, resumesAt = 1_792_000_000_000, minutesLeft = null)), none, any, none, none, onRun = any) }
+        shot("06-undoing") { ProgressScreen(status(Status(Phase.UNDOING, "", null, "Gym", 40, 120, 6)), none, any, none, none, onRun = any) }
         shot("07-matches", true) { MatchesScreen(used, none) }
         shot("07-matches-undo", act = { tap("Not this one") }) { MatchesScreen(FakeCratehop().used(), none) }
         shot("07-matches-others", true, { tap("See 2 other versions") }) { MatchesScreen(FakeCratehop().used(), none) }
         shot("07-matches-none") { MatchesScreen(fresh, none) }
         val finished = FakeCratehop(signedIn = true).apply { ready(); finish() }
-        shot("08-done", true) { ProgressScreen(finished, none, any, none, none, any) }
+        shot("08-done", true) { ProgressScreen(finished, none, any, none, none, onRun = any) }
         shot("08-missing") { MissingScreen(used, none) }
         shot("09-home", true) { HomeScreen(used, none, none, any, none, none, none, none, none) }
         shot("09-home-running") { HomeScreen(status(running), none, none, any, none, none, none, none, none) }
@@ -98,8 +101,33 @@ class ShotsTest(private val look: String, private val size: String, private val 
         for ((n, f) in listOf("good" to false, "bad" to true)) shot("10-notice-$n") { val c = remember { FakeCratehop().used().apply { failing = f; restore("first") } }; androidx.compose.runtime.CompositionLocalProvider(LocalCrate provides c) { RunScreen(c, "first", none) } }
         shot("09-home-loading") { HomeScreen(FakeCratehop().apply { loaded.value = false }, none, none, any, none, none, none, none, none) }
         shot("11-background", true) { BackgroundScreen(none, Brand.ONEPLUS) }
+        shot("03-plan-huge", true) { PlanScreen(FakeCratehop().apply { ready(huge) }, none, any, any, none) }
+        shot("03-plan-trouble") { PlanScreen(FakeCratehop().apply { status.value = Status(Phase.PAUSED, "That did not work", "Spotify is not answering right now. Try again in a few minutes.") }, none, any, any, none) }
+        shot("04-mood-many") { MoodScreen(FakeCratehop().apply { ready(huge.take(12).map { it.copy(source = it.source.copy(count = 5200), blocked = null, toAdd = 40, selected = true) }) }, none, any, none) }
+        shot("05-confirm-huge", true) { ConfirmScreen(FakeCratehop().apply { ready(huge) }, none, none, none) }
+        shot("06-progress-refused") { ProgressScreen(status(Status(Phase.PAUSED, "YouTube refused this account", "Open YouTube Music and check that your account works, then try again.", done = 1212, total = 5043)), none, any, none, none, onRun = any) }
+        shot("06-progress-real") { ProgressScreen(status(Status(Phase.RUNNING, "Adding your songs", "1,250 of 5,043 songs looked up", "أغاني الصباح", 1212, 5043, 700)), none, any, none, none, onRun = any) }
+        shot("06-again") { ProgressScreen(FakeCratehop().apply { ready() }, none, any, none, none, onRun = any) }
+        shot("08-stopped") { ProgressScreen(status(Status(Phase.DONE, "Stopped", "What was added so far stays. You can undo it in History.")), none, any, none, none, onRun = any) }
+        shot("09-home-signed-out") { HomeScreen(FakeCratehop().used().apply { spotify.account.value = Account.SignedOut }, none, none, any, none, none, none, none, none) }
+        shot("09-home-trouble") { HomeScreen(status(Status(Phase.PAUSED, "That did not work", "Spotify is not answering right now. Try again in a few minutes.")), none, none, any, none, none, none, none, none) }
+        shot("09-home-read") { HomeScreen(FakeCratehop(signedIn = true).used().apply { ready() }, none, none, any, none, none, none, none, none) }
+        shot("10-restore-ask", act = { tap("Add missing songs back") }) { RunScreen(used, "first", none) }
         shot("11-diagnostics") { DiagnosticsScreen(used, none) }
+        org.junit.Assert.assertTrue(faults.joinToString("\n"), faults.isEmpty())
     }
+    /** A library that is large in every way: many lists, long names, emoji, right to left, one word without a space. */
+    private val huge = List(300) { i -> val name = listOf("Morning ☀️🎶 mix", "أغاني الصباح", "שירים לדרך", "Songs my neighbour keeps recommending to me on the stairs when I only want to go home", "Donaudampfschifffahrtsgesellschaftskapitänslieder", "Plain")[i % 6] + " $i"
+        FakeCratehop.sampleRows[if (i % 5 == 0) 0 else if (i % 7 == 0) 8 else 5].let { it.copy(source = it.source.copy("h$i", name, 60)) } }
+    /** What holds on every screen in every look: nothing cut off, everything that can be tapped is named and large enough. */
+    private val faults = ArrayList<String>()
+    private fun check(name: String) { val dp = rule.density.density
+        for (n in rule.onAllNodes(androidx.compose.ui.test.hasClickAction()).fetchSemanticsNodes()) { val c = n.config; val said = c.getOrNull(SemanticsProperties.ContentDescription).orEmpty() + c.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } + listOfNotNull(c.getOrNull(SemanticsProperties.EditableText)?.text)
+            if (said.all { it.isBlank() }) faults += "$look $name: no name at ${n.boundsInRoot}"
+            val t = n.touchBoundsInRoot; val w = maxOf(t.width, n.size.width.toFloat()) / dp; val h = maxOf(t.height, n.size.height.toFloat()) / dp; val part = n.boundsInRoot.height < n.size.height - 1 // scrolled half out of view: Android cannot say how large its touch area is
+            if ((w < 47.5f || h < 47.5f) && !part) faults += "$look $name: small $w x $h $said" }
+        for (n in rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true).fetchSemanticsNodes()) { val out = ArrayList<androidx.compose.ui.text.TextLayoutResult>(); rule.runOnUiThread { n.config[SemanticsActions.GetTextLayoutResult].action?.invoke(out) }
+            if (out.any { t -> t.multiParagraph.height > t.size.height + 2 || (0 until t.lineCount).any { t.isLineEllipsized(it) || t.getLineRight(it) - t.getLineLeft(it) > n.size.width + 2 } }) faults += "$look $name: cut “${n.config.getOrNull(SemanticsProperties.Text)?.joinToString()}”" } }
     private fun lastIndex(): Int = rule.onNode(hasScrollToIndexAction()).fetchSemanticsNode().config.let { c -> c[androidx.compose.ui.semantics.SemanticsProperties.CollectionInfo].rowCount - 1 }
     private fun save(name: String) = captureScreenRoboImage("build/shots/$look/$name.png", RoborazziOptions(taskType = RoborazziTaskType.Record))
 }

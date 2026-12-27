@@ -101,7 +101,7 @@ class AndroidBackground(private val app: Context) : Background {
     override fun tell(news: String) = manager().notify(2, builder(NEWS).setContentText(news).setStyle(Notification.BigTextStyle().bigText(news)).setAutoCancel(true).build())
 
     private fun manager() = app.getSystemService(NotificationManager::class.java).also {
-        it.createNotificationChannel(NotificationChannel(PROGRESS, "Transfer in progress", NotificationManager.IMPORTANCE_LOW)); it.createNotificationChannel(NotificationChannel(NEWS, "Results", NotificationManager.IMPORTANCE_LOW)) }
+        it.createNotificationChannel(NotificationChannel(PROGRESS, "Copying", NotificationManager.IMPORTANCE_LOW)); it.createNotificationChannel(NotificationChannel(NEWS, "Results", NotificationManager.IMPORTANCE_LOW)) }
     private fun builder(channel: String) = Notification.Builder(app, channel).setSmallIcon(R.drawable.icon).setContentTitle("Cratehop")
         .setContentIntent(app.packageManager.getLaunchIntentForPackage(app.packageName)?.let { PendingIntent.getActivity(app, 0, it, PendingIntent.FLAG_IMMUTABLE) })
     fun ongoing(s: Status): Notification { manager()

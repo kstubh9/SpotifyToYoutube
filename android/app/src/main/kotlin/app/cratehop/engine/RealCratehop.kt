@@ -352,7 +352,7 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
                 for (s in db.runs()) if (s.kind == Run.Kind.SWAP.name) { val mine = s.swapList().filter { x -> x.run == r.id && gone.any { it.key == x.key } }.map { it.id }.toSet()
                     if (mine.isNotEmpty()) db.change(s.id) { x -> x.copy(rows = data.encodeToString(x.rowList().map { if (it.key in mine) it.copy(undone = true) else it })) } }
             }
-            last = Status(Phase.DONE, "Undone", "The songs and playlists from that transfer were taken back."); return "done" to null
+            last = Status(Phase.DONE, "Undone", "Cratehop took back what it had added."); return "done" to null
         }
         val plan = if (r.planned) data.parseToJsonElement(db.plan(r.id)!!).jsonObject else planFor(js, r)
         if (plan.getValue("playlists").jsonArray.isEmpty()) { finish(r, JAnswer("complete")); return "done" to null }
@@ -530,7 +530,7 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
     private fun begin() { showResting(); background.begin() }
     override fun stopForGood() { act {
         db.tx { db.runs().filter { it.pending }.forEach { r -> db.change(r.id) { if (it.undo != null) it.copy(undo = null, paused = false) else it.copy(open = false, finished = clock.now(), paused = false, need = null, stop = "Stopped by you") } } }
-        last = Status(Phase.DONE, "Stopped", "What was added so far stays. You can undo it in the history.")
+        last = Status(Phase.DONE, "Stopped", "What was added so far stays. You can undo it in History.")
         if (gate.isLocked) halt() else showResting(); background.wakeAt(null); show()
     } }
     /** The system stopped our background work and will not let us start it again by ourselves. */
@@ -544,7 +544,7 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
         if (r.open || gate.isLocked) halt()
         show(); begin()
     } }
-    override fun restore(runId: String) = act { if (db.run(runId) == null) say("There is no backup of that transfer", runId, true) else { addRun(Run.Kind.RESTORE, Prep(from = runId)); show(); begin() } }
+    override fun restore(runId: String) = act { if (db.run(runId) == null) say("There is no backup for this", runId, true) else { addRun(Run.Kind.RESTORE, Prep(from = runId)); show(); begin() } }
     /** Joins the swaps that are still being worked on, and is written down only once. */
     private fun queueSwap(x: SwapRec) = db.tx {
         val open = db.runs().filter { it.kind == Run.Kind.SWAP.name && it.open }
@@ -744,9 +744,9 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
         /** For the services, which Android creates. Set by the constructor, so App.onCreate must build the engine. */
         @Volatile var current: RealCratehop? = null; private set
         private const val SIGN_IN_YTM = "Sign in to YouTube Music again"
-        private val DETAILS = mapOf("Paused" to "Nothing is lost. It goes on where it stopped.", "A different YouTube Music account is signed in" to "Switch back to the account this transfer was started with.",
-            "Songs disappeared from one of your playlists" to "Cratehop never removes songs in a transfer. If it was you, just carry on.", "Your phone could not save the backup" to "Without a backup nothing is changed. Free some space, then carry on.",
-            "YouTube refused this account" to "Open YouTube Music and check that your account works, then carry on.")
+        private val DETAILS = mapOf("Paused" to "Nothing is lost. It goes on where it stopped.", "A different YouTube Music account is signed in" to "Switch back to the account this was started with.",
+            "Songs disappeared from one of your playlists" to "Cratehop never removes songs when it copies. If you removed them, just try again.", "Your phone could not save the backup" to "Without a backup nothing is changed. Free some space, then try again.",
+            "YouTube refused this account" to "Open YouTube Music and check that your account works, then try again.")
         private fun words(kind: String) = when (Run.Kind.valueOf(kind)) { Run.Kind.SYNC -> "Adding new songs from Spotify" to "Added # from Spotify"; Run.Kind.APPROVED -> "Adding the songs you approved" to "Added # you approved"
             Run.Kind.RESTORE -> "Bringing songs back" to "Brought back #"; Run.Kind.SWAP -> "Putting in better versions" to "Swapped #"; else -> "Adding your songs" to "Added #" }
         private fun some(n: Int, what: String) = "%,d %s".format(n, if (n == 1) what else what + "s")
