@@ -28,6 +28,7 @@ Nothing here is being built yet.
 - "- Tribute to <artist>" counts as naming the artist, and "(With You. Remix)" is read as a guest list.
 - Doubtful and missing answers are reused for 30 days: a fix needs a new key and one retry of doubtful, missing and rejected songs.
 - "Not this one" also rejects every other version, even if the list was never opened.
+- Checked by the owner on the phone: the official song was not under "other versions" either. So the wrong choice above is not the main cause; the official row never arrived or was dropped before the list.
 - Open: why no official row with a length arrived for some famous songs. Needs an export of row shapes from a phone.
 - Order: right artist first and search deeper; fetch lengths; read all row shapes.
 
