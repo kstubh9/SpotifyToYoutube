@@ -1,5 +1,11 @@
 package app.cratehop.ui
 
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.foundation.shape.CornerSize
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.keepScreenOn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -69,7 +75,7 @@ private val PlanRow.unsure get() = blocked == null && toAdd > 0 && certainty == 
 @Composable internal fun PlanScreen(crate: Cratehop, onBack: (() -> Unit)?, onFix: (Fix) -> Unit, onTarget: (String) -> Unit, onNext: () -> Unit) {
     val plan by crate.plan.collectAsStateWithLifecycle(); val status by crate.status.collectAsStateWithLifecycle(); var asked by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(plan == null) { if (plan == null && !asked && (status.phase == Phase.IDLE || status.phase == Phase.DONE)) { asked = true; crate.prepare() } }
-    val p = plan
+    val p = remember(plan) { plan?.copy(rows = plan!!.rows.distinctBy { it.source.id }) }
     if (p == null || status.phase == Phase.READING) return PlanLoading(status, onBack, onFix) { crate.prepare() }
     var query by rememberSaveable { mutableStateOf("") }; var showIdle by rememberSaveable { mutableStateOf(false) }
     val found = p.rows.filter { query.isBlank() || it.source.name.contains(query.trim(), true) || it.target?.name?.contains(query.trim(), true) == true }
@@ -82,7 +88,8 @@ private val PlanRow.unsure get() = blocked == null && toAdd > 0 && certainty == 
         if (usable.isEmpty()) item { Nothing(str(R.string.plan_done), str(R.string.plan_done_body)) { Second(str(R.string.read_again), { crate.prepare() }) } }
         if (p.rows.size > 8) item(key = "search") { SearchField(query, { query = it }, str(R.string.search_playlists)) }
         if (found.isEmpty()) item { Nothing(str(R.string.no_match, query.trim()), str(R.string.no_match_body)) }
-        if (check.isNotEmpty()) item(key = "check") { Unsure(check, { r, on -> crate.select(r.source.id, on) }, { r -> crate.setTarget(r.source.id, r.target?.id) }, { r -> onTarget(r.source.id) }) }
+        if (check.isNotEmpty()) { item(key = "check") { UnsureHead() }
+            itemsIndexed(check, { _, r -> "c" + r.source.id }) { i, r -> Unsure(r, i == 0, i == check.lastIndex, { crate.select(r.source.id, it) }, { crate.setTarget(r.source.id, r.target?.id) }, { onTarget(r.source.id) }) } }
         if (go.isNotEmpty()) { item(key = "h2") { FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Arrangement.Center) { Heading(str(R.string.ready_to_copy, go.size)); val all = usable.all { it.selected }
                 Quiet(str(if (all) R.string.select_none else R.string.select_all), { usable.forEach { if (it.selected == all) crate.select(it.source.id, !all) } }, Modifier.padding(top = 12.dp)) } }
             items(go, { "r" + it.source.id }) { r -> PlaylistRow(r, { crate.select(r.source.id, it) }, { onTarget(r.source.id) }); Line() } }
@@ -97,9 +104,13 @@ private val PlanRow.unsure get() = blocked == null && toAdd > 0 && certainty == 
 @Composable private fun PlanLoading(s: Status, onBack: (() -> Unit)?, onFix: (Fix) -> Unit, onRead: () -> Unit) = Page(str(R.string.plan_title), onBack = onBack) {
     item { when {
         s.needs != null || s.phase == Phase.WAITING || s.phase == Phase.PAUSED -> MessagePanel(statusMessage(s), { if (it == Fix.RETRY) onRead() else onFix(it) })
-        s.phase == Phase.READING || s.phase == Phase.READY -> Busy(s.headline.ifBlank { str(R.string.state_reading) }, listOfNotNull(s.current, s.detail ?: str(R.string.state_reading_body)).joinToString("\n"), s.part)
+        s.active -> Panel(null, str(R.string.wait_for_transfer))
+        s.phase == Phase.READING || s.phase == Phase.READY -> Busy(s.headline.ifBlank { str(R.string.state_reading) }, readingDetail(s), s.part, Modifier.keepScreenOn())
         else -> Nothing(str(R.string.not_read_yet), s.detail ?: str(R.string.not_read_yet_body)) { Main(str(R.string.read_playlists), onRead) } } }
 }
+
+/** Which playlist, how many, and what to know meanwhile. Reading stops when the phone puts the app to sleep. */
+@Composable internal fun readingDetail(s: Status) = listOfNotNull(s.current?.let { if (s.total > 1) it + "\n" + str(R.string.of, s.done + 1, s.total) else it }, s.detail ?: str(R.string.state_reading_body)).joinToString("\n")
 
 @Composable private fun Names(r: PlanRow, modifier: Modifier = Modifier) = Column(modifier, Arrangement.spacedBy(2.dp)) { Text(r.source.name, style = MaterialTheme.typography.titleMedium); Note(outcome(r)) }
 
@@ -110,16 +121,18 @@ private val PlanRow.unsure get() = blocked == null && toAdd > 0 && certainty == 
 }
 @Composable private fun StillRow(r: PlanRow) = Row(Modifier.fillMaxWidth().padding(vertical = 10.dp).semantics(mergeDescendants = true) {}, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Sleeve(r.source.name); Names(r, Modifier.weight(1f)) }
 
-/** All open questions in one block, so they read as one short task. */
-@Composable private fun Unsure(rows: List<PlanRow>, onSelect: (PlanRow, Boolean) -> Unit, onYes: (PlanRow) -> Unit, onChange: (PlanRow) -> Unit) { val c = MaterialTheme.colorScheme
-    Surface(Modifier.fillMaxWidth().padding(top = 12.dp), MaterialTheme.shapes.medium, c.tertiaryContainer) { Column(Modifier.padding(16.dp, 16.dp, 16.dp, 4.dp)) {
-        Text(str(R.string.check_these), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge); Text(str(R.string.check_these_body), Modifier.padding(top = 2.dp, bottom = 4.dp), style = MaterialTheme.typography.bodyMedium)
-        for ((i, r) in rows.withIndex()) key(r.source.id) { if (i > 0) HorizontalDivider(color = c.onTertiaryContainer.copy(alpha = .3f))
-            Row(Modifier.fillMaxWidth().toggleable(r.selected, role = Role.Checkbox) { onSelect(r, it) }.padding(top = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                Checkbox(r.selected, null, colors = CheckboxDefaults.colors(checkedColor = c.onTertiaryContainer, checkmarkColor = c.tertiaryContainer, uncheckedColor = c.onTertiaryContainer)); Sleeve(r.source.name)
-                Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) { Text(r.source.name, style = MaterialTheme.typography.titleMedium); Text(listOfNotNull(added(r), r.reason).joinToString("\n"), style = MaterialTheme.typography.bodyMedium) } }
-            FlowRow(Modifier.fillMaxWidth(), Arrangement.End) { for ((t, f) in listOf(str(R.string.choose_another) to onChange, str(if (r.target != null) R.string.same_playlist else R.string.make_new) to onYes))
-                TextButton({ f(r) }, Modifier.heightIn(min = 48.dp), colors = ButtonDefaults.textButtonColors(contentColor = c.onTertiaryContainer), shape = MaterialTheme.shapes.medium) { Text(t, style = MaterialTheme.typography.titleSmall) } } } } } }
+/** All open questions in one block, so they read as one short task. Drawn row by row, because a big library can have many. */
+@Composable private fun UnsureHead() { val r = MaterialTheme.shapes.medium
+    Surface(Modifier.fillMaxWidth().padding(top = 12.dp), r.copy(bottomStart = CornerSize(0.dp), bottomEnd = CornerSize(0.dp)), MaterialTheme.colorScheme.tertiaryContainer) { Column(Modifier.padding(16.dp, 16.dp, 16.dp, 4.dp)) {
+        Text(str(R.string.check_these), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge); Text(str(R.string.check_these_body), Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodyMedium) } } }
+@Composable private fun Unsure(r: PlanRow, first: Boolean, last: Boolean, onSelect: (Boolean) -> Unit, onYes: () -> Unit, onChange: () -> Unit) { val c = MaterialTheme.colorScheme; val m = MaterialTheme.shapes.medium
+    Surface(Modifier.fillMaxWidth(), if (last) m.copy(topStart = CornerSize(0.dp), topEnd = CornerSize(0.dp)) else RectangleShape, c.tertiaryContainer) { Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp)) {
+        if (!first) HorizontalDivider(color = c.onTertiaryContainer.copy(alpha = .3f))
+        Row(Modifier.fillMaxWidth().toggleable(r.selected, role = Role.Checkbox, onValueChange = onSelect).padding(top = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            Checkbox(r.selected, null, colors = CheckboxDefaults.colors(checkedColor = c.onTertiaryContainer, checkmarkColor = c.tertiaryContainer, uncheckedColor = c.onTertiaryContainer)); Sleeve(r.source.name)
+            Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) { Text(r.source.name, style = MaterialTheme.typography.titleMedium); Text(listOfNotNull(added(r), r.reason?.let(::plainPair)).joinToString("\n"), style = MaterialTheme.typography.bodyMedium) } }
+        FlowRow(Modifier.fillMaxWidth(), Arrangement.End) { for ((t, f) in listOf(str(R.string.choose_another) to onChange, str(if (r.target != null) R.string.same_playlist else R.string.make_new) to onYes))
+            TextButton(f, Modifier.heightIn(min = 48.dp).about(t, r.source.name), colors = ButtonDefaults.textButtonColors(contentColor = c.onTertiaryContainer), shape = m) { Text(t, style = MaterialTheme.typography.titleSmall) } } } } }
 
 @Composable internal fun TargetScreen(crate: Cratehop, id: String, onBack: () -> Unit) {
     val plan by crate.plan.collectAsStateWithLifecycle(); val r = plan?.rows?.find { it.source.id == id } ?: return Gone(onBack); var query by rememberSaveable { mutableStateOf("") }
@@ -137,8 +150,10 @@ private val PlanRow.unsure get() = blocked == null && toAdd > 0 && certainty == 
     .heightIn(min = 56.dp).padding(vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
     RadioButton(on, null, enabled = enabled); Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) { Text(title, style = MaterialTheme.typography.titleMedium, color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant); if (detail != null) Note(detail) } }
 
+/** From any screen that needs the plan straight back to it. */
+internal val LocalToPlan = staticCompositionLocalOf<(() -> Unit)?> { null }
 /** The plan was thrown away while a screen that needs it was open. */
-@Composable internal fun Gone(onBack: () -> Unit) = Page(str(R.string.gone_title), onBack = onBack) { item { Body(str(R.string.gone_body)); Main(str(R.string.back_to_playlists), onBack, Modifier.padding(top = 16.dp)) } }
+@Composable internal fun Gone(onBack: () -> Unit) = Page(str(R.string.gone_title), onBack = onBack) { item { Body(str(R.string.gone_body)); Main(str(R.string.back_to_playlists), LocalToPlan.current ?: onBack, Modifier.padding(top = 16.dp)) } }
 
 @Composable internal fun ConfirmScreen(crate: Cratehop, onBack: () -> Unit, onSwitch: () -> Unit, onStart: () -> Unit) {
     val plan by crate.plan.collectAsStateWithLifecycle(); val p: Plan = plan ?: return Gone(onBack); val rows = p.rows.filter { it.selected && it.blocked == null && it.toAdd > 0 }
@@ -149,7 +164,7 @@ private val PlanRow.unsure get() = blocked == null && toAdd > 0 && certainty == 
             TextButton(onSwitch, Modifier.offset(x = (-12).dp).heightIn(min = 48.dp), colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onPrimaryContainer)) { Text(str(R.string.not_you), style = MaterialTheme.typography.titleSmall) } } } }
         item { Heading(str(R.string.what_happens)); Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (old > 0) Body(many(R.plurals.confirm_old, old)); if (fresh > 0) Body(many(R.plurals.confirm_new, fresh)); Body(str(R.string.confirm_time, time(p.estimateMinutes))); Body(str(R.string.confirm_first)); Body(str(R.string.confirm_never)) } }
-        if (unsure.isNotEmpty()) item { Panel(str(R.string.confirm_unsure), null, Tone.ATTENTION, Modifier.padding(top = 20.dp)) { for (r in unsure) Text(str(R.string.goes_into, r.source.name, r.target!!.name), style = MaterialTheme.typography.bodyLarge) } }
+        if (unsure.isNotEmpty()) item { Panel(str(R.string.confirm_unsure), null, Tone.ATTENTION, Modifier.padding(top = 20.dp)) { for (r in unsure.take(6)) Text(str(R.string.goes_into, r.source.name, r.target!!.name), style = MaterialTheme.typography.bodyLarge); if (unsure.size > 6) Text(many(R.plurals.and_more, unsure.size - 6), style = MaterialTheme.typography.bodyLarge) } }
         if (p.warnings.isNotEmpty()) item { Panel(str(R.string.good_to_know), p.warnings.joinToString("\n\n"), modifier = Modifier.padding(top = 20.dp)) }
     }
 }

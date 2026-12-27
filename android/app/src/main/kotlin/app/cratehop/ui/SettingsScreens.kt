@@ -81,7 +81,7 @@ import kotlinx.coroutines.launch
     when (ask) {
         "spotify" -> Ask(str(R.string.sign_out_ask, str(R.string.spotify)), str(if (status.active) R.string.sign_out_running else R.string.sign_out_body), str(R.string.sign_out), { scope.launch { safely { crate.spotify.signOut() } } }, { ask = "" })
         "ytm" -> Ask(str(R.string.sign_out_ask, str(R.string.ytm)), str(if (status.active) R.string.sign_out_running else R.string.sign_out_body), str(R.string.sign_out), { scope.launch { safely { crate.youTubeMusic.signOut() } } }, { ask = "" })
-        "delete" -> Ask(str(R.string.delete_ask), str(R.string.delete_ask_body), str(R.string.delete_all), { failed = false; deleting = true; scope.launch { val ok = safely { crate.deleteEverything() }; deleting = false; if (ok) onDeleted() else failed = true } }, { ask = "" })
+        "delete" -> Ask(str(R.string.delete_ask), (if (status.active) str(R.string.delete_running) + " " else "") + str(R.string.delete_ask_body), str(R.string.delete_all), { failed = false; deleting = true; scope.launch { val ok = safely { crate.deleteEverything() }; deleting = false; if (ok) onDeleted() else failed = true } }, { ask = "" })
     }
 }
 

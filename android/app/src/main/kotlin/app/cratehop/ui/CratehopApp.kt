@@ -26,6 +26,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import app.cratehop.R
+import app.cratehop.contract.Account
 import app.cratehop.contract.Cratehop
 import app.cratehop.contract.Need
 import app.cratehop.contract.Phase
@@ -49,8 +50,10 @@ internal class Stage(context: Context) { private val p = context.getSharedPrefer
     fun fix(f: Fix) { when (f) { Fix.SPOTIFY -> signIn("spotify"); Fix.YTM -> signIn("ytm"); Fix.BACKGROUND -> go("background"); Fix.RETRY -> app.resume()
         Fix.SWITCH -> { replan = !app.status.value.active; scope.launch { safely { app.youTubeMusic.signOut() }; signIn("ytm") } } } }
     // A plan or transfer that stopped for a sign-in goes on by itself after it.
-    fun signedIn() { val s = app.status.value; back(); if (replan) { replan = false; app.prepare(); if (!nav.popBackStack("plan", false)) go("plan") } else if (s.needs == Need.SIGN_IN_SPOTIFY || s.needs == Need.SIGN_IN_YTM || s.needs == Need.WRONG_ACCOUNT) { if (s.phase == Phase.READING || app.plan.value == null && !s.active) app.prepare() else app.resume() } }
-    CompositionLocalProvider(LocalCrate provides app) { NavHost(nav, stage.at, enterTransition = { fadeIn(tween(180)) }, exitTransition = { fadeOut(tween(120)) }) {
+    fun signedIn() { val s = app.status.value; val first = nav.currentBackStackEntry?.arg("which") == "spotify" && nav.previousBackStackEntry?.destination?.route == "connect"; back()
+        if (first && app.youTubeMusic.account.value is Account.SignedOut) return signIn("ytm") // the next step anyway
+        if (replan) { replan = false; app.prepare(); if (!nav.popBackStack("plan", false)) go("plan") } else if (s.needs == Need.SIGN_IN_SPOTIFY || s.needs == Need.SIGN_IN_YTM || s.needs == Need.WRONG_ACCOUNT) { if (s.phase == Phase.READING || app.plan.value == null && !s.active) app.prepare() else app.resume() } }
+    CompositionLocalProvider(LocalCrate provides app, LocalToPlan provides { if (!nav.popBackStack("plan", false)) back() }) { NavHost(nav, stage.at, enterTransition = { fadeIn(tween(180)) }, exitTransition = { fadeOut(tween(120)) }) {
         composable("welcome") { WelcomeScreen { stage.at = "connect"; go("connect") } }
         composable("connect") { ConnectScreen(app, if (nav.previousBackStackEntry != null) back else null, { signIn("spotify") }, { signIn("ytm") }) { files: List<Uri> -> if (files.isEmpty()) app.prepare() else app.prepareFromFiles(files); go("plan") } }
         composable("signin/{which}") { e -> val spotify = e.arg("which") == "spotify"
@@ -61,8 +64,8 @@ internal class Stage(context: Context) { private val p = context.getSharedPrefer
         composable("split/{id}") { e -> val id = e.arg("id"); SplitScreen(app, id, back) { go("group/" + Uri.encode(id) + "/" + Uri.encode(it)) } }
         composable("group/{id}/{group}") { e -> GroupScreen(app, e.arg("id"), e.arg("group"), back) }
         composable("confirm") { ConfirmScreen(app, back, { fix(Fix.SWITCH) }) { app.start(); stage.at = "home"; root("home"); go("progress"); if (Build.VERSION.SDK_INT >= 33) notify.launch(Manifest.permission.POST_NOTIFICATIONS) } }
-        composable("home") { HomeScreen(app, { go("progress") }, { app.prepare(); go("plan") }, ::fix, { go("matches") }, { go("missing") }, { go("swaps") }, { go("history") }, { go("settings") }) }
-        composable("progress") { ProgressScreen(app, back, ::fix, { go("matches") }, { go("missing") }) { go("run/" + Uri.encode(it)) } }
+        composable("home") { HomeScreen(app, { go("progress") }, { app.prepare(); go("plan") }, ::fix, { go("matches") }, { go("missing") }, { go("swaps") }, { go("history") }, { go("settings") }) { go("plan") } }
+        composable("progress") { ProgressScreen(app, back, ::fix, { go("matches") }, { go("missing") }, { root("home"); go("plan") }) { go("run/" + Uri.encode(it)) } }
         composable("matches") { MatchesScreen(app, back) }
         composable("missing") { MissingScreen(app, back) }
         composable("swaps") { SwapsScreen(app, back, ::fix) }

@@ -1,5 +1,6 @@
 package app.cratehop.ui
 
+import androidx.compose.runtime.SideEffect
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
@@ -54,25 +55,27 @@ private class Held { var last by mutableStateOf<Said?>(null); var sent by mutabl
 @Composable private fun held(): Held { val h = remember { Held() }; DisposableEffect(Unit) { onDispose { h.send() } }; LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { h.send() }; return h }
 
 @Composable internal fun MatchesScreen(crate: Cratehop, onBack: () -> Unit) {
-    val all by crate.doubts.collectAsStateWithLifecycle(); val held = held(); val left = all.filterNot { held.hides(it.id) }; val d = left.firstOrNull(); val list = rememberLazyListState()
+    val all by crate.doubts.collectAsStateWithLifecycle(); val held = held(); val left = all.filterNot { held.hides(it.id) }
+    // The question on screen stays, also when a running transfer brings new ones.
+    var at by rememberSaveable { mutableStateOf<String?>(null) }; val d = left.find { it.id == at } ?: left.firstOrNull(); SideEffect { at = d?.id }; val list = rememberLazyListState()
     var others by rememberSaveable(d?.id) { mutableStateOf(false) }; var playing by rememberSaveable(d?.id) { mutableStateOf<String?>(null) }
     LaunchedEffect(d?.id) { list.scrollToItem(0) }
     fun yes(song: YtmSong) = held.choose(Said(d!!.id, R.string.said_same, d.track.title) { crate.approve(d.id, song) })
     fun no(forever: Boolean) = held.choose(Said(d!!.id, if (forever) R.string.said_never else R.string.said_no, d.track.title) { crate.reject(d.id, forever) })
-    if (d == null) return Page(str(R.string.matches_title), onBack = onBack, bar = if (held.last != null) { { Undo(held) } } else null, bottom = { Main(str(R.string.done), onBack) }) { item { Nothing(str(R.string.matches_none), str(R.string.matches_none_body)) } }
-    Page(str(R.string.matches_question), many(R.plurals.left_to_check, left.size), onBack, list, bar = if (held.last != null) { { Undo(held) } } else null, bottom = { if (!others) Main(str(R.string.same_song), { yes(d.suggestion) }) // with several versions open, each has its own button
+    if (d == null) return Page(str(R.string.matches_title), onBack = onBack, bar = if (held.last != null) { { Undo(held) { at = it } } } else null, bottom = { Main(str(R.string.done), onBack) }) { item { Nothing(str(R.string.matches_none), str(R.string.matches_none_body)) } }
+    Page(str(R.string.matches_question), many(R.plurals.left_to_check, left.size), onBack, list, bar = if (held.last != null) { { Undo(held) { at = it } } } else null, bottom = { if (!others) Main(str(R.string.same_song), { yes(d.suggestion) }) // with several versions open, each has its own button
         FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Arrangement.Center) { Second(str(R.string.not_it), { no(false) }); Quiet(str(R.string.never_ask), { no(true) }) } }, roomy = true) {
         item(key = "a") { Song(str(R.string.on_spotify), d.track.title, d.track.artists, d.track.album, d.track.durationMs) }
         item(key = "b") { Line(); Song(str(R.string.suggested), d.suggestion.title, d.suggestion.artists, d.suggestion.album, d.suggestion.durationMs, Modifier.padding(top = 16.dp)); Listen(crate, d.suggestion, playing == d.suggestion.videoId) { playing = if (it) d.suggestion.videoId else null }; if (others) Second(str(R.string.use_this), { yes(d.suggestion) }, Modifier.fillMaxWidth()) }
-        item(key = "c") { Note(str(R.string.why_asking, d.why), Modifier.padding(top = 12.dp)); Note(str(R.string.for_playlist, d.playlist), Modifier.padding(top = 4.dp)) }
+        item(key = "c") { Note(str(R.string.why_asking, plainly(d.why)), Modifier.padding(top = 12.dp)); Note(str(R.string.for_playlist, d.playlist), Modifier.padding(top = 4.dp)) }
         if (d.others.isNotEmpty()) item(key = "d") { Quiet(if (others) str(R.string.hide_others) else many(R.plurals.other_versions, d.others.size), { others = !others }, Modifier.padding(top = 4.dp), flush = true) }
-        if (others) items(d.others, { "o" + it.videoId }) { o -> Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) { Song(null, o.title, o.artists, o.album, o.durationMs)
-            Listen(crate, o, playing == o.videoId) { playing = if (it) o.videoId else null }; Second(str(R.string.use_this), { yes(o) }, Modifier.fillMaxWidth()) }; Line() }
+        if (others) items(d.others.distinctBy { it.videoId }, { "o" + it.videoId }) { o -> Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) { Song(null, o.title, o.artists, o.album, o.durationMs)
+            Listen(crate, o, playing == o.videoId) { playing = if (it) o.videoId else null }; Second(str(R.string.use_this), { yes(o) }, Modifier.fillMaxWidth().about(str(R.string.use_this), o.title + ", " + o.artists.joinToString())) }; Line() }
     }
 }
 
-@Composable private fun Undo(held: Held) { val c = held.last ?: return
-    Bar(str(c.said, c.title)) { TextButton({ held.last = null }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.inversePrimary)) { Text(str(R.string.undo), style = MaterialTheme.typography.titleSmall) } } }
+@Composable private fun Undo(held: Held, onBack: (String) -> Unit) { val c = held.last ?: return
+    Bar(str(c.said, c.title)) { TextButton({ held.last = null; onBack(c.id) }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.inversePrimary)) { Text(str(R.string.undo), style = MaterialTheme.typography.titleSmall) } } }
 
 @Composable private fun Song(label: String?, title: String, artists: List<String>, album: String?, ms: Long?, modifier: Modifier = Modifier, small: Boolean = label == null) = Column(modifier.fillMaxWidth().padding(bottom = 12.dp).semantics(mergeDescendants = true) {}, Arrangement.spacedBy(2.dp)) {
     if (label != null) Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary); Text(title, style = if (small) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineSmall); Body(artists.joinToString(", "))
@@ -82,13 +85,13 @@ private class Held { var last by mutableStateOf<Said?>(null); var sent by mutabl
 @Composable internal fun Listen(crate: Cratehop, song: YtmSong, on: Boolean, onChange: (Boolean) -> Unit) { val context = LocalContext.current; var failed by rememberSaveable(song.videoId) { mutableStateOf(false) }; val label = str(R.string.player, song.title)
     LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { if (on) onChange(false) } // nothing plays on behind the lock screen or in another app
     if (on) key(song.videoId) { AndroidView({ crate.playerView(it, song.videoId) }, Modifier.fillMaxWidth().height(210.dp).semantics { contentDescription = label }, onRelease = { it.stopLoading(); it.destroy() }) }
-    FlowRow(Modifier.padding(vertical = 4.dp), Arrangement.spacedBy(8.dp), Arrangement.Center) { Second(str(if (on) R.string.stop else R.string.listen), { onChange(!on) }, icon = if (on) Icons.Rounded.Stop else Icons.Rounded.PlayArrow)
-        Quiet(str(R.string.open_ytm), { failed = !context.open(Intent(Intent.ACTION_VIEW, Uri.parse("https://music.youtube.com/watch?v=" + Uri.encode(song.videoId)))) }) }
+    FlowRow(Modifier.padding(vertical = 4.dp), Arrangement.spacedBy(8.dp), Arrangement.Center) { Second(str(if (on) R.string.stop else R.string.listen), { onChange(!on) }, Modifier.about(str(if (on) R.string.stop else R.string.listen), song.title), icon = if (on) Icons.Rounded.Stop else Icons.Rounded.PlayArrow)
+        Quiet(str(R.string.open_ytm), { failed = !context.open(Intent(Intent.ACTION_VIEW, Uri.parse("https://music.youtube.com/watch?v=" + Uri.encode(song.videoId)))) }, Modifier.about(str(R.string.open_ytm), song.title)) }
     if (failed) Note(str(R.string.cant_open), color = MaterialTheme.colorScheme.error) }
 
 @Composable internal fun SwapsScreen(crate: Cratehop, onBack: () -> Unit, onFix: (Fix) -> Unit) {
     val found by crate.swaps.collectAsStateWithLifecycle(); val s by crate.status.collectAsStateWithLifecycle(); val runs by crate.runs.collectAsStateWithLifecycle(); val notice by crate.notice.collectAsStateWithLifecycle()
-    var asked by rememberSaveable { mutableStateOf(false) }; var failed by rememberSaveable { mutableStateOf<String?>(null) }; var playing by rememberSaveable { mutableStateOf<String?>(null) }
+    var asked by remember { mutableStateOf(false) }; var failed by rememberSaveable { mutableStateOf<String?>(null) }; var playing by rememberSaveable { mutableStateOf<String?>(null) }
     var going by rememberSaveable { mutableStateOf(emptySet<String>()) }; var broken by rememberSaveable { mutableStateOf(emptyMap<String, String>()) }; val swaps = found; val busy = s.active
     fun look() { failed = null; asked = true; crate.findBetterVersions() }
     fun ofSearch(n: Notice) = n.failed && asked && swaps == null && runs.none { it.id == n.about }
@@ -111,4 +114,4 @@ private class Held { var last by mutableStateOf<Said?>(null); var sent by mutabl
     Listen(crate, x.better, playing == x.better.videoId) { onPlay(if (it) x.better.videoId else null) }
     if (broken != null) Panel(str(R.string.swap_failed), broken, Tone.BAD, Modifier.padding(vertical = 8.dp))
     if (going) Note(str(R.string.swapping), Modifier.padding(vertical = 14.dp).semantics { liveRegion = LiveRegionMode.Polite })
-    else FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Button(onSwap, Modifier.heightIn(min = 48.dp), shape = MaterialTheme.shapes.medium) { Text(str(if (broken != null) R.string.try_again else R.string.swap_go), style = MaterialTheme.typography.titleSmall) }; Quiet(str(R.string.swap_keep), { crate.skipSwap(x.id) }) } }
+    else FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Button(onSwap, Modifier.heightIn(min = 48.dp).about(str(if (broken != null) R.string.try_again else R.string.swap_go), x.now.title), shape = MaterialTheme.shapes.medium) { Text(str(if (broken != null) R.string.try_again else R.string.swap_go), style = MaterialTheme.typography.titleSmall) }; Quiet(str(R.string.swap_keep), { crate.skipSwap(x.id) }, Modifier.about(str(R.string.swap_keep), x.now.title)) } }

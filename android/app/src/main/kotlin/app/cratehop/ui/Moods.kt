@@ -63,8 +63,10 @@ import app.cratehop.contract.Track
     LaunchedEffect(notice) { notice?.let { n -> if (mine(n)) { failed = failed + (n.about!! to n.text); crate.seen(n.id) } } }
     fun sort(id: String) { failed = failed - id; crate.suggestSplit(id) }
     val broken = rows.any { it.source.id in failed && it.split == null && mode(it) != SplitMode.ONE }; val sorting = rows.any { mode(it) != SplitMode.ONE && it.split == null }
+    val few = rows.size <= 2; var opened by rememberSaveable { mutableStateOf("") } // many long playlists: one line each until opened, so it stays one quick question
     Page(str(R.string.mood_title), str(R.string.mood_body), onBack, bottom = { if (sorting) Note(str(if (broken) R.string.mood_broken else R.string.mood_wait)); Main(str(R.string.continue_), onNext, enabled = !sorting) }, mine = ::mine) {
-        items(rows, { it.source.id }) { r -> Column(Modifier.padding(bottom = 16.dp)) {
+        items(rows, { it.source.id }) { r -> if (!few && opened != r.source.id && !(mode(r) != SplitMode.ONE && r.split == null)) { val now = str(when (mode(r)) { SplitMode.ONE -> R.string.mood_one; SplitMode.SPLIT -> R.string.mood_split; SplitMode.BOTH -> R.string.mood_both })
+                Go(r.source.name, many(R.plurals.songs, r.source.count ?: r.toAdd) + "\n" + (r.split?.let { now + ": " + many(R.plurals.playlists, it.groups.size) } ?: now)) { opened = r.source.id }; Line() } else Column(Modifier.padding(bottom = 16.dp)) {
             Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Sleeve(r.source.name); Column(Modifier.weight(1f)) {
                 Text(r.source.name, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge); Note(many(R.plurals.songs, r.source.count ?: r.toAdd)) } }
             Column(Modifier.selectableGroup()) { for ((m, t, d) in listOf(Triple(SplitMode.ONE, R.string.mood_one, R.string.mood_one_body), Triple(SplitMode.SPLIT, R.string.mood_split, R.string.mood_split_body), Triple(SplitMode.BOTH, R.string.mood_both, R.string.mood_both_body)))
@@ -86,7 +88,8 @@ import app.cratehop.contract.Track
 @Composable internal fun GroupScreen(crate: Cratehop, id: String, groupId: String, onBack: () -> Unit) {
     val plan by crate.plan.collectAsStateWithLifecycle(); val r = plan?.rows?.find { it.source.id == id }; val s = r?.split; val g = s?.groups?.find { it.id == groupId } ?: return Gone(onBack)
     val songs by produceState<Map<String, Track>?>(null, id) { var m = emptyMap<String, Track>(); safely { m = crate.songs(id).associateBy { it.uri } }; value = m }
-    var picked by rememberSaveable { mutableStateOf(emptySet<String>()) }; var dialog by rememberSaveable { mutableStateOf("") }; val list = rememberLazyListState(); val here = picked.intersect(g.trackUris.toSet())
+    var picked by rememberSaveable { mutableStateOf(emptySet<String>()) }; var dialog by rememberSaveable { mutableStateOf("") }; val list = rememberLazyListState(); val here = remember(picked, g.trackUris) { picked.intersect(g.trackUris.toSet()) }; var query by rememberSaveable { mutableStateOf("") }
+    val shown = remember(query, g.trackUris, songs) { if (query.isBlank()) g.trackUris else g.trackUris.filter { u -> songs?.get(u)?.let { t -> t.title.contains(query.trim(), true) || t.artists.any { it.contains(query.trim(), true) } } == true } }
     fun save(groups: List<MoodGroup>) = crate.setSplit(id, s.copy(groups = groups.filter { it.trackUris.isNotEmpty() }))
     fun move(to: String?, name: String = "") {
         val moved = g.trackUris.filter { it in here }; val rest = s.groups.map { x -> when (x.id) { groupId -> x.copy(trackUris = x.trackUris - moved.toSet()); to -> x.copy(trackUris = x.trackUris + moved); else -> x } }
@@ -99,7 +102,9 @@ import app.cratehop.contract.Track
         val names = songs
         if (names == null) item { Busy(str(R.string.reading_songs)) } else if (names.isEmpty()) item { Panel(str(R.string.no_song_names), str(R.string.no_song_names_body)) }
         else { item { Note(str(R.string.pick_songs), Modifier.padding(bottom = 8.dp)) }
-            items(g.trackUris, { it }) { uri -> val t = names[uri]; Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).toggleable(uri in here, role = Role.Checkbox) { picked = if (it) picked + uri else picked - uri }.heightIn(min = 60.dp).padding(vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            if (g.trackUris.size > 40) item(key = "search") { SearchField(query, { query = it }, str(R.string.search_songs)) }
+            if (shown.isEmpty()) item { Nothing(str(R.string.no_match, query.trim()), str(R.string.no_match_body)) }
+            items(shown, { it }) { uri -> val t = names[uri]; Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).toggleable(uri in here, role = Role.Checkbox) { picked = if (it) picked + uri else picked - uri }.heightIn(min = 60.dp).padding(vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                 Checkbox(uri in here, null); Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) { Text(t?.title ?: str(R.string.unknown_song), style = MaterialTheme.typography.bodyLarge); if (t != null) Note(t.artists.joinToString(", ")) } }; Line() } }
     }
     if (dialog == "move") AlertDialog({ dialog = "" }, confirmButton = { Quiet(str(R.string.cancel), { dialog = "" }) }, title = { Text(many(R.plurals.move_songs, here.size), style = MaterialTheme.typography.headlineSmall) }, shape = MaterialTheme.shapes.large,
