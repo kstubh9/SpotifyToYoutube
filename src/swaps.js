@@ -169,7 +169,7 @@ module.exports = ({ client, transport, memory, nap, host, journal, add }) => {
         if (S.set !== set || S.there !== !mine || !journal(id).some(r => r.type === 'swapIn' && r.key === x.id && !!r.back === back)) { log({ type: 'swapIn', set, there: !mine }); S = now(); }
         const h = history(x.run);
         if (mine && !(h.own.get(x.key) || new Map()).has(set)) add(x.run, { type: 'claim', t: host.now(), key: x.key, own: [[into.videoId, set]] });       // undoing that run takes the new version with it
-        if (doubt && !S.there) add(x.run, { type: 'doubt', t: host.now(), key: x.key, vids: [into.videoId] });                                                    // so that undo can say that it stays
+        if (doubt && !journal(x.run).some(r => r.type === 'doubt' && r.key === x.key && r.vids.includes(into.videoId))) add(x.run, { type: 'doubt', t: host.now(), key: x.key, vids: [into.videoId] });   // so that undo can say that it stays
         tell(runs, x.list, back ? [x.set, F.set].filter(Boolean) : [x.set], into.videoId); await remember(x.uri, into, out);
         if (!old) return end('done');
         act = old;

@@ -4,6 +4,7 @@ import android.content.Context
 import android.webkit.WebView
 import androidx.test.core.app.ApplicationProvider
 import app.cratehop.contract.*
+import app.cratehop.matches.VersionSwaps
 import app.cratehop.contract.YtmPage.Reply
 import app.cratehop.data.Db
 import kotlin.random.Random
@@ -121,7 +122,7 @@ class LiveMusic(private val clock: VClock) : YtmPage {
 }
 
 /** A phone whose process can die; the database file, Spotify and YouTube Music stay. */
-class Handset(private val mood: MoodSorter? = null) {
+class Handset(private val mood: MoodSorter? = null, private val swaps: Boolean = false) {
     val context: Context = ApplicationProvider.getApplicationContext(); val file = "h${System.nanoTime()}.db"
     val clock = VClock(); val music = LiveMusic(clock); val spotify = FakeSpotify(); val background = FakeBackground(); var killer = Killer()
     private var scope = CoroutineScope(SupervisorJob() + Dispatchers.Default); private var seed = 1
@@ -130,7 +131,7 @@ class Handset(private val mood: MoodSorter? = null) {
     fun boot(at: Int = -1): RealCratehop {
         if (::app.isInitialized) stop()
         killer = Killer(); music.killer = killer; scope = CoroutineScope(SupervisorJob() + Dispatchers.Default); val rnd = Random(seed++); val k = killer
-        app = RealCratehop(context, spotify, music, mood, scope = scope, db = Db(context, file), clock = clock, random = rnd::nextDouble, background = { background })
+        app = RealCratehop(context, spotify, music, mood, swapper = if (swaps) VersionSwaps() else Swaps.None, scope = scope, db = Db(context, file), clock = clock, random = rnd::nextDouble, background = { background })
         runBlocking { app.loaded.first { it } }; k.at = at; app.db.step = { k.tick() }
         return app
     }
