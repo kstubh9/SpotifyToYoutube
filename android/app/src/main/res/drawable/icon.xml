@@ -1,6 +1,6 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-  <path android:fillColor="#101614" android:pathData="M0,0h108v108h-108z"/>
-  <path android:fillColor="#5BE49B" android:pathData="M30,46h48v32h-48z"/>
-  <path android:fillColor="#101614" android:pathData="M40,56h28v6h-28z"/>
-  <path android:fillColor="#5BE49B" android:pathData="M36,38h36v4h-36z"/>
+<!-- One-colour crate for notifications. The launcher icon is mipmap/ic_launcher. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+  <path android:fillColor="#FFFFFF" android:pathData="M3,6h6v5h-6z"/>
+  <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M11,2h10v9h-10zM16,4a2.5,2.5 0 1,0 0,5a2.5,2.5 0 1,0 0,-5z"/>
+  <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M1.5,12.5h21v9.5h-21zM9,15a1.2,1.2 0 0,0 0,2.4h6a1.2,1.2 0 0,0 0,-2.4z"/>
 </vector>

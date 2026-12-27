@@ -40,7 +40,7 @@ function planned(pair, memory) {
   const resolved = {}, ids = new Set(((pair.ytm && pair.ytm.tracks) || []).map(t => t.videoId));
   for (const s of pair.sources) for (const t of s.tracks) { const m = memoryOf(t, memory); if (t.uri && m && m.status === 'match') resolved[t.uri] = m.hit; }
   const add = Pairing.planAdditions(pair, { resolved });
-  add.byHand = add.toAdd.filter(x => { const m = memoryOf(x.track, memory); return m && m.hit && ids.has(m.hit.videoId); });
+  add.byHand = add.toAdd.filter(x => { const m = memoryOf(x.track, memory); return m && m.hit && [m.hit.videoId, ...(m.was || [])].some(v => ids.has(v)); }); // was: versions it was exchanged for elsewhere
   add.toAdd = add.toAdd.filter(x => !add.byHand.includes(x));
   return add;
 }
@@ -93,10 +93,12 @@ function transport(yt, notes, sleep) {
       const wide = Matcher.pickBest(tr, await look(Matcher.buildQueries(tr)[0].query, null));
       const official = x => [x, ...(x.alternatives || [])].find(y => y.candidate && y.candidate.resultType === 'song');
       const best = wide.status === 'match' ? wide : (r.status === 'unsure' && official(r)) || (wide.status === 'unsure' && official(wide)) || (r.status === 'none' ? wide : r);
-      r = { status: best.status || 'unsure', candidate: best.candidate, reasons: best.reasons };
+      r = { status: best.status || 'unsure', candidate: best.candidate, reasons: best.reasons, alternatives: [...(r.alternatives || []), r, wide, ...(wide.alternatives || [])] };
     }
     const slim = c => c && { videoId: c.videoId, title: c.title, artists: c.artists, album: c.album, durationMs: c.durationSec ? c.durationSec * 1000 : null, videoType: c.videoType };
+    const seen = new Set([r.candidate && r.candidate.videoId]), others = r.status === 'unsure' ? (r.alternatives || []).map(x => slim(x.candidate)).filter(c => c && !seen.has(c.videoId) && seen.add(c.videoId)).slice(0, 5) : [];
     const out = { status: r.status, hit: slim(r.candidate), why: (r.reasons || []).filter(x => /^doubt/.test(x)).join('; ').replace(/doubt: /g, '') };
+    if (others.length) out.others = others;                       // shown to the person next to the suggestion
     await notes.put('s2:' + key, out);
     return out;
   };
@@ -129,4 +131,4 @@ function transport(yt, notes, sleep) {
     deletePlaylist: id => translated(() => yt.call('playlist/delete', { playlistId: id })),
   };
 }
-module.exports = { YTM, Pairing, Runner, scan, makePlan, compare, transport };
+module.exports = { YTM, Pairing, Runner, scan, makePlan, compare, transport, planned, memoryOf };

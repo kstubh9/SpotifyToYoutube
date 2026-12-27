@@ -10,10 +10,18 @@ Read `docs/APP_PLAN.md` first. Times are UTC (the person is at UTC+5:30).
 
 - 22:04 Virtual phones work on GitHub: the skeleton opens on Android 8, 10, 13, 14 and 16. Android 17 still to add.
 
-- 22:10 Agent 1 (Spotify) merged: 30 app tests, 19 script tests. Its hidden page still needs a run on a virtual phone.
+- 22:08 Agent 1 (Spotify) merged: 30 app tests, 19 script tests. Its hidden page still needs a run on a virtual phone.
+
+- 22:09 Agent 2 (YouTube Music) merged: 34 app tests, 27 script tests. Not yet run in a real Android WebView.
+
+- 22:24 Agent 4 (Interface) merged: every screen, 25 tests, 310 rendered images. 2-3 taps after sign-in. Runs on sample data until the engine is in.
+
+- 22:27 Release script works: signed, minified, 4.8 MB, not debuggable. The key is outside the repo.
+
+- 22:31 Interface follow-up merged (agent reports 96 of 96 app tests).
 
 ## Next
-- Wave 1 still running: YouTube Music, Engine, Interface. Wave 2 started early with Mood. Then Matches (listen, fix versions), then integration.
+- Still running: Mood (5), Phones (8), Data loss (7), Privacy (10). Then Design (9), fixes, release.
 
 ## Decisions
 - One Gradle module with a package per part, not six modules: simpler, faster builds.
@@ -21,4 +29,18 @@ Read `docs/APP_PLAN.md` first. Times are UTC (the person is at UTC+5:30).
 - Google's mirror of Maven Central comes first, because Central limits downloads from this machine's shared address.
 - Never re-download Robolectric's Android jars here; use `/opt/robolectric` (Android 14 and 16).
 
+- 22:39 Agent 3 (Engine) merged and wired to the real parts and screens: 143 of 143 app tests on the merged code. Not yet run on a virtual phone.
+
+- 23:19 Agent 6 (Matches) merged: listening, approvals, version swaps. 165 of 165 app tests on the merged code. Data-loss agent is reviewing the swap code.
+
+## Notes for the lead
+- Agents used so far: 1 Spotify, 2 YouTube Music, 3 Engine, 4 Interface, 5 Mood, 8 Phones. Still to start: 6 Matches (after Engine), then 7 Data loss, 9 Design, 10 Privacy.
+- Each agent works in `.claude/worktrees/agent-*`, branch `worktree-agent-*`. New worktrees start from an old commit: tell the agent to merge this branch first.
+- Agent 8 pushes to this branch itself, so fetch and merge before pushing.
+- Signing key and password are in the session's scratchpad under `keep/`. Send both to the person with the final app. Build with `android/release.sh`.
+- Delivery: commit the APK, give the raw.githubusercontent.com link pinned to that commit, and attach it in the chat. No GitHub release.
+- Final app: raise versionCode, check that no debug wiring or sample data is in the release build.
+
 ## Credit limits and resumes
+- 22:35 Hourly wake-up arrived as planned. No credit limit so far, no paid extra usage.
+- Credit limit 1: reached some time after 23:19, reset at 00:40, work resumed at 01:35 by the hourly wake-up (the container had restarted; nothing was lost). Four agents were cut off and continued: Mood, Phones, Data loss, Privacy. Next reset 06:30. No paid extra usage.
