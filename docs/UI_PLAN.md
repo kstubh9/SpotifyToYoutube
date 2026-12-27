@@ -59,3 +59,9 @@ Copying, matching, journal, undo and their tests stay as they are. Text at 200%,
 4. App tests, a full copy on a virtual phone, then version 2.1.0 as an update.
 
 One worker, no swarm: the screens share the same parts.
+
+## Third round
+- The owner likes the design and wants stronger, blurrier glass. New preview: blurred cover art behind every screen, more see-through panels with bright edges, bending near the edge, tab marker that stretches like a drop. Lists sit in glass panels too.
+- Cost: blur over a full screen uses the graphics chip. Blur each background once and keep it as a picture; no live blur while the app is in the background; measure scrolling on a real phone.
+- Text on glass over any cover: the panel gets more solid until the contrast is 4.5:1.
+- Name should say what the app does and fit more services and both directions later (YouTube Music to Spotify, Apple Music). Brand names cannot be in the title: YouTube's rules forbid it, Google Play restricts it. Use them in the store description only.

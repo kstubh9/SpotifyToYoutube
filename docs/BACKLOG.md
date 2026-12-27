@@ -15,6 +15,7 @@ Nothing here is being built yet.
 - The owner does not like the current design. Collect what is wrong, screen by screen, and examples they like, before redesigning.
 
 ## Known
+- Later: YouTube Music to Spotify, and Apple Music. Not studied yet. Keep service names out of new code where it costs nothing.
 - "Sort by mood" is only offered while a playlist has songs left to add. Add it to the home screen.
 - "0 of N songs" during the look-up looks like nothing happens. Show the look-up as progress.
 - Remember songs the person skipped, also from the browser version.
