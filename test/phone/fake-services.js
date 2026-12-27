@@ -79,7 +79,8 @@ function answer(w, host, url, req, body) {
   if (host === 'open.spotifycdn.com' || host === 'api-partner.spotify.com' || host === 'spclient.wg.spotify.com')
     return player.fetch(url.href, { body }).then(async (r) => ({ status: r.status, type: host === 'open.spotifycdn.com' ? 'text/javascript' : 'application/json',
       // The pretend player asks for a token and then sends one request, as the real one does.
-      body: host !== 'open.spotifycdn.com' ? await r.text() : `var x={l:class{}};${await r.text()};fetch('/api/token?reason=init').then(r=>r.json()).then(t=>fetch('https://api-partner.spotify.com/pathfinder/v2/query',{method:'POST',headers:{authorization:'Bearer '+t.accessToken,'client-token':'c','app-platform':'WebPlayer','content-type':'application/json;charset=UTF-8'},body:JSON.stringify({operationName:'libraryV3',variables:{extra:1},extensions:{persistedQuery:{version:1,sha256Hash:'${'0'.repeat(64)}'}}})}))` }));
+      body: host !== 'open.spotifycdn.com' ? (await r.text()).replace(/"totalMilliseconds":18\d{4}\b/g, '"totalMilliseconds":200000') :   // as long as on YouTube Music, or the app rightly asks
+        `var x={l:class{}};${await r.text()};fetch('/api/token?reason=init').then(r=>r.json()).then(t=>fetch('https://api-partner.spotify.com/pathfinder/v2/query',{method:'POST',headers:{authorization:'Bearer '+t.accessToken,'client-token':'c','app-platform':'WebPlayer','content-type':'application/json;charset=UTF-8'},body:JSON.stringify({operationName:'libraryV3',variables:{extra:1},extensions:{persistedQuery:{version:1,sha256Hash:'${'0'.repeat(64)}'}}})}))` }));
   // --- Google
   if (host === 'accounts.google.com') {
     if (p === '/ServiceLogin') return html('Fake Google sign in', form('/password', ['email'], 'Next'));
