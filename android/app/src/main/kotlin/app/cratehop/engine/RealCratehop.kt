@@ -493,10 +493,13 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
             r.paused || (r.need != null && r.need != Need.NETWORK.name) -> Status(Phase.PAUSED, r.stop ?: "Paused", DETAILS[r.stop], done = p.done, total = p.total, needs = r.need?.let(Need::valueOf))
             maxOf(hold, r.resumeAt) > now -> Status(Phase.WAITING, if (hold > now) "YouTube asked for a break" else r.stop ?: "Waiting", "Cratehop carries on by itself. You can close the app.", done = p.done, total = p.total,
                 resumesAt = maxOf(hold, r.resumeAt), needs = if (r.need != null) Need.NETWORK else Need.NONE_WAITING_ON_YOUTUBE)
+            // Android ends the transfer job itself when the connection is lost, before any request can fail.
+            offline() -> Status(Phase.WAITING, "No internet connection", "Cratehop carries on by itself. You can close the app.", done = p.done, total = p.total, needs = Need.NETWORK)
             else -> Status(Phase.RUNNING, "Carrying on in a moment", done = p.done, total = p.total)
         }
     }
 
+    private fun offline() = app.getSystemService(android.net.ConnectivityManager::class.java)?.let { it.activeNetwork == null } ?: false
     @Volatile private var shown = JProgress()
     private var speedAt = 0L; private var speedLooked = 0
     private fun progress(p: JProgress) {

@@ -38,7 +38,7 @@ class ScreenOffTest {
         Rig.ready(); phase("screen on", 30.0)
         shell("dumpsys battery unplug"); if (power.isInteractive) shell("input keyevent 26"); delay(1500); assertFalse(power.isInteractive)
         phase("screen off", seconds)
-        say("force-idle: " + shell("cmd deviceidle force-idle")); delay(2000); say("deep: ${shell("cmd deviceidle get deep")}, idle mode ${power.isDeviceIdleMode}")
+        shell("cmd deviceidle enable"); say("force-idle: " + shell("cmd deviceidle force-idle")); delay(2000); say("deep: ${shell("cmd deviceidle get deep")}, idle mode ${power.isDeviceIdleMode}")
         phase("screen off, forced idle", seconds)
         val lock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "cratehop:rig").apply { acquire(3_600_000) }
         try { phase("screen off, forced idle, kept awake", seconds) } finally { lock.release() }

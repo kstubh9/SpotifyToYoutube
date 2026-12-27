@@ -30,7 +30,7 @@ class BackgroundTest {
     @Before fun workManager() { if (!WorkManager.isInitialized()) WorkManager.initialize(app, Configuration.Builder().build()) }
     @Test fun aTransferIsAUserInitiatedJob() {
         b.begin(); val j = app.getSystemService(JobScheduler::class.java).allPendingJobs.single { it.service.className == TransferJob::class.java.name }
-        assertTrue(j.isUserInitiated); assertTrue(j.estimatedNetworkUploadBytes > 0 && j.estimatedNetworkDownloadBytes > 0); assertTrue(j.requiredNetwork!!.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET))
+        assertTrue(j.isUserInitiated); assertTrue("goes on after a restart", j.isPersisted); assertTrue(j.estimatedNetworkUploadBytes > 0 && j.estimatedNetworkDownloadBytes > 0); assertTrue(j.requiredNetwork!!.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET))
         assertEquals(TimeUnit.MINUTES.toMillis(15), work(AndroidBackground.WATCH).single().periodicityInfo!!.repeatIntervalMillis)
     }
     @Test fun theManifestKnowsThem() {
