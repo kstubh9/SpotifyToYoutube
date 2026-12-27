@@ -1,5 +1,11 @@
 package app.cratehop.ui
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.ime
+import android.text.BidiFormatter
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -84,9 +90,11 @@ import app.cratehop.contract.Cratehop
 import app.cratehop.contract.Notice
 import kotlinx.coroutines.delay
 
-@Composable internal fun str(@StringRes id: Int, vararg a: Any) = stringResource(id, *a)
+@Composable internal fun str(@StringRes id: Int, vararg a: Any) = stringResource(id, *whole(a))
 /** Plural with the number first; more arguments follow it. */
-@Composable internal fun many(@PluralsRes id: Int, n: Int, vararg more: Any) = pluralStringResource(id, n, n, *more)
+@Composable internal fun many(@PluralsRes id: Int, n: Int, vararg more: Any) = pluralStringResource(id, n, n, *whole(more))
+/** A name written right to left keeps its place in an English sentence. */
+private fun whole(a: Array<out Any>) = Array(a.size) { i -> a[i].let { if (it is String) BidiFormatter.getInstance(false).unicodeWrap(it) else it } }
 
 /** Where [Page] finds the newest notice. Set once, at the top of the app. */
 internal val LocalCrate = staticCompositionLocalOf<Cratehop?> { null }
@@ -106,12 +114,12 @@ internal val LocalCrate = staticCompositionLocalOf<Cratehop?> { null }
 @Composable internal fun Page(title: String, intro: String? = null, onBack: (() -> Unit)? = null, state: LazyListState = rememberLazyListState(), actions: @Composable RowScope.() -> Unit = {},
     bottom: (@Composable ColumnScope.() -> Unit)? = null, roomy: Boolean = false, bar: (@Composable () -> Unit)? = null, mine: (Notice) -> Boolean = { false }, content: LazyListScope.() -> Unit) = Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
     BoxWithConstraints {
-        val short = maxHeight < 420.dp && LocalDensity.current.fontScale < 1.3f; val pinned = maxHeight / LocalDensity.current.fontScale >= if (roomy) 380.dp else 300.dp; val edge = if (maxWidth < 360.dp) 16.dp else 20.dp; val side = maxOf(edge, (maxWidth - 600.dp) / 2)
+        val short = maxHeight < 420.dp && LocalDensity.current.fontScale < 1.3f; val typing = with(LocalDensity.current) { WindowInsets.ime.getBottom(this).toDp() }; val pinned = (maxHeight - typing) / LocalDensity.current.fontScale >= if (roomy) 380.dp else 300.dp; val edge = if (maxWidth < 360.dp) 16.dp else 20.dp; val side = maxOf(edge, (maxWidth - 600.dp) / 2)
         val safe = WindowInsets.safeDrawing.asPaddingValues(); val dir = LocalLayoutDirection.current; val start = maxOf(side, safe.calculateStartPadding(dir) + edge); val end = maxOf(side, safe.calculateEndPadding(dir) + edge)
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().padding(top = safe.calculateTopPadding()).padding(start = start - 12.dp, end = end - 12.dp).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (onBack != null) IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, str(R.string.back)) }
-                if (short) Text(title, Modifier.weight(1f).padding(start = if (onBack == null) 12.dp else 4.dp).semantics { heading() }, style = MaterialTheme.typography.headlineSmall) else Spacer(Modifier.weight(1f)); actions()
+                if (short) Text(title, Modifier.weight(1f).padding(start = if (onBack == null) 12.dp else 4.dp).semantics { heading() }, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.headlineSmall) else Spacer(Modifier.weight(1f)); actions()
             }
             val inline = bottom != null && !pinned
             LazyColumn(Modifier.weight(1f).fillMaxWidth(), state, PaddingValues(start, 0.dp, end, 24.dp + if (bottom == null || inline) safe.calculateBottomPadding() else 0.dp)) {
@@ -161,17 +169,20 @@ enum class Tone { PLAIN, ATTENTION, BAD }
         content?.invoke(this) } }
 }
 
+/** The label says what the button is about, for when its row is not in sight: "Undo: Gym". The visible word comes first, for voice control. */
+@Composable internal fun Modifier.about(action: String, what: String): Modifier { val label = str(R.string.labelled, action, what); return semantics { contentDescription = label } }
+
 /** Nothing here yet, or nothing left to do. */
 @Composable internal fun Nothing(title: String, body: String, modifier: Modifier = Modifier, content: (@Composable ColumnScope.() -> Unit)? = null) = Column(modifier.fillMaxWidth().padding(vertical = 24.dp), Arrangement.spacedBy(12.dp)) {
-    Text(title, style = MaterialTheme.typography.headlineSmall); Body(body); content?.invoke(this) }
+    Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall); Body(body); content?.invoke(this) }
 
-@Composable internal fun Busy(label: String, detail: String? = null, progress: Float? = null, modifier: Modifier = Modifier) = Column(modifier.fillMaxWidth().padding(vertical = 16.dp).semantics { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(12.dp)) {
-    Spines(progress, label, height = 56.dp); Text(label, style = MaterialTheme.typography.titleMedium); if (detail != null) Note(detail) }
+@Composable internal fun Busy(label: String, detail: String? = null, progress: Float? = null, modifier: Modifier = Modifier) = Column(modifier.fillMaxWidth().padding(vertical = 16.dp), Arrangement.spacedBy(12.dp)) {
+    Spines(progress, label, height = 56.dp); Text(label, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.titleMedium); if (detail != null) Note(detail) }
 
 /** Asks before anything that removes or stops. The confirm button says what happens. */
 @Composable internal fun Ask(title: String, body: String, confirm: String, onConfirm: () -> Unit, onClose: () -> Unit, danger: Boolean = true, cancel: String = str(R.string.cancel)) = AlertDialog(onClose,
     confirmButton = { Quiet(confirm, { onClose(); onConfirm() }, danger = danger) }, dismissButton = { Quiet(cancel, onClose) }, title = { Text(title, style = MaterialTheme.typography.headlineSmall) },
-    text = { Text(body, style = MaterialTheme.typography.bodyLarge) }, shape = MaterialTheme.shapes.large)
+    text = { Text(body, Modifier.verticalScroll(rememberScrollState()), style = MaterialTheme.typography.bodyLarge) }, shape = MaterialTheme.shapes.large)
 
 @Composable internal fun SearchField(value: String, onChange: (String) -> Unit, label: String) {
     val focus = LocalFocusManager.current

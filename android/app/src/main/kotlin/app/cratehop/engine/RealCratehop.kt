@@ -382,7 +382,7 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
                 for (s in db.runs()) if (s.kind == Run.Kind.SWAP.name) { val mine = s.swapList().filter { x -> x.run == r.id && gone.any { it.key == x.key } }.map { it.id }.toSet()
                     if (mine.isNotEmpty()) db.change(s.id) { x -> x.copy(rows = data.encodeToString(x.rowList().map { if (it.key in mine) it.copy(undone = true) else it })) } }
             }
-            last = Status(Phase.DONE, "Undone", listOfNotNull(if (a.left == 0) "The songs and playlists from that transfer were taken back." else "${some(a.left, "song")} stayed: you added them again yourself, or YouTube Music changed them so that Cratehop cannot tell. Everything else was taken back.",
+            last = Status(Phase.DONE, "Undone", listOfNotNull(if (a.left == 0) "Cratehop took back what it had added." else "${some(a.left, "song")} stayed: you added them again yourself, or YouTube Music changed them so that Cratehop cannot tell. Everything else was taken back.",
                 if (r.stop == REST) "$REST. Read your playlists again to go on with it." else null).joinToString("\n")); return "done" to null
         }
         val plan = if (r.planned) data.parseToJsonElement(db.plan(r.id)!!).jsonObject else planFor(js, r)
@@ -528,10 +528,13 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
             r.paused || (r.need != null && r.need != Need.NETWORK.name) -> Status(Phase.PAUSED, r.stop ?: "Paused", DETAILS[r.stop], done = p.done, total = p.total, needs = r.need?.let(Need::valueOf))
             maxOf(hold, r.resumeAt) > now -> Status(Phase.WAITING, if (hold > now) "YouTube asked for a break" else r.stop ?: "Waiting", "Cratehop carries on by itself. You can close the app.", done = p.done, total = p.total,
                 resumesAt = maxOf(hold, r.resumeAt), needs = if (r.need != null) Need.NETWORK else Need.NONE_WAITING_ON_YOUTUBE)
+            // Android ends the transfer job itself when the connection is lost, before any request can fail.
+            offline() -> Status(Phase.WAITING, "No internet connection", "Cratehop carries on by itself. You can close the app.", done = p.done, total = p.total, needs = Need.NETWORK)
             else -> Status(Phase.RUNNING, "Carrying on in a moment", done = p.done, total = p.total)
         }
     }
 
+    private fun offline() = app.getSystemService(android.net.ConnectivityManager::class.java)?.let { it.activeNetwork == null } ?: false
     @Volatile private var shown = JProgress()
     private var speedAt = 0L; private var speedLooked = 0
     private fun progress(p: JProgress) {
@@ -564,7 +567,7 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
     private fun begin() { showResting(); background.begin() }
     override fun stopForGood() { act {
         db.tx { db.runs().filter { it.pending }.forEach { r -> db.change(r.id) { if (it.undo != null) it.copy(undo = null, paused = false) else it.copy(open = false, finished = clock.now(), paused = false, need = null, stop = "Stopped by you") } } }
-        last = Status(Phase.DONE, "Stopped", "What was added so far stays. You can undo it in the history.")
+        last = Status(Phase.DONE, "Stopped", "What was added so far stays. You can undo it in History.")
         if (gate.isLocked) halt() else showResting(); background.wakeAt(null); show()
     } }
     /** The system stopped our background work and will not let us start it again by ourselves. */
@@ -579,7 +582,7 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
         if (r.open || gate.isLocked) halt()
         show(); begin()
     } }
-    override fun restore(runId: String) = act { if (db.run(runId) == null) say("There is no backup of that transfer", runId, true) else { addRun(Run.Kind.RESTORE, Prep(from = runId)); show(); begin() } }
+    override fun restore(runId: String) = act { if (db.run(runId) == null) say("There is no backup for this", runId, true) else { addRun(Run.Kind.RESTORE, Prep(from = runId)); show(); begin() } }
     /** Joins the swaps that are still being worked on, and is written down only once. */
     private fun queueSwap(x: SwapRec) = db.tx {
         val open = db.runs().filter { it.kind == Run.Kind.SWAP.name && it.open }
@@ -746,7 +749,7 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
         e is SourceException && e.kind == SourceException.Kind.SIGNED_OUT -> if (e.message == SIGN_IN_YTM) Status(Phase.PAUSED, SIGN_IN_YTM, needs = Need.SIGN_IN_YTM) else Status(Phase.PAUSED, "Sign in to Spotify again", needs = Need.SIGN_IN_SPOTIFY)
         e is android.database.sqlite.SQLiteException -> Status(Phase.PAUSED, NO_ROOM, DETAILS[NO_ROOM])
         e is SourceException && e.kind == SourceException.Kind.OFFLINE -> Status(Phase.PAUSED, "No internet connection", e.message, needs = Need.NETWORK)
-        e is SourceException -> Status(Phase.PAUSED, "That did not work", e.message)
+        e is SourceException -> Status(Phase.PAUSED, "That didn’t work", e.message)
         e is JsStop && e.code == "signedOut" -> Status(Phase.PAUSED, SIGN_IN_YTM, needs = Need.SIGN_IN_YTM)
         e is JsStop && e.code == "account" -> Status(Phase.PAUSED, "A different YouTube Music account is signed in", needs = Need.WRONG_ACCOUNT)
         e is JsStop && e.code == "network" -> Status(Phase.PAUSED, "No answer from YouTube Music", "Check your connection and try again.", needs = Need.NETWORK)
@@ -781,9 +784,9 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
         @Volatile var current: RealCratehop? = null; private set
         private const val NO_ROOM = "Your phone could not save the backup"; private const val REST = "The rest of that transfer was stopped"
         private const val SIGN_IN_YTM = "Sign in to YouTube Music again"
-        private val DETAILS = mapOf("Paused" to "Nothing is lost. It goes on where it stopped.", "A different YouTube Music account is signed in" to "Switch back to the account this transfer was started with.",
-            "Songs disappeared from one of your playlists" to "Cratehop never removes songs in a transfer. If it was you, just carry on.", NO_ROOM to "Without a backup nothing is changed. Free some space, then carry on.",
-            "YouTube refused this account" to "Open YouTube Music and check that your account works, then carry on.")
+        private val DETAILS = mapOf("Paused" to "Nothing is lost. It goes on where it stopped.", "A different YouTube Music account is signed in" to "Switch back to the account this was started with.",
+            "Songs disappeared from one of your playlists" to "Cratehop never removes songs when it copies. If you removed them, just try again.", NO_ROOM to "Without a backup nothing is changed. Free some space, then try again.",
+            "YouTube refused this account" to "Open YouTube Music and check that your account works, then try again.")
         private fun words(kind: String) = when (Run.Kind.valueOf(kind)) { Run.Kind.SYNC -> "Adding new songs from Spotify" to "Added # from Spotify"; Run.Kind.APPROVED -> "Adding the songs you approved" to "Added # you approved"
             Run.Kind.RESTORE -> "Bringing songs back" to "Brought back #"; Run.Kind.SWAP -> "Putting in better versions" to "Swapped #"; else -> "Adding your songs" to "Added #" }
         private fun some(n: Int, what: String) = "%,d %s".format(n, if (n == 1) what else what + "s")

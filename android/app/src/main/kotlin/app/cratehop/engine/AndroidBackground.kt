@@ -70,7 +70,7 @@ class AndroidBackground(private val app: Context) : Background {
     }
     @RequiresApi(34) private fun job() = JobInfo.Builder(1, ComponentName(app, TransferJob::class.java)).setUserInitiated(true)
         .setRequiredNetwork(NetworkRequest.Builder().addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).addCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED).build())
-        .setEstimatedNetworkBytes(50L shl 20, 5L shl 20).build()
+        .setEstimatedNetworkBytes(50L shl 20, 5L shl 20).setPersisted(true).build()                 // persisted: also goes on after a restart of the phone
     private fun slice() { work.enqueueUniqueWork(SLICE, ExistingWorkPolicy.APPEND_OR_REPLACE, OneTimeWorkRequestBuilder<GoOnWorker>().setConstraints(online()).build()) }
     private fun online() = Constraints.Builder().setRequiredNetworkType(if (RealCratehop.current?.onlyOverWifi() == true) NetworkType.UNMETERED else NetworkType.CONNECTED).build()
 
@@ -101,7 +101,7 @@ class AndroidBackground(private val app: Context) : Background {
     override fun tell(news: String) = manager().notify(2, builder(NEWS).setContentText(news).setStyle(Notification.BigTextStyle().bigText(news)).setAutoCancel(true).build())
 
     private fun manager() = app.getSystemService(NotificationManager::class.java).also {
-        it.createNotificationChannel(NotificationChannel(PROGRESS, "Transfer in progress", NotificationManager.IMPORTANCE_LOW)); it.createNotificationChannel(NotificationChannel(NEWS, "Results", NotificationManager.IMPORTANCE_LOW)) }
+        it.createNotificationChannel(NotificationChannel(PROGRESS, "Copying", NotificationManager.IMPORTANCE_LOW)); it.createNotificationChannel(NotificationChannel(NEWS, "Results", NotificationManager.IMPORTANCE_LOW)) }
     private fun builder(channel: String) = Notification.Builder(app, channel).setSmallIcon(R.drawable.icon).setContentTitle("Cratehop")
         .setContentIntent(app.packageManager.getLaunchIntentForPackage(app.packageName)?.let { PendingIntent.getActivity(app, 0, it, PendingIntent.FLAG_IMMUTABLE) })
     fun ongoing(s: Status): Notification { manager()
@@ -143,6 +143,7 @@ internal class Worker(private val app: Context) {
         w.run { jobFinished(params, false) }
         return true
     }
+    override fun onNetworkChanged(params: JobParameters) = Unit             // the page finds the new way out by itself
     /** drive() stops at the next safe point and Worker plans what comes next, so Android need not repeat the job. */
     override fun onStopJob(params: JobParameters): Boolean {
         val c = RealCratehop.current ?: return false
