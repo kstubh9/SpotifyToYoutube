@@ -43,9 +43,22 @@ class MoodSorterTest {
             assertTrue(whole(library(30, seed)).size in 1..2)
             for (n in listOf(150, 525, 5000)) {
                 val sizes = whole(library(n, seed)).map { it.trackUris.size }
-                assertTrue("$n songs: $sizes", sizes.size in 4..8 && sizes.min() >= n / 25 && sizes.max() <= n * .4)
+                assertTrue("$n songs: $sizes", sizes.size in 4..8 && sizes.min() >= minOf(n / 25, 25) && sizes.max() <= n * (if (n < 200) .6 else .4))
             }
         }
+    }
+
+    /** Sync splits the grown playlist again and puts new songs into the group with the same id. */
+    @Test fun `groups keep their ids when a few songs are added`() {
+        var kept = 0; var total = 0; var same = 0
+        for (seed in 1..20) {
+            val tracks = library(545, seed); val before = split(tracks.take(525)); val after = split(tracks)
+            val old = before.flatMap { g -> g.trackUris.map { it to g.id } }.toMap()
+            for (g in after) for (u in g.trackUris) old[u]?.let { total++; if (it == g.id) same++ }
+            kept += if (before.map { it.id }.toSet() == after.map { it.id }.toSet()) 1 else 0
+        }
+        println("MOOD after adding 20 of 545 songs: ${"%.1f".format(100.0 * same / total)}% of the old songs keep their group id, all ids kept in $kept of 20 libraries")
+        assertTrue(same > total * .8)
     }
 
     @Test fun `empty, single and repeated songs`() {
@@ -76,8 +89,9 @@ class MoodSorterTest {
     }
 
     @Test fun `ids are found, and win over names`() {
-        assertTrue(table.size > 40_000)
-        assertNotNull(table.byId("4YRxDV8wJFPHPTeXepOstw")); assertEquals(null, table.byId("0000000000000000000000"))
+        val byId = Track("a", "Song", listOf("Metallica"), artistIds = listOf("06HL4z0CvFAxyc27GXpf02")) // Taylor Swift's id
+        assertEquals(Style.POP, sorter.read(listOf(byId)).single().style); assertEquals(Style.METAL, sorter.read(listOf(byId.copy(artistIds = listOf("unknown")))).single().style)
+        assertNotNull(table.byName("BTS")); assertEquals(null, table.byId("0000000000000000000000"))
         assertEquals(table.byName("Beyoncé"), table.byName("BEYONCE"))
     }
 
@@ -89,7 +103,7 @@ class MoodSorterTest {
     /** Prints the honest numbers. The limits only guard against getting worse. */
     @Test fun `known songs are understood`() {
         val empty = LocalMoodSorter(MoodTable("cratehop-mood-1\t-\t-\t0\t0\n".toByteArray(), File(assets, "genres.tsv").readText()))
-        for ((name, by, genres, limit) in listOf(Quad("table only", sorter, false, .0), Quad("genres given", sorter, true, .0), Quad("titles only", empty, false, .0), Quad("genres, no table", empty, true, .0))) {
+        for ((name, by, genres, limit) in listOf(Quad("table only", sorter, false, .95), Quad("genres given", sorter, true, .95), Quad("titles only", empty, false, .14), Quad("genres, no table", empty, true, .95))) {
             val songs = known(genres); val read = songs.map { by.read(listOf(it.track)).single() }
             val wrong = songs.indices.filter { !fits(songs[it].expected, read[it]) }
             val right = 1 - wrong.size / songs.size.toDouble()

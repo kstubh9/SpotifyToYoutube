@@ -3,6 +3,7 @@ package app.cratehop.mood
 import android.content.Context
 import app.cratehop.contract.MoodGroup
 import app.cratehop.contract.Track
+import app.cratehop.engine.MoodSorter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.sqrt
@@ -13,10 +14,12 @@ import kotlin.math.sqrt
  * 2. Songs in the same spot form a cell, and the closest cells are joined until 4 to 8 groups remain.
  * 3. Songs nothing is known about go where their neighbours in the playlist went.
  */
-class LocalMoodSorter(private val table: MoodTable) {
-    constructor(context: Context) : this(MoodTable(context))
+class LocalMoodSorter(load: () -> MoodTable) : MoodSorter {
+    constructor(table: MoodTable) : this({ table })
+    constructor(context: Context) : this({ MoodTable(context) })
+    private val table by lazy(load)
 
-    suspend fun split(tracks: List<Track>): List<MoodGroup> = withContext(Dispatchers.Default) { sort(tracks) }
+    override suspend fun split(tracks: List<Track>): List<MoodGroup> = withContext(Dispatchers.Default) { sort(tracks) }
 
     /** What the sorter thinks of one song. known is false when nothing at all was found. */
     internal class Song(val index: Int, val style: Style?, val second: Style?, val lang: Lang?, val energy: Double?, val push: Double = .0) {
@@ -118,7 +121,7 @@ class LocalMoodSorter(private val table: MoodTable) {
         val n = tracks.size
         val most = when { n < 24 -> 1; n < 100 -> (n / 20).coerceIn(1, 4); else -> (n / 45).coerceIn(4, 8) }
         val smallest = (n / 25).coerceIn(6, 25)
-        if (known.size < smallest * 2) return listOf(MoodGroup("mood-1", MoodNames.MIXED, tracks.map { it.uri }))
+        if (known.size < smallest * 2) return listOf(MoodGroup("mixed", MoodNames.MIXED, tracks.map { it.uri }))
         place(known)
 
         var groups = join(cells(known), most).toMutableList()
@@ -141,9 +144,20 @@ class LocalMoodSorter(private val table: MoodTable) {
         val names = MoodNames.of(groups.map { it.songs }, if (guess) emptySet() else setOf(MoodNames.MIXED))
         val near = home.copyOf()
         for (s in unknown) home[s.index] = if (guess) neighbour(near, s.index, groups) else mixed
-        return (0..mixed).map { g -> tracks.indices.filter { home[it] == g } to (names.getOrNull(g) ?: MoodNames.MIXED) }.filter { it.first.isNotEmpty() }
-            .sortedWith(compareByDescending<Pair<List<Int>, String>> { it.first.size }.thenBy { it.first.first() })
-            .mapIndexed { i, (list, name) -> MoodGroup("mood-${i + 1}", name, list.map { tracks[it].uri }) }
+        val ids = ids(groups) + "mixed"
+        return (0..mixed).map { g -> MoodGroup(ids[g], names.getOrNull(g) ?: MoodNames.MIXED, tracks.indices.filter { home[it] == g }.map { tracks[it].uri }) }
+            .filter { it.trackUris.isNotEmpty() }.sortedWith(compareByDescending<MoodGroup> { it.trackUris.size }.thenBy { it.id })
+    }
+
+    /** Says what a group is, not where it came in the list, so that a later split of the grown playlist finds the same playlist again. */
+    private fun ids(groups: List<Cluster>): List<String> {
+        val kinds = groups.map { g ->
+            val style = common(g.songs.map { it.style }) ?: Style.POP; val lang = common(g.songs.map { it.lang })
+            if (style.wordless) style.name.lowercase() else "${lang?.code ?: "en"}-${style.name.lowercase()}"
+        }
+        val result = kinds.toMutableList()
+        for ((kind, same) in groups.indices.groupBy { kinds[it] }) if (same.size > 1) same.sortedBy { groups[it].sum[STYLE_SIZE] / groups[it].songs.size }.forEachIndexed { i, g -> result[g] = "$kind-${i + 1}" }
+        return result
     }
 
     private fun halves(g: Cluster, smallest: Int): List<Cluster>? {
