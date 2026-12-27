@@ -52,6 +52,7 @@ class BackgroundTest {
     }
     @Test fun theNotificationSaysWhatHappens() {
         val n = b.ongoing(Status(Phase.RUNNING, "Adding your songs", current = "Gym", done = 5, total = 20, minutesLeft = 7)); assertEquals("Adding your songs", n.extras.getString("android.title")); assertEquals("Gym · 5 of 20 · about 7 min left", n.extras.getCharSequence("android.text").toString()); assertEquals("Pause", n.actions.single().title.toString())
+        assertEquals("5 of 20 · about 7 min left", n.publicVersion.extras.getCharSequence("android.text").toString())
         assertNull(b.ongoing(Status(Phase.WAITING, "YouTube asked for a break", resumesAt = 1)).actions)
         b.tell("Added 3 songs"); b.tell("Added 4 songs"); assertEquals(1, shadowOf(app.getSystemService(NotificationManager::class.java)).size())
     }

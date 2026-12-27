@@ -47,7 +47,7 @@
   <string name="sign_in_ytm">Sign in to YouTube Music</string>
   <string name="connect_spotify_hint">A free account works too.</string>
   <string name="connect_ytm_hint">Use the Google account you listen with.</string>
-  <string name="connect_passwords">You type your password only on Spotify’s and Google’s own pages. Everything stays on this phone. There is no Cratehop account or server.</string>
+  <string name="connect_passwords">You type your password only on official sign-in pages, with their address shown at the top. Cratehop has no server. It talks only to Spotify and YouTube Music.</string>
   <string name="use_files">Use Exportify files instead of signing in to Spotify</string>
   <string name="use_spotify_instead">Sign in to Spotify instead of using files</string>
   <plurals name="files_chosen"><item quantity="one">%d file chosen</item><item quantity="other">%d files chosen</item></plurals>
@@ -56,6 +56,8 @@
   <string name="checking_account">Checking your account</string>
   <string name="sign_in_page">%s, web page</string>
   <string name="sign_in_auto">This closes by itself once you’re in.</string>
+  <string name="page_address">Address: %s</string>
+  <string name="not_official">Cratehop only opens official sign-in pages, so this page was not opened.</string>
   <string name="try_another_way">Try another way</string>
   <string name="im_signed_in">I’m signed in</string>
   <string name="not_signed_in_yet">You’re not signed in yet. Finish on the page above, then try again.</string>
@@ -348,5 +350,7 @@
   <string name="deleting">Deleting</string>
   <string name="delete_failed">Not everything was deleted</string>
   <string name="delete_failed_body">Try again. If it keeps failing, uninstall Cratehop. That removes all its data.</string>
+  <string name="licences">Open-source licences</string>
+  <string name="licences_body">Cratehop is built with the work of these projects.</string>
   <string name="about">Cratehop is unofficial and not connected to Spotify, Google or YouTube.</string>
 </resources>

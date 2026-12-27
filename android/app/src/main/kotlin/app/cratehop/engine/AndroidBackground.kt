@@ -107,8 +107,11 @@ class AndroidBackground(private val app: Context) : Background {
     fun ongoing(s: Status): Notification { manager()
         val b = builder(PROGRESS).setContentTitle(s.headline.ifEmpty { "Cratehop" }).setOngoing(true).setOnlyAlertOnce(true)
         val time = s.resumesAt?.let { "Goes on at " + DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(it)) } ?: s.minutesLeft?.let { if (it < 60) "about $it min left" else "about ${(it + 30) / 60} h left" }
-        b.setContentText(listOfNotNull(s.current, if (s.total > 0) "${s.done} of ${s.total}" else null, time).joinToString(" · "))
+        val count = if (s.total > 0) "${s.done} of ${s.total}" else null
+        b.setContentText(listOfNotNull(s.current, count, time).joinToString(" · "))
         if (s.total > 0) b.setProgress(s.total, s.done, false)
+        // Where the person hides sensitive notifications on the lock screen: the progress without the playlist's name.
+        b.setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(builder(PROGRESS).setContentText(listOfNotNull(count, time).joinToString(" · ")).build())
         if (s.phase == Phase.RUNNING || s.phase == Phase.UNDOING) b.addAction(Notification.Action.Builder(null, "Pause", PendingIntent.getBroadcast(app, 0, Intent(app, PauseTapped::class.java), PendingIntent.FLAG_IMMUTABLE)).build())
         return b.build()
     }

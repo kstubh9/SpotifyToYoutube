@@ -212,6 +212,16 @@ class TransferTest {
         p.spotify.put(LIKED, "Liked Songs", listOf(37) + (10..29)); p.app.sync(); p.finish(); p.app.sync(); p.finish(); assertEquals(mapOf("Calm" to 10, "Loud" to 11, "Liked Songs (Spotify)" to 21), p.music.lists.values.associate { it.title to it.items.size })
     }
 
+    @Test fun syncPutsNewSongsWhereTheSorterSaysAndNotInTheLargest() = runBlocking {
+        val asked = mutableListOf<Set<String>>()
+        val p = phone(object : MoodSorter by byHalf {                      // a new split would give other ids
+            override suspend fun split(tracks: List<Track>) = byHalf.split(tracks).map { it.copy(id = it.id + tracks.size) }
+            override suspend fun place(groups: List<MoodGroup>, tracks: List<Track>, fresh: Set<String>): Map<String, String> { asked += fresh; val small = groups.minBy { it.trackUris.size }; return fresh.associateWith { small.id } } })
+        p.spotify.put(LIKED, "Liked Songs", (10..14) + (20..24) + 15); p.prepare(); p.app.suggestSplit(LIKED); while (p.app.plan.value!!.rows[0].split == null) kotlinx.coroutines.delay(5); p.app.settle(); p.start(); p.finish()
+        p.spotify.put(LIKED, "Liked Songs", listOf(31, 32) + (10..14) + (20..24) + 15); p.app.sync(); p.finish()
+        assertEquals(mapOf("Calm" to 10, "Loud" to 3), p.music.lists.values.associate { it.title to it.items.size }); assertEquals(listOf(2), asked.map { it.size })
+    }
+
     @Test fun syncAddsOnlyWhatIsNewAndOnlyOnce() = runBlocking {
         val p = library(phone()); p.transfer(); val trip = p.music.byTitle("Road Trip").single(); trip.items.removeAll { it.videoId == "v21" }; p.background.news.clear()
         p.app.sync(); assertEquals(10, trip.items.size); assertEquals("nothing new, nothing to say", 0, p.background.news.size); assertNotNull(p.app.lastSync.value)
@@ -278,6 +288,12 @@ class TransferTest {
         val p = library(phone()); p.music.doubtful = setOf(85); p.transfer(); val d = p.app.diagnostics()
         for (secret in listOf("Song", "Road", "Gym", "gym", "Test Person", "Artist", "fake", "PLnew", "v2")) assertFalse(secret, d.contains(secret)); assertTrue(d.contains("TRANSFER"))
         p.app.deleteEverything(); assertTrue(p.app.runs.value.isEmpty()); assertTrue(p.app.doubts.value.isEmpty()); assertEquals(Phase.IDLE, p.app.status.value.phase); assertTrue(p.app.db.notes().isEmpty())
+    }
+    @Test fun deletingForgetsBothLoginsEvenIfOneFails() = runBlocking {
+        val gone = ArrayList<String>(); val p = phone(); val ctx = org.robolectric.RuntimeEnvironment.getApplication()
+        val bad = object : app.cratehop.contract.SpotifySource by p.spotify { override suspend fun signOut() { gone += "spotify"; error("no page") } }; val ytm = object : app.cratehop.contract.YtmPage by p.music { override suspend fun signOut() { gone += "ytm" } }
+        val a = RealCratehop(ctx, bad, ytm, db = p.app.db, background = { p.background }, forgetPages = { gone += "pages" })
+        assertTrue(runCatching { a.deleteEverything() }.isFailure); assertEquals(listOf("spotify", "ytm", "pages"), gone)
     }
     @Test fun aLargePlanFits() = runBlocking {
         val p = phone(); val db = p.app.db; val big = "x".repeat(4_000_000) + "end"; db.append("j", "plan", 1, big); db.append("j", "b", 1, "{}"); assertEquals(listOf(big, "{}"), db.journal("j")); assertEquals("2", db.pragma("synchronous")); assertEquals("wal", db.pragma("journal_mode"))
