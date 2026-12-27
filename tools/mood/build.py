@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Turns the pages saved by fetch.py into the table the app reads (format: MoodTable.kt).
-Usage: build.py CACHE_DIR [--report]"""
+Usage: build.py CACHE_DIR [--report] [--only-wikidata]   (the last one leaves out known.tsv, to measure what each source adds)"""
 import collections, csv, hashlib, pathlib, re, struct, sys, unicodedata
 
 ASSETS = pathlib.Path(__file__).resolve().parents[2] / "android/app/src/main/assets/mood"
@@ -59,6 +59,9 @@ def load_genres():
         return (hit[0], hit[1], lang) if hit and lang else hit or ((None, 0, lang) if lang else None)
     return match, styles
 
+def rows(cache, name):
+    return csv.DictReader((cache / (name + ".csv")).open(newline="")) if (cache / (name + ".csv")).exists() else []
+
 def pages(cache, name):
     for f in sorted(cache.glob(name + "-*.csv")): yield from csv.DictReader(f.open(newline=""))
 
@@ -83,11 +86,19 @@ def language(genre_langs, spoken, countries, indian_style):
         return foreign[0] if foreign else home[0]
     return foreign[0] if foreign and "en" not in tongues else "en" if tongues else None
 
+def load_known():
+    known = {}
+    for line in (pathlib.Path(__file__).parent / "known.tsv").read_text().splitlines():
+        if line.startswith("#"): continue
+        style, second, energy, lang, who = line.split("\t")
+        for name in who.split("|"): known.setdefault(name_key(name), ([s for s in (style, second) if s != "-"], int(energy) / 9, lang if lang != "-" else None))
+    return known
+
 def main():
     cache = pathlib.Path(sys.argv[1]); match, styles = load_genres()
-    rows = list(csv.DictReader((cache / "labels.csv").open(newline=""))); label = {r["v"]: r["l"] for r in rows}; count = {r["v"]: int(r["c"]) for r in rows}
+    found = list(rows(cache, "labels")); label = {r["v"]: r["l"] for r in found}; count = {r["v"]: int(r["c"]) for r in found}
     parents = collections.defaultdict(list)
-    for r in csv.DictReader((cache / "parents.csv").open(newline="")): parents[r["v"]].append(r["w"])
+    for r in rows(cache, "parents"): parents[r["v"]].append(r["w"])
     genres = {r["v"] for r in pages(cache, "facts") if r["p"].endswith("/P136")}; rule = {}
     for v in genres:
         rule[v] = match(label.get(v, ""))
@@ -108,7 +119,15 @@ def main():
         elif p in ("P27", "P495", "P17"): a["countries"].append(l)
         else: a["spoken"][p].append(l)
 
+    known = {} if "--only-wikidata" in sys.argv else load_known(); owner = {}
+    for q, a in artists.items():
+        for k in {name_key(x) for x in a["names"]}:
+            if k in known and (k not in owner or a["links"] > artists[owner[k]]["links"]): owner[k] = q
+    by_hand = {q: known[k] for k, q in owner.items()}
     langs = ["-"] + sorted(set(LANGUAGES.values())); names_of_styles = ["-"] + styles
+    def pack(ranked, lang, energy):
+        first, second = ([names_of_styles.index(x) for x in ranked[:2]] + [0, 0])[:2]
+        return first << 19 | second << 14 | (langs.index(lang) if lang else 0) << 8 | round(energy * 15) << 4
     ids, names = {}, {}
     stats = collections.Counter()
     for q, a in sorted(artists.items()):
@@ -120,15 +139,17 @@ def main():
             w = VAGUE.get(l, 1); votes[hit[0]] += w; energy += w * hit[1]; total += w
         ranked = [s for s, _ in sorted(votes.items(), key=lambda x: (-x[1], styles.index(x[0])))]
         lang = language(genre_langs, a["spoken"], a["countries"], "FILM" in votes)
+        if q in by_hand: ranked, energy, lang = by_hand[q]; total = 1
         a["value"] = (ranked[:2], lang)
         if not ranked and not lang: stats["nothing known"] += 1; continue
         stats["style"] += bool(ranked); stats["language"] += bool(lang); stats["artists"] += 1
-        value = (names_of_styles.index(ranked[0]) if ranked else 0) << 19 | (names_of_styles.index(ranked[1]) if len(ranked) > 1 else 0) << 14 | (langs.index(lang) if lang else 0) << 8 | (round(energy / total * 15) if total else 0) << 4
+        value = pack(ranked, lang, energy / total if total else 0)
         for s in a["ids"]: ids[int.from_bytes(hashlib.md5(s.encode()).digest()[:5], "big")] = value
         for k in {name_key(x) for x in a["names"]}:
             if k: names.setdefault(k, []).append((a["links"], value))
     # A name shared by several artists is used only when one of them is clearly the famous one, or all agree.
     clear = {}
+    for k, (ranked, energy, lang) in known.items(): names[k] = [(10 ** 6, pack(ranked, lang, energy))]
     for k, options in names.items():
         options.sort(reverse=True)
         if len(options) == 1 or options[0][0] >= 3 * max(1, options[1][0]) or len({v >> 8 for _, v in options}) == 1:
@@ -140,7 +161,7 @@ def main():
     print(dict(stats), "ids", len(ids), "names", len(clear), "bytes", len(head) + len(body))
     if "--report" in sys.argv:
         top = sorted(artists.values(), key=lambda a: -a["links"])
-        for n in (500, 2000, 10000): print("top", n, "with a style:", sum(bool(a["value"][0]) for a in top[:n]) / n)
+        for n in (500, 2000, 10000) if top else (): print("top", n, "with a style:", sum(bool(a["value"][0]) for a in top[:n]) / n)
         print("famous without style:", [sorted(a["names"])[0] for a in top[:4000] if not a["value"][0] and a["names"]][:120])
 
 if __name__ == "__main__": main()

@@ -22,7 +22,8 @@ internal object MoodNames {
         val tongue = tongue(songs)
         // Groups that a style describes whatever the language is.
         val plain = when {
-            share(Style.KIDS) >= .5 -> "Kids' songs"
+            share(Style.KIDS) >= .65 -> "Kids' songs"
+            share(Style.KIDS, Style.DEVOTIONAL) >= .6 && share(Style.KIDS) >= .2 -> "Devotional & kids"
             share(Style.CLASSICAL) >= .55 -> "Classical"
             share(Style.SCORE) >= .55 -> "Film & game scores"
             share(Style.CHILL) >= .55 -> "Calm & ambient"
@@ -70,7 +71,7 @@ internal object MoodNames {
     /** The language or region most songs share, null for English or a mix of everything. */
     private fun tongue(songs: List<Song>): String? {
         val langs = shares(songs.map { it.lang }); val first = langs.firstOrNull() ?: return null; val second = langs.getOrNull(1)
-        if (first.first != Lang.EN && first.second >= .62) return first.first.adjective
+        if (first.first != Lang.EN && first.second >= .62) return if (first.first == Lang.ES) "Latin" else first.first.adjective
         if (second != null && first.first != Lang.EN && second.first != Lang.EN && second.second >= .15 && first.second + second.second >= .7 && first.first.region == second.first.region)
             return if (first.first.region == Region.LATIN) "Latin" else if ('&' in first.first.adjective + second.first.adjective) first.first.region.label else "${first.first.adjective} & ${second.first.adjective}"
         return shares(songs.map { it.lang?.region }).firstOrNull()?.takeIf { it.first != Region.ENGLISH && it.second >= .6 }?.first?.label
@@ -88,7 +89,7 @@ internal object MoodNames {
             sort != null -> "$tongue $sort"
             tongue == "Korean" -> if (energy < .37) "Slow K-pop" else "K-pop"
             tongue == "Japanese" -> "J-pop & anime"
-            tongue == "Spanish" || tongue == "Latin" -> if (energy > .6) "Latin party" else if (energy < .4) "Slow Latin" else "Latin hits"
+            tongue == "Latin" -> if (energy > .6) "Latin party" else if (energy < .4) "Slow Latin" else "Latin hits"
             tongue == "African" -> "Afrobeats & African"
             region == Region.NORTH_INDIA && energy < .5 -> "$tongue love & heartbreak"
             else -> "$tongue ${mood(energy)}"

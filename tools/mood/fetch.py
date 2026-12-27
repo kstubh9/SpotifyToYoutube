@@ -24,7 +24,7 @@ def ask(query, tries=40):
             return text
         except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
             wait = int((getattr(e, "headers", None) or {}).get("Retry-After") or 0) or min(900, 5 * 2 ** n)
-            print(time.strftime("%H:%M"), "retry in", wait, "s:", e, flush=True); time.sleep(wait)
+            print(time.strftime("%H:%M"), "retry in", wait, "s:", e, e.read()[:300] if isinstance(e, urllib.error.HTTPError) else "", flush=True); time.sleep(wait)
     raise SystemExit("Wikidata does not answer; run again later, finished pages are kept")
 
 def main():
