@@ -36,9 +36,9 @@ internal class SpotifyReading(private val scope: CoroutineScope, private val sig
     @Serializable private data class State(val token: Boolean, val anonymous: Boolean? = null)
     @Serializable private data class Info(val username: String? = null, val name: String? = null, val liked: Int? = null, val raw: Int = 0, val total: Int? = null, val complete: Boolean = false)
     @Serializable private data class Poll(val state: String, val code: String? = null, val read: Int = 0, val total: Int? = null, val info: Info? = null, val size: Int = 0, val beat: Int = 0, val waiting: Boolean = false)
-    @Serializable private data class ListRow(val u: String, val n: String, val c: Int? = null, val o: Boolean = true)
+    @Serializable private data class ListRow(val u: String, val n: String, val c: Int? = null, val o: Boolean = true, val p: String? = null)
     @Serializable private data class SongRow(val k: String, val u: String? = null, val t: String? = null, val a: List<String> = emptyList(), val i: List<String> = emptyList(),
-        val l: String? = null, val d: Double? = null, val e: Boolean = false, val w: String? = null)
+        val l: String? = null, val d: Double? = null, val e: Boolean = false, val w: String? = null, val p: String? = null)
     private class Failed(val code: String) : Exception(code)
 
     /** Empty when Spotify changed only its profile request: the login still works then. */
@@ -50,7 +50,7 @@ internal class SpotifyReading(private val scope: CoroutineScope, private val sig
     suspend fun lists(): List<SourceList> = use { p ->
         val done = job(p, "lists", null)
         listOf(SourceList(LIKED, "Liked Songs", done.info?.liked, liked = true)) +
-            rows<ListRow>(p, done.size).map { SourceList(it.u, it.n.trim().ifEmpty { "Untitled playlist" }, it.c, ownedByMe = it.o) }
+            rows<ListRow>(p, done.size).map { SourceList(it.u, it.n.trim().ifEmpty { "Untitled playlist" }, it.c, ownedByMe = it.o, cover = it.p) }
     }
 
     suspend fun tracks(list: SourceList, onProgress: (Int, Int?) -> Unit): SourceTracks {
@@ -60,7 +60,7 @@ internal class SpotifyReading(private val scope: CoroutineScope, private val sig
             val tracks = ArrayList<Track>(done.size); val skipped = ArrayList<String>()
             for (r in rows<SongRow>(p, done.size)) {
                 if (r.k == "track" && r.u != null && r.t != null)
-                    tracks += Track(r.u, r.t, r.a, r.l, r.d?.toLong(), explicit = r.e, addedAt = r.w, artistIds = r.i)
+                    tracks += Track(r.u, r.t, r.a, r.l, r.d?.toLong(), explicit = r.e, addedAt = r.w, artistIds = r.i, cover = r.p)
                 else skipped += when (r.k) {
                     "local" -> (listOfNotNull(r.t) + r.a).joinToString(" - ").ifEmpty { "Unnamed song" } + " (file on a device)"
                     "episode" -> (r.t ?: "Unnamed episode") + " (podcast)"
@@ -145,7 +145,7 @@ internal class SpotifyReading(private val scope: CoroutineScope, private val sig
         "server", "slow" -> SourceException(Kind.BUSY, "Spotify is not answering right now. Try again in a few minutes.")
         "changed" -> SourceException(Kind.BUSY, "This playlist was being edited while it was read. Try again.")
         "playlist-unavailable" -> SourceException(Kind.UNREADABLE, "Spotify no longer shows this playlist. It may be deleted or private.")
-        else -> SourceException(Kind.CHANGED, "Spotify changed how its player works, so Cratehop cannot read it for now. An Exportify file still works. (Code: $code)")
+        else -> SourceException(Kind.CHANGED, "Spotify changed how its player works, so SongMover cannot read it for now. An Exportify file still works. (Code: $code)")
     }
 
     private companion object { const val STEP = 250L; const val LOADING = 45_000L; const val STALLED = 90_000L; const val IDLE = 60_000L; const val CHUNK = 200 }

@@ -11,11 +11,14 @@ import kotlinx.serialization.Serializable
 
 // ---------- songs and playlists ----------
 @Serializable data class Track(val uri: String, val title: String, val artists: List<String>, val album: String? = null, val durationMs: Long? = null,
-    val isrc: String? = null, val explicit: Boolean = false, val addedAt: String? = null, val genres: List<String> = emptyList(), val energy: Double? = null, val artistIds: List<String> = emptyList())
-@Serializable data class SourceList(val id: String, val name: String, val count: Int?, val liked: Boolean = false, val ownedByMe: Boolean = true)
+    val isrc: String? = null, val explicit: Boolean = false, val addedAt: String? = null, val genres: List<String> = emptyList(), val energy: Double? = null, val artistIds: List<String> = emptyList(), val cover: String? = null)
+@Serializable data class SourceList(val id: String, val name: String, val count: Int?, val liked: Boolean = false, val ownedByMe: Boolean = true, val cover: String? = null)
 @Serializable data class SourceTracks(val list: SourceList, val tracks: List<Track>, val skipped: List<String> = emptyList(), val complete: Boolean = true)
 @Serializable data class YtmSong(val videoId: String, val title: String, val artists: List<String>, val album: String? = null, val durationMs: Long? = null, val official: Boolean = false)
 @Serializable data class YtmList(val id: String, val name: String, val count: Int?, val editable: Boolean)
+
+/** The picture of a song on YouTube. For official songs, the album cover in the middle. */
+fun songPicture(videoId: String) = "https://i.ytimg.com/vi/$videoId/hqdefault.jpg"
 
 // ---------- accounts ----------
 sealed interface Account {
@@ -73,7 +76,8 @@ data class Plan(val rows: List<PlanRow>, val account: Account.SignedIn, val song
 enum class Phase { IDLE, READING, READY, RUNNING, WAITING, PAUSED, UNDOING, DONE }
 data class Status(val phase: Phase, val headline: String, val detail: String? = null, val current: String? = null, val done: Int = 0, val total: Int = 0,
     val minutesLeft: Int? = null, val resumesAt: Long? = null, val needs: Need? = null,
-    /** Songs already searched for, of [total]. They are added after that. */ val looked: Int = 0) {
+    /** Songs already searched for, of [total]. They are added after that. */ val looked: Int = 0,
+    /** The song it looked up last: "Title, Artist", and its picture. */ val song: String? = null, val cover: String? = null) {
     /** Most of the work right now is searching, so that is the number to show. */
     val finding get() = looked in done + 1 until total
 }

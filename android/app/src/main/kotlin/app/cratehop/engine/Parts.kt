@@ -113,7 +113,7 @@ private fun named(e: JsonElement): String? = ((e as? JsonObject)?.get("name") ?:
 @Serializable internal data class JOutcome(val key: String, val id: String? = null, val title: String = "", val description: String = "", val created: Boolean = false, val done: Boolean = false, val added: Int = 0, val there: Int = 0, val missing: Int = 0,
     val got: List<String> = emptyList(), val doubts: List<JDoubt> = emptyList(), val missingSongs: List<JMissing> = emptyList(), val deleted: Boolean = false)
 @Serializable internal data class JAnswer(val status: String, val code: String? = null, val resumeAt: Long? = null, val moved: Int = 0, val rows: List<JOutcome> = emptyList(), val left: Int = 0, val remarks: List<String> = emptyList(), val proved: Boolean = false)
-@Serializable internal data class JProgress(val reading: String? = null, val title: String? = null, val looked: Int = 0, val done: Int = 0, val total: Int = 0, val searches: Int = 0, val writes: Int = 0, val creates: Int = 0, val until: Double? = null)
+@Serializable internal data class JProgress(val reading: String? = null, val title: String? = null, val looked: Int = 0, val done: Int = 0, val total: Int = 0, val searches: Int = 0, val writes: Int = 0, val creates: Int = 0, val until: Double? = null, val song: String? = null, val video: String? = null)
 
 // ---------- kept in the database ----------
 @Serializable internal data class Pick(val on: Boolean? = null, val target: String? = null, val chosen: Boolean = false)

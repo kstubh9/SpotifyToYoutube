@@ -159,7 +159,7 @@ module.exports = host => {
     return { key: row.key, id: row.id || null, title: row.title, description: p.description || '', created: row.created, done: row.done, added: row.added.length + row.otherVersion.length, there: (p.there || 0) + row.alreadyThere.length,
       missing: row.notFound.length + row.failed.length, got: row.done ? got : [], doubts, missingSongs: missing, deleted: !!(ps && ps.deleted) };
   }
-  function progress(r, total) {
+  function progress(r, total, song, video) {
     let done = 0, writes = 0, creates = 0, songs = 0;
     for (const p of r.s.plan.playlists) {
       const ps = r.s.pl.get(p.key); songs += p.tracks.length;
@@ -167,16 +167,17 @@ module.exports = host => {
       const here = ps ? ps.own.size + ps.failed.size : 0; done += here;
       writes += Math.ceil((p.tracks.length - here) / 50); if (!p.targetId && !(ps && ps.id)) creates++;
     }
-    host.progress({ title: r.title || null, looked: r.s.matches.size, done, total: total || songs, searches: Math.max(0, (total || songs) - r.s.matches.size), writes, creates, until: r.until || null });
+    host.progress({ title: r.title || null, looked: r.s.matches.size, done, total: total || songs, searches: Math.max(0, (total || songs) - r.s.matches.size), writes, creates, until: r.until || null, song: song || null, video: video || null });
   }
   async function runner(id, total, only) {
-    const yt = await client(), titles = new Map();
+    const yt = await client(), titles = new Map(), songs = new Map(); let now = null, video = null; // the song in hand, for the picture on the screen
     const r = new Runner({ transport: transport(yt, memory, nap), rng: () => host.random(), clock: { now: () => { if (host.halted()) r.stopping = true; return host.now(); }, sleep: nap },
       storage: { append: async x => add(id, x), readAll: async () => replay(id) }, options: { earlier: host.creates(), earlierWrites: host.writes(id) },
       onEvent: x => {
-        if (x.type === 'plan' || !titles.size) for (const p of r.s.plan ? r.s.plan.playlists : []) titles.set(p.key, p.title);
+        if (x.type === 'plan' || !titles.size) for (const p of r.s.plan ? r.s.plan.playlists : []) { titles.set(p.key, p.title); for (const t of p.tracks) songs.set(t.k, t); }
         r.title = titles.get(x.key || String(x.k || '').replace(/:\d+$/, '')) || r.title; r.until = x.type === 'throttled' ? x.until : null;
-        progress(r, total);
+        const song = x.type === 'match' && songs.get(x.k); if (song) { now = [song.title].concat((song.artists || [])[0] || []).join(', '); video = x.v || null; }
+        progress(r, total, now, video);
         if (x.type === 'done' && r.s.plan.whole) host.settled(outcome(r, r._result('').report.find(y => y.key === x.key)));
       } });
     const load = r._load.bind(r);
@@ -304,7 +305,7 @@ module.exports = host => {
         const gone = await isGone(yt, here, b.id), rows = new Set(gone ? [] : (await yt.playlist(b.id)).tracks.map(t => t.setVideoId));
         // A row that is still there is not missing, even if YouTube shows another version of the song in it now.
         const key = 'back' + playlists.length, seen = new Set(), items = b.items.filter(i => !rows.has(i[1])).map(i => [now.get(b.id + '|' + i[1]) || i[0], i[1], i[2]]).filter(i => i[0] && !seen.has(i[0]) && seen.add(i[0]));
-        if (items.length) playlists.push({ key, title: b.title, was: b.id, targetId: gone ? null : b.id, description: 'Restored by Cratehop.', tracks: items.map((i, n) => ({ k: key + ':' + n, v: i[0], title: i[2] })) });
+        if (items.length) playlists.push({ key, title: b.title, was: b.id, targetId: gone ? null : b.id, description: 'Restored by SongMover.', tracks: items.map((i, n) => ({ k: key + ':' + n, v: i[0], title: i[2] })) });
       }
       return { plan: { jobId: id, playlists } };
     },

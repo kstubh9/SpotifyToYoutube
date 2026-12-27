@@ -113,10 +113,10 @@ class AndroidBackground(private val app: Context) : Background {
 
     private fun manager() = app.getSystemService(NotificationManager::class.java).also {
         it.createNotificationChannel(NotificationChannel(PROGRESS, "Copying", NotificationManager.IMPORTANCE_LOW)); it.createNotificationChannel(NotificationChannel(NEWS, "Results", NotificationManager.IMPORTANCE_LOW)) }
-    private fun builder(channel: String) = Notification.Builder(app, channel).setSmallIcon(R.drawable.icon).setContentTitle("Cratehop")
+    private fun builder(channel: String) = Notification.Builder(app, channel).setSmallIcon(R.drawable.icon).setContentTitle("SongMover")
         .setContentIntent(app.packageManager.getLaunchIntentForPackage(app.packageName)?.let { PendingIntent.getActivity(app, 0, it, PendingIntent.FLAG_IMMUTABLE) })
     fun ongoing(s: Status): Notification { manager()
-        val b = builder(PROGRESS).setContentTitle(s.headline.ifEmpty { "Cratehop" }).setOngoing(true).setOnlyAlertOnce(true)
+        val b = builder(PROGRESS).setContentTitle(s.headline.ifEmpty { "SongMover" }).setOngoing(true).setOnlyAlertOnce(true)
         val time = s.resumesAt?.let { "Goes on at " + DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(it)) } ?: s.minutesLeft?.let { if (it < 60) "about $it min left" else "about ${(it + 30) / 60} h left" }
         val finding = s.finding
         val count = if (s.total > 0) (if (finding) "${s.looked} of ${s.total} looked up, ${s.done} added" else "${s.done} of ${s.total} added") else null
@@ -160,7 +160,7 @@ internal class Worker(private val app: Context) {
 @RequiresApi(34) class TransferJob : JobService() {
     override fun onStartJob(params: JobParameters): Boolean {
         val w = Worker(applicationContext)
-        setNotification(params, Worker.NOTIFICATION, w.background.ongoing(RealCratehop.current?.status?.value ?: Status(Phase.RUNNING, "Cratehop")), JOB_END_NOTIFICATION_POLICY_REMOVE)
+        setNotification(params, Worker.NOTIFICATION, w.background.ongoing(RealCratehop.current?.status?.value ?: Status(Phase.RUNNING, "SongMover")), JOB_END_NOTIFICATION_POLICY_REMOVE)
         w.run { jobFinished(params, false) }
         return true
     }
@@ -178,7 +178,7 @@ class TransferService : Service() {
     private var started = false
     override fun onBind(intent: Intent?) = null
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val w = Worker(applicationContext); val n = w.background.ongoing(RealCratehop.current?.status?.value ?: Status(Phase.RUNNING, "Cratehop"))
+        val w = Worker(applicationContext); val n = w.background.ongoing(RealCratehop.current?.status?.value ?: Status(Phase.RUNNING, "SongMover"))
         try { if (Build.VERSION.SDK_INT >= 29) startForeground(Worker.NOTIFICATION, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC) else startForeground(Worker.NOTIFICATION, n) }
         catch (e: IllegalStateException) { Trace.add(this, "service not allowed"); stopSelf(); return START_NOT_STICKY }
         if (started) Worker.again = true else { started = true; w.run { started = false; stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() } }

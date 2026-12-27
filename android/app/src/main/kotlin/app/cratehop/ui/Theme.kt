@@ -1,62 +1,65 @@
 package app.cratehop.ui
 
+import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.cratehop.R
 
-/* The look: a crate of records from the fifties. Petrol ink on cool paper, printed sleeves, square corners,
- * and mustard kept for one meaning only: "this needs you". */
+/* The look: glass over softly blurred covers, soft shapes, one quiet accent. The accent follows the wallpaper from Android 12 on;
+ * the colours below are for older phones. */
 
 internal val light = lightColorScheme(
-    primary = Color(0xFF0B4F5C), onPrimary = Color.White, primaryContainer = Color(0xFFC4E4E8), onPrimaryContainer = Color(0xFF05313A), inversePrimary = Color(0xFF8AD3DF),
-    secondary = Color(0xFF3D5A60), onSecondary = Color.White, secondaryContainer = Color(0xFFD5E3E5), onSecondaryContainer = Color(0xFF12292E),
-    tertiary = Color(0xFF7A5700), onTertiary = Color.White, tertiaryContainer = Color(0xFFFFDF94), onTertiaryContainer = Color(0xFF382700),
-    background = Color(0xFFF4F7F6), onBackground = Color(0xFF12201F), surface = Color(0xFFF4F7F6), onSurface = Color(0xFF12201F), onSurfaceVariant = Color(0xFF445456),
-    surfaceVariant = Color(0xFFDFE7E7), surfaceContainerLowest = Color.White, surfaceContainerLow = Color(0xFFEDF2F1), surfaceContainer = Color(0xFFE6ECEC),
-    surfaceContainerHigh = Color(0xFFDFE7E7), surfaceContainerHighest = Color(0xFFD7E1E1), surfaceTint = Color(0xFF0B4F5C),
-    inverseSurface = Color(0xFF223335), inverseOnSurface = Color(0xFFE9F0EF), outline = Color(0xFF66777A), outlineVariant = Color(0xFFC0CCCC),
-    error = Color(0xFFA62F1D), onError = Color.White, errorContainer = Color(0xFFFFDAD2), onErrorContainer = Color(0xFF410700))
+    primary = Color(0xFF3F6650), onPrimary = Color.White, primaryContainer = Color(0xFFD3E8DA), onPrimaryContainer = Color(0xFF0F2A1C), inversePrimary = Color(0xFFAED3BB),
+    secondary = Color(0xFF4F6256), onSecondary = Color.White, secondaryContainer = Color(0xFFDDE8E0), onSecondaryContainer = Color(0xFF17231C),
+    tertiary = Color(0xFF735D36), onTertiary = Color.White, tertiaryContainer = Color(0xFFF1E3C8), onTertiaryContainer = Color(0xFF2E230C),
+    background = Color(0xFFF4F6F4), onBackground = Color(0xFF171A18), surface = Color(0xFFF4F6F4), onSurface = Color(0xFF171A18), onSurfaceVariant = Color(0xFF3F4642),
+    surfaceVariant = Color(0xFFDFE5E1), surfaceContainerLowest = Color.White, surfaceContainerLow = Color(0xFFF0F3F0), surfaceContainer = Color(0xFFEAEEEB),
+    surfaceContainerHigh = Color(0xFFE4E9E5), surfaceContainerHighest = Color(0xFFDDE3DF), surfaceTint = Color(0xFF3F6650),
+    inverseSurface = Color(0xFF2B312D), inverseOnSurface = Color(0xFFEEF1EE), outline = Color(0xFF6C7670), outlineVariant = Color(0xFFC4CCC7),
+    error = Color(0xFFA23B32), onError = Color.White, errorContainer = Color(0xFFF9DEDA), onErrorContainer = Color(0xFF400E09))
 
 internal val dark = darkColorScheme(
-    primary = Color(0xFF8AD3DF), onPrimary = Color(0xFF00323B), primaryContainer = Color(0xFF134E5A), onPrimaryContainer = Color(0xFFC4E4E8), inversePrimary = Color(0xFF0B4F5C),
-    secondary = Color(0xFFB3CBD0), onSecondary = Color(0xFF1D3338), secondaryContainer = Color(0xFF2C4247), onSecondaryContainer = Color(0xFFD5E3E5),
-    tertiary = Color(0xFFF0C25A), onTertiary = Color(0xFF3B2A00), tertiaryContainer = Color(0xFF443300), onTertiaryContainer = Color(0xFFFFDF94),
-    background = Color(0xFF0E1718), onBackground = Color(0xFFE4ECEB), surface = Color(0xFF0E1718), onSurface = Color(0xFFE4ECEB), onSurfaceVariant = Color(0xFFB0C0C1),
-    surfaceVariant = Color(0xFF263638), surfaceContainerLowest = Color(0xFF091011), surfaceContainerLow = Color(0xFF141F20), surfaceContainer = Color(0xFF192627),
-    surfaceContainerHigh = Color(0xFF213032), surfaceContainerHighest = Color(0xFF2B3B3D), surfaceTint = Color(0xFF8AD3DF),
-    inverseSurface = Color(0xFFE4ECEB), inverseOnSurface = Color(0xFF1B2A2B), outline = Color(0xFF85989A), outlineVariant = Color(0xFF38494B),
-    error = Color(0xFFFFB4A3), onError = Color(0xFF5F1304), errorContainer = Color(0xFF7E2412), onErrorContainer = Color(0xFFFFDAD2))
+    primary = Color(0xFFAED3BB), onPrimary = Color(0xFF12261A), primaryContainer = Color(0xFF2B4636), onPrimaryContainer = Color(0xFFD3E8DA), inversePrimary = Color(0xFF3F6650),
+    secondary = Color(0xFFB9CBBF), onSecondary = Color(0xFF223128), secondaryContainer = Color(0xFF33433A), onSecondaryContainer = Color(0xFFDDE8E0),
+    tertiary = Color(0xFFDFC898), onTertiary = Color(0xFF2E230C), tertiaryContainer = Color(0xFF43371F), onTertiaryContainer = Color(0xFFF1E3C8),
+    background = Color(0xFF101211), onBackground = Color(0xFFEEF1EE), surface = Color(0xFF101211), onSurface = Color(0xFFEEF1EE), onSurfaceVariant = Color(0xFFC3CAC5),
+    surfaceVariant = Color(0xFF2B302D), surfaceContainerLowest = Color(0xFF0B0D0C), surfaceContainerLow = Color(0xFF161917), surfaceContainer = Color(0xFF1B1E1C),
+    surfaceContainerHigh = Color(0xFF242826), surfaceContainerHighest = Color(0xFF2E3330), surfaceTint = Color(0xFFAED3BB),
+    inverseSurface = Color(0xFFE6EAE7), inverseOnSurface = Color(0xFF222724), outline = Color(0xFF8C9690), outlineVariant = Color(0xFF3E4541),
+    error = Color(0xFFFFB4AA), onError = Color(0xFF5C1710), errorContainer = Color(0xFF7A2A22), onErrorContainer = Color(0xFFF9DEDA))
 
-/** Barlow Semi Condensed, SIL Open Font License: assets/licenses. Narrow, so headlines still fit at 200% on a small phone. */
-private val barlow = FontFamily(Font(R.font.barlow_semibold, FontWeight.SemiBold), Font(R.font.barlow_bold, FontWeight.Bold))
-private fun label(size: Int, line: Int, weight: FontWeight = FontWeight.SemiBold) = TextStyle(fontFamily = barlow, fontWeight = weight, fontSize = size.sp, lineHeight = line.sp)
-private fun text(size: Int, line: Int, weight: FontWeight = FontWeight.Normal) = TextStyle(fontWeight = weight, fontSize = size.sp, lineHeight = line.sp)
+/** Google Sans Flex, SIL Open Font License: assets/licenses. Three weights, Latin only; other scripts use the phone's own font. */
+private val flex = FontFamily(Font(R.font.flex_regular, FontWeight.Normal), Font(R.font.flex_medium, FontWeight.Medium), Font(R.font.flex_semibold, FontWeight.SemiBold))
+private fun text(size: Int, line: Int, weight: FontWeight = FontWeight.Normal, tight: Float = 0f) = TextStyle(fontFamily = flex, fontWeight = weight, fontSize = size.sp, lineHeight = line.sp, letterSpacing = tight.em)
+private val bold = FontWeight.SemiBold
 private val type = Typography(
-    displaySmall = label(40, 42, FontWeight.Bold), headlineLarge = label(34, 38, FontWeight.Bold), headlineMedium = label(30, 34, FontWeight.Bold), headlineSmall = label(24, 28),
-    titleLarge = label(22, 26), titleMedium = label(19, 24), titleSmall = label(16, 20),
-    bodyLarge = text(16, 24), bodyMedium = text(14, 20), bodySmall = text(13, 18), labelLarge = label(18, 22), labelMedium = text(13, 18, FontWeight.Medium), labelSmall = text(12, 16, FontWeight.Medium))
+    displaySmall = text(38, 42, bold, -.025f), headlineLarge = text(32, 36, bold, -.022f), headlineMedium = text(28, 33, bold, -.02f), headlineSmall = text(22, 27, bold, -.015f),
+    titleLarge = text(19, 25, bold, -.01f), titleMedium = text(16, 21, bold), titleSmall = text(15, 20, FontWeight.Medium),
+    bodyLarge = text(16, 23), bodyMedium = text(14, 20), bodySmall = text(13, 18), labelLarge = text(16, 21, bold), labelMedium = text(13, 17, FontWeight.Medium), labelSmall = text(12, 16, FontWeight.Medium))
 
-private val shapes = Shapes(extraSmall = RoundedCornerShape(3.dp), small = RoundedCornerShape(5.dp), medium = RoundedCornerShape(8.dp), large = RoundedCornerShape(10.dp), extraLarge = RoundedCornerShape(12.dp))
+private val shapes = Shapes(extraSmall = RoundedCornerShape(10.dp), small = RoundedCornerShape(14.dp), medium = RoundedCornerShape(22.dp), large = RoundedCornerShape(28.dp), extraLarge = RoundedCornerShape(34.dp))
 
-/** Printed-sleeve colours, the same in light and dark, for pictures only. Never carries meaning. */
-internal object Ink {
-    val petrol = Color(0xFF1F6F7D); val mustard = Color(0xFFE0A52E); val brick = Color(0xFFB4533D); val sand = Color(0xFFE2D5BC)
-    val ink = Color(0xFF2B424A); val sage = Color(0xFF7F9C80); val plum = Color(0xFF6E4A63); val sky = Color(0xFF9CC3CB)
-    val all = listOf(petrol, mustard, brick, sand, ink, sage, plum, sky)
-}
+internal val LocalDark = staticCompositionLocalOf { false }
 
-@Composable fun CratehopTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) =
-    MaterialTheme(colorScheme = if (dark) app.cratehop.ui.dark else light, typography = type, shapes = shapes, content = content)
+@Composable fun CratehopTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) { val c = LocalContext.current
+    val colors = if (Build.VERSION.SDK_INT < 31) (if (dark) app.cratehop.ui.dark else light) else if (dark) dynamicDarkColorScheme(c) else dynamicLightColorScheme(c)
+    CompositionLocalProvider(LocalDark provides dark) { MaterialTheme(colorScheme = colors, typography = type, shapes = shapes, content = content) } }

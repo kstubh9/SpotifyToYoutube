@@ -46,7 +46,7 @@ open class FakeCratehop(private val live: Boolean = false, signedIn: Boolean = f
     private fun row(id: String, f: (PlanRow) -> PlanRow) = plan.update { p -> p?.let { planOf(it.rows.map { r -> if (r.source.id == id) f(r) else r }) } }
     override fun select(sourceId: String, on: Boolean) = row(sourceId) { it.copy(selected = on) }
     override fun setTarget(sourceId: String, ytmId: String?) = row(sourceId) { it.copy(target = it.choices.find { c -> c.id == ytmId }, certainty = Certainty.SURE, reason = null) }
-    override fun suggestSplit(sourceId: String) { log += "suggest $sourceId"; later(1800) { if (!fails("Cratehop couldn’t read the songs of this playlist.", sourceId)) row(sourceId) { it.copy(split = splitOf(it.source.count ?: 0)) } } }
+    override fun suggestSplit(sourceId: String) { log += "suggest $sourceId"; later(1800) { if (!fails("SongMover couldn’t read the songs of this playlist.", sourceId)) row(sourceId) { it.copy(split = splitOf(it.source.count ?: 0)) } } }
     override fun setSplit(sourceId: String, split: MoodSplit?) = row(sourceId) { it.copy(split = split) }
     override fun start() { log += "start"; status.value = Status(Phase.RUNNING, "Adding the first 5 songs", "Then they are checked.", "Gym", 0, plan.value?.songsToAdd ?: 436, 52); if (live) run() }
     private fun run() { job?.cancel(); job = scope.launch { while (status.value.done < status.value.total) { delay(900); val s = status.value; val n = minOf(s.total, s.done + if (s.done == 0) 5 else 31); status.value = s.copy(phase = Phase.RUNNING, headline = "Adding songs", detail = null, current = listOf("Gym", "Road trip", "Kitchen", "Slow Sunday")[n / 50 % 4], done = n, minutesLeft = (s.total - n) / 9) }; finish() } }
@@ -59,12 +59,12 @@ open class FakeCratehop(private val live: Boolean = false, signedIn: Boolean = f
     override fun approve(doubtId: String, song: YtmSong) { log += "approve $doubtId ${song.videoId}"; doubts.update { l -> l.filter { it.id != doubtId } } }
     override fun reject(doubtId: String, forever: Boolean) { log += "reject $doubtId $forever"; doubts.update { l -> l.filter { it.id != doubtId } } }
     override fun findBetterVersions() { log += "find"; swaps.value = null; later(2500) { if (!fails("YouTube Music didn’t answer.", null)) swaps.value = sampleSwaps } }
-    override fun swap(swapId: String) { log += "swap $swapId"; later(1500) { if (!fails("The old version is still in the playlist.", swapId)) { swaps.update { l -> l?.filter { it.id != swapId } }; tell("Swapped. You can undo it in History.", about = swapId) } } }
+    override fun swap(swapId: String) { log += "swap $swapId"; later(1500) { if (!fails("The old version is still in the playlist.", swapId)) { swaps.update { l -> l?.filter { it.id != swapId } }; tell("Swapped. You can undo it in Activity.", about = swapId) } } }
     override fun skipSwap(swapId: String) { log += "skip $swapId"; swaps.update { l -> l?.filter { it.id != swapId } } }
     override fun change(settings: Settings) { this.settings.value = settings }
     override fun syncNow() { log += "sync"; prepare(); later(4000) { lastSync.value = System.currentTimeMillis(); status.value = Status(Phase.DONE, "Done") } }
     override fun playerView(context: Context, videoId: String) = page(context, "<h2>Pretend player</h2>") {}
-    override suspend fun diagnostics() = "Cratehop 2.0.0 (1)\nAndroid 14, sample phone\nSpotify: signed in, 14 playlists\nYouTube Music: signed in\nLast run: 436 added, 6 to check, 7 not found\nRequests: 61 ok, 1 slow, 0 refused\nLongest pause: 31 s"
+    override suspend fun diagnostics() = "SongMover 2.0.0 (1)\nAndroid 14, sample phone\nSpotify: signed in, 14 playlists\nYouTube Music: signed in\nLast run: 436 added, 6 to check, 7 not found\nRequests: 61 ok, 1 slow, 0 refused\nLongest pause: 31 s"
     override suspend fun deleteEverything() { log += "delete"; job?.cancel(); plan.value = null; runs.value = emptyList(); doubts.value = emptyList(); missing.value = emptyList(); swaps.value = null; lastSync.value = null; settings.value = Settings(); status.value = Status(Phase.IDLE, ""); spotify.account.value = Account.SignedOut; youTubeMusic.account.value = Account.SignedOut }
     /** As if a first transfer had finished a few days ago. */
     fun used() = apply { runs.value = listOf(Run("sync", day(1), day(1) + 90_000, Run.Kind.SYNC, listOf(RunRow("gym", "Gym", false, 3, 0, 0, false)), true), sampleRun("first", day(4), day(4) + 3_100_000)); doubts.value = sampleDoubts; missing.value = sampleMissing; lastSync.value = day(1); status.value = Status(Phase.DONE, "Done"); settings.value = Settings(SyncEvery.DAILY) }

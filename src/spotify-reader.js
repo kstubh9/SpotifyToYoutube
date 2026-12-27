@@ -59,7 +59,7 @@
   function parseTrack(data, outerUri) {
     const type = get(data, '__typename');
     const uri = get(data, 'uri') || outerUri || null;
-    const base = { kind: 'unavailable', uri, id: idOf(uri, 'track'), title: get(data, 'name') || null, artists: [], artistIds: [], album: null,
+    const base = { kind: 'unavailable', uri, id: idOf(uri, 'track'), title: get(data, 'name') || null, artists: [], artistIds: [], album: null, cover: null,
       durationMs: null, explicit: false, playable: false, reason: type || 'EMPTY' };
     if (type === 'LocalTrack' || /^spotify:local:/.test(uri || '')) { // [REAL]
       return Object.assign(base, { kind: 'local', artists: [get(data, 'artistName')].filter(Boolean), album: get(data, 'albumName') || null,
@@ -73,12 +73,19 @@
     // Removed tracks keep a uri but lose their name/artists: nothing left to match on. [SOURCE]
     return Object.assign(base, {
       kind: base.title && artists.length ? 'track' : 'unavailable',
-      artists, artistIds: artistIds(data.artists), album: get(data, 'albumOfTrack', 'name') || null,
+      artists, artistIds: artistIds(data.artists), album: get(data, 'albumOfTrack', 'name') || null, cover: picture(get(data, 'albumOfTrack', 'coverArt', 'sources')),
       durationMs: num(get(data, 'trackDuration', 'totalMilliseconds')) || num(get(data, 'duration', 'totalMilliseconds')), // playlist | liked
       explicit: get(data, 'contentRating', 'label') === 'EXPLICIT',
       playable: get(data, 'playability', 'playable') !== false, // false still migrates: greyed out on Spotify, maybe not on YTM
       reason: get(data, 'playability', 'reason') || null,
     });
+  }
+
+  /** The smallest picture that is still sharp in a list, or the largest there is. Only Spotify's own picture servers. */
+  function picture(sources) {
+    const all = (Array.isArray(sources) ? sources : []).filter((s) => s && /^https:\/\/[a-z0-9.-]+\.(scdn\.co|spotifycdn\.com)\//.test(s.url || ''));
+    const wide = (s) => s.width || s.maxWidth || 0;
+    return (all.filter((s) => wide(s) >= 250).sort((a, b) => wide(a) - wide(b))[0] || all.sort((a, b) => wide(b) - wide(a))[0] || {}).url || null;
   }
 
   function page(container, rows) {
@@ -118,7 +125,7 @@
       if (d.__typename === 'Playlist' && idOf(uri, 'playlist')) {
         const owner = get(d, 'ownerV2', 'data') || {};
         const canEdit = get(d, 'currentUserCapabilities', 'canEditItems');
-        return { type: 'playlist', uri, name: d.name || '', description: d.description || '', format: d.format || '',
+        return { type: 'playlist', uri, name: d.name || '', description: d.description || '', format: d.format || '', cover: picture(get(d, 'images', 'items', 0, 'sources')),
           owner: owner.username || null, ownerName: owner.name || null, revision: d.revisionId || null,
           editable: typeof canEdit === 'boolean' ? canEdit : null, depth: get(it, 'depth') || 0 };
       }
@@ -412,11 +419,11 @@
         // Counts are only in the second list. It also covers a playlist the first one left out.
         const root = me ? await reader.rootlist(me).catch(() => null) : null;
         const extra = new Map((root ? root.playlists : []).filter((p) => p.status === 200).map((p) => [p.uri, p]));
-        const row = (uri, name, owner, editable) => {
+        const row = (uri, name, owner, editable, cover) => {
           const x = extra.get(uri) || {}; extra.delete(uri);
-          return { u: uri, n: name || x.name || '', c: x.length == null ? null : x.length, o: me && (owner || x.owner) ? (owner || x.owner) === me : editable !== false };
+          return { ...(cover && { p: cover }), u: uri, n: name || x.name || '', c: x.length == null ? null : x.length, o: me && (owner || x.owner) ? (owner || x.owner) === me : editable !== false };
         };
-        const rows = lib.playlists.map((p) => row(p.uri, p.name, p.owner, p.editable));
+        const rows = lib.playlists.map((p) => row(p.uri, p.name, p.owner, p.editable, p.cover));
         for (const p of [...extra.values()]) if (p.name) rows.push(row(p.uri, p.name, p.owner, null));
         return { info: { liked: lib.liked ? lib.liked.count : null, complete: lib.complete !== false }, rows };
       },
@@ -424,7 +431,7 @@
         const mine = job, opt = { onPage: (p) => { mine.read = p.offset; mine.total = p.total; } };
         const r = await (uri === 'spotify:collection:tracks' ? reader.liked(opt) : reader.playlist(uri, opt));
         return { info: { raw: r.raw, total: r.total, complete: r.complete === true },
-          rows: r.rows.map((t) => ({ k: t.kind, u: t.uri, t: t.title, a: t.artists, i: t.artistIds, l: t.album, d: t.durationMs, e: t.explicit, w: t.addedAt })) };
+          rows: r.rows.map((t) => ({ k: t.kind, u: t.uri, t: t.title, a: t.artists, i: t.artistIds, l: t.album, ...(t.cover && { p: t.cover }), d: t.durationMs, e: t.explicit, w: t.addedAt })) };
       },
     };
     return {

@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <color name="paper">#F4F7F6</color>
-  <color name="petrol">#0B4F5C</color>
+  <color name="paper">#F4F6F4</color>
+  <color name="sage">#3F6650</color>
   <style name="Theme.Cratehop" parent="android:Theme.Material.Light.NoActionBar">
     <item name="android:windowBackground">@color/paper</item>
-    <item name="android:colorAccent">@color/petrol</item>
+    <item name="android:colorAccent">@color/sage</item>
   </style>
 </resources>

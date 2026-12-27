@@ -1,6 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="app_name">Cratehop</string>
+  <string name="app_name">SongMover</string>
+  <string name="tab_home">Home</string>
+  <string name="tab_lists">Playlists</string>
+  <string name="tab_activity">Activity</string>
+  <string name="sort_mood">Sort by mood</string>
+  <string name="copied_lists">In YouTube Music</string>
+  <string name="already_copied">Already copied</string>
+  <string name="to_check_short">Listen and choose</string>
+  <string name="add_playlists_short">See what’s missing</string>
+  <string name="now_filling_short">Adding songs to this playlist</string>
   <!-- general -->
   <string name="back">Back</string>
   <string name="cancel">Cancel</string>
@@ -33,12 +42,12 @@
   <plurals name="time_days"><item quantity="one">about %,d day</item><item quantity="other">about %,d days</item></plurals>
   <!-- welcome -->
   <string name="welcome_title">Copy your Spotify playlists to YouTube Music</string>
-  <string name="welcome_body">Sign in to both. Cratehop finds your songs and adds the ones that are missing.</string>
+  <string name="welcome_body">Sign in to both. SongMover finds your songs and adds the ones that are missing.</string>
   <string name="welcome_go">Get started</string>
   <string name="welcome_adds">It only adds. Nothing you have in either app is removed or changed.</string>
   <string name="welcome_background">Long lists take hours, because it goes slowly on purpose. You can lock your phone meanwhile.</string>
   <string name="welcome_risk">Before you start</string>
-  <string name="welcome_risk_body">Cratehop is unofficial, and YouTube’s terms don’t allow automated tools like this one. YouTube could limit your account. Going slowly makes that less likely but doesn’t rule it out.</string>
+  <string name="welcome_risk_body">SongMover is unofficial, and YouTube’s terms don’t allow automated tools like this one. YouTube could limit your account. Going slowly makes that less likely but doesn’t rule it out.</string>
   <!-- connect -->
   <string name="connect_title">Connect your accounts</string>
   <string name="connect_body">Your playlists are read as soon as both are signed in.</string>
@@ -48,7 +57,7 @@
   <string name="sign_in_ytm">Sign in to YouTube Music</string>
   <string name="connect_spotify_hint">A free account works too.</string>
   <string name="connect_ytm_hint">Use the Google account you listen with.</string>
-  <string name="connect_passwords">You type your password only on official sign-in pages, with their address shown at the top. Cratehop has no server. It talks only to Spotify and YouTube Music.</string>
+  <string name="connect_passwords">You type your password only on official sign-in pages, with their address shown at the top. SongMover has no server. It talks only to Spotify and YouTube Music.</string>
   <string name="use_files">Use Exportify files instead of signing in to Spotify</string>
   <string name="use_spotify_instead">Sign in to Spotify instead of using files</string>
   <plurals name="files_chosen"><item quantity="one">%,d file chosen</item><item quantity="other">%,d files chosen</item></plurals>
@@ -58,7 +67,7 @@
   <string name="sign_in_page">%s, web page</string>
   <string name="sign_in_auto">Use the Google account you listen with.</string>
   <string name="page_address">Address: %s</string>
-  <string name="not_official">Cratehop only opens official sign-in pages, so this page was not opened: %1$s</string>
+  <string name="not_official">SongMover only opens official sign-in pages, so this page was not opened: %1$s</string>
   <string name="try_another_way">Page not working?</string>
   <string name="im_signed_in">I’m signed in</string>
   <string name="not_signed_in_yet">You’re not signed in yet. Finish on the page above, then try again.</string>
@@ -153,19 +162,19 @@
   <!-- progress -->
   <string name="progress_title">Adding your songs</string>
   <string name="idle_title">Nothing is running</string>
-  <string name="idle_body">Start from home. What was added earlier is in History.</string>
+  <string name="idle_body">Start from home. What was added earlier is in Activity.</string>
   <string name="progress_paused">Paused</string>
   <string name="undo_title">Undoing</string>
   <string name="state_starting">Getting ready</string>
   <string name="state_reading">Reading your playlists</string>
   <string name="of">%1$,d of %2$,d</string>
-  <string name="state_reading_body">Nothing is changed. Keep Cratehop open until it’s done.</string>
+  <string name="state_reading_body">Nothing is changed. Keep SongMover open until it’s done.</string>
   <string name="state_running">Adding songs</string>
   <string name="state_waiting">Taking a short break</string>
   <string name="state_waiting_body">It carries on by itself.</string>
   <string name="state_paused">You paused this</string>
   <string name="state_paused_body">Nothing is added until you resume.</string>
-  <string name="state_undoing">Taking out the songs Cratehop added</string>
+  <string name="state_undoing">Taking out the songs SongMover added</string>
   <string name="state_undoing_body">Your own songs stay.</string>
   <string name="state_done">Done</string>
   <string name="resumes_at">Next songs: %s</string>
@@ -190,7 +199,7 @@
   <string name="need_network">No internet connection</string>
   <string name="need_network_body">It carries on by itself when you’re back online.</string>
   <string name="need_network_read">Check your connection, then try again.</string>
-  <string name="need_background">Your phone keeps stopping Cratehop</string>
+  <string name="need_background">Your phone keeps stopping SongMover</string>
   <string name="need_background_body">A battery setting closes it when the screen is off. Changing that takes a minute.</string>
   <string name="show_me_how">Show me how</string>
   <string name="need_waiting">Waiting for YouTube Music</string>
@@ -236,7 +245,7 @@
   <string name="said_no">%s moved to songs not found</string>
   <string name="said_never">%s won’t be asked again</string>
   <string name="matches_none">Nothing to check</string>
-  <string name="matches_none_body">When Cratehop isn’t sure about a song, it asks you here instead of guessing.</string>
+  <string name="matches_none_body">When SongMover isn’t sure about a song, it asks you here instead of guessing.</string>
   <!-- home -->
   <string name="home_done">You’re all set</string>
   <string name="home_almost">Almost done</string>
@@ -265,7 +274,7 @@
   <!-- better versions -->
   <string name="swaps_title">Better versions</string>
   <string name="swaps_row">Replace lyric videos, live takes and fan uploads</string>
-  <string name="swaps_body">Finds lyric videos, live takes and fan uploads that Cratehop added, and offers the official song. Nothing changes until you approve it.</string>
+  <string name="swaps_body">Finds lyric videos, live takes and fan uploads that SongMover added, and offers the official song. Nothing changes until you approve it.</string>
   <string name="swaps_go">Look for better versions</string>
   <string name="swaps_looking">Looking for better versions</string>
   <string name="swaps_looking_body">This can take a few minutes.</string>
@@ -273,20 +282,20 @@
   <string name="swap_failed">This one wasn’t swapped</string>
   <string name="swapping">Swapping</string>
   <string name="swaps_none">No better versions found</string>
-  <string name="swaps_none_body">The songs Cratehop added are the best ones it can find.</string>
+  <string name="swaps_none_body">The songs SongMover added are the best ones it can find.</string>
   <string name="look_again">Look again</string>
   <string name="swap_now">Now in %s</string>
   <string name="swap_better">Official version</string>
   <string name="swap_go">Swap</string>
   <string name="labelled">%1$s: %2$s</string>
   <string name="swap_keep">Keep the current one</string>
-  <string name="wait_for_transfer">You can do this when Cratehop has finished what it’s doing now.</string>
+  <string name="wait_for_transfer">You can do this when SongMover has finished what it’s doing now.</string>
   <!-- history -->
   <string name="history">History</string>
   <string name="history_row">See or undo what was added</string>
   <string name="history_body">Open one to see what was added, or to undo it.</string>
   <string name="history_none">Nothing copied yet</string>
-  <string name="history_none_body">Everything Cratehop adds is listed here, so you can undo it.</string>
+  <string name="history_none_body">Everything SongMover adds is listed here, so you can undo it.</string>
   <string name="nothing_added_body">There was nothing new to add.</string>
   <string name="kind_transfer">Copied playlists</string>
   <string name="kind_sync">Sync</string>
@@ -299,17 +308,17 @@
   <string name="undo_all">Undo everything</string>
   <string name="undo_all_ask">Undo all of this?</string>
   <string name="undo_ask">Undo %s?</string>
-  <plurals name="undo_ask_body"><item quantity="one">Removes the %,d song Cratehop added. Your own songs stay.</item><item quantity="other">Removes the %,d songs Cratehop added. Your own songs stay.</item></plurals>
-  <string name="undo_created">Playlists Cratehop made are deleted if nothing else is in them.</string>
+  <plurals name="undo_ask_body"><item quantity="one">Removes the %,d song SongMover added. Your own songs stay.</item><item quantity="other">Removes the %,d songs SongMover added. Your own songs stay.</item></plurals>
+  <string name="undo_created">Playlists SongMover made are deleted if nothing else is in them.</string>
   <string name="undo_swaps">Put old versions back</string>
   <string name="undo_swaps_ask">Put all the old versions back?</string>
   <string name="undo_swaps_body">Adds the old version again, then removes the one that replaced it.</string>
   <string name="cant_undo">This can no longer be undone.</string>
   <string name="restore_title">Restore from backup</string>
-  <string name="restore_body">Before this, Cratehop saved a list of what was in your playlists. If songs have gone missing since, this adds them back.</string>
+  <string name="restore_body">Before this, SongMover saved a list of what was in your playlists. If songs have gone missing since, this adds them back.</string>
   <string name="restore_go">Add missing songs back</string>
   <string name="restore_ask">Add missing songs back?</string>
-  <string name="restore_ask_body">Cratehop compares your playlists with the backup and adds what’s gone. It removes nothing. Songs you took out yourself come back too.</string>
+  <string name="restore_ask_body">SongMover compares your playlists with the backup and adds what’s gone. It removes nothing. Songs you took out yourself come back too.</string>
   <!-- settings -->
   <string name="settings">Settings</string>
   <string name="sync_body">Adds songs you’ve saved on Spotify since last time. It never removes any.</string>
@@ -327,44 +336,44 @@
   <string name="wifi_only">Only on Wi-Fi</string>
   <string name="wifi_only_body">Waits for Wi-Fi before it reads or adds songs</string>
   <string name="background_title">Running with the screen off</string>
-  <string name="background_row">Stop your phone from closing Cratehop</string>
-  <string name="background_body">To save battery, many phones close apps that run for a long time. These steps let Cratehop finish.</string>
+  <string name="background_row">Stop your phone from closing SongMover</string>
+  <string name="background_body">To save battery, many phones close apps that run for a long time. These steps let SongMover finish.</string>
   <string name="background_ok">Your phone already allows this</string>
   <string name="background_ok_body">If copying still stops, go through the steps below.</string>
-  <string name="background_note">Names can differ a little between phone versions. If Cratehop is closed anyway, nothing is lost. It carries on from the same song.</string>
-  <string name="open_battery">Open Cratehop’s app settings</string>
+  <string name="background_note">Names can differ a little between phone versions. If SongMover is closed anyway, nothing is lost. It carries on from the same song.</string>
+  <string name="open_battery">Open SongMover’s app settings</string>
   <string name="open_autostart">Open auto-start settings</string>
   <string name="cant_open_settings">This settings page couldn’t be opened</string>
-  <string name="cant_open_settings_body">Open your phone’s Settings, then Apps, then Cratehop, and follow the steps.</string>
-  <string name="steps_oneplus">Open Cratehop’s app settings and tap Battery usage.\nTurn on “Allow background activity”, and “Allow auto launch” if you see it.\nOpen the recent apps view, tap the menu on Cratehop and choose Lock.</string>
-  <string name="steps_xiaomi">Open Cratehop’s app settings and turn on Autostart.\nTap Battery saver and choose “No restrictions”.\nOpen the recent apps view, hold Cratehop and tap the lock.</string>
-  <string name="steps_samsung">Open Cratehop’s app settings and tap Battery.\nChoose Unrestricted.\nIn your phone’s Settings, under Battery and “Background usage limits”, make sure Cratehop isn’t listed as a sleeping app.</string>
-  <string name="steps_huawei">Open auto-start settings and find Cratehop.\nTurn off “Manage automatically”, then allow all the options shown.</string>
-  <string name="steps_vivo">Open Cratehop’s app settings and tap Battery.\nAllow high background power use.\nOpen auto-start settings and turn on Cratehop.</string>
-  <string name="steps_other">Open Cratehop’s app settings and tap Battery.\nChoose Unrestricted, or turn on “Allow background usage”.</string>
+  <string name="cant_open_settings_body">Open your phone’s Settings, then Apps, then SongMover, and follow the steps.</string>
+  <string name="steps_oneplus">Open SongMover’s app settings and tap Battery usage.\nTurn on “Allow background activity”, and “Allow auto launch” if you see it.\nOpen the recent apps view, tap the menu on SongMover and choose Lock.</string>
+  <string name="steps_xiaomi">Open SongMover’s app settings and turn on Autostart.\nTap Battery saver and choose “No restrictions”.\nOpen the recent apps view, hold SongMover and tap the lock.</string>
+  <string name="steps_samsung">Open SongMover’s app settings and tap Battery.\nChoose Unrestricted.\nIn your phone’s Settings, under Battery and “Background usage limits”, make sure SongMover isn’t listed as a sleeping app.</string>
+  <string name="steps_huawei">Open auto-start settings and find SongMover.\nTurn off “Manage automatically”, then allow all the options shown.</string>
+  <string name="steps_vivo">Open SongMover’s app settings and tap Battery.\nAllow high background power use.\nOpen auto-start settings and turn on SongMover.</string>
+  <string name="steps_other">Open SongMover’s app settings and tap Battery.\nChoose Unrestricted, or turn on “Allow background usage”.</string>
   <string name="accounts">Accounts</string>
   <string name="sign_out">Sign out</string>
   <string name="sign_out_of">Sign out of %s</string>
   <string name="sign_out_ask">Sign out of %s?</string>
-  <string name="sign_out_body">This signs out Cratehop only. You need to sign in again before you copy or sync.</string>
-  <string name="sign_out_running">Copying stops until you sign in again. This signs out Cratehop only.</string>
+  <string name="sign_out_body">This signs out SongMover only. You need to sign in again before you copy or sync.</string>
+  <string name="sign_out_running">Copying stops until you sign in again. This signs out SongMover only.</string>
   <string name="help_data">Help and data</string>
   <string name="diagnostics">Diagnostics</string>
   <string name="diagnostics_row">A technical report for when something goes wrong</string>
   <string name="diagnostics_body">This has no names, songs, passwords or sign-in data. It stays on your phone unless you share it.</string>
   <string name="diagnostics_busy">Making the report</string>
   <string name="diagnostics_failed">The report couldn’t be made</string>
-  <string name="diagnostics_failed_body">Close Cratehop, open it again and retry.</string>
+  <string name="diagnostics_failed_body">Close SongMover, open it again and retry.</string>
   <string name="copy_text">Copy</string>
   <string name="share_text">Share</string>
   <string name="delete_all">Delete everything</string>
-  <string name="delete_ask">Delete all Cratehop data?</string>
+  <string name="delete_ask">Delete all SongMover data?</string>
   <string name="delete_ask_body">Deletes history, backups and both sign-ins from this phone. Playlists in YouTube Music stay as they are, but you can no longer undo or restore them here.</string>
   <string name="delete_running">Copying stops too.</string>
   <string name="deleting">Deleting</string>
   <string name="delete_failed">Not everything was deleted</string>
-  <string name="delete_failed_body">Try again. If it keeps failing, uninstall Cratehop. That removes all its data.</string>
+  <string name="delete_failed_body">Try again. If it keeps failing, uninstall SongMover. That removes all its data.</string>
   <string name="licences">Open-source licences</string>
-  <string name="licences_body">Cratehop is built with the work of these projects.</string>
-  <string name="about">Cratehop is unofficial and not connected to Spotify, Google or YouTube.</string>
+  <string name="licences_body">SongMover is built with the work of these projects.</string>
+  <string name="about">SongMover is unofficial and not connected to Spotify, Google or YouTube.</string>
 </resources>

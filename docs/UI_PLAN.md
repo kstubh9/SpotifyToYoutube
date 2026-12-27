@@ -1,6 +1,6 @@
 # New interface: plan
 
-Status: **preview shown, waiting for the owner's yes. Nothing is built.**
+Status: **built in 2.1.0**, under the name SongMover.
 
 ## What is wrong now
 - The look was designed as "a crate of records from the fifties": petrol and mustard, Barlow Semi Condensed, corners of 3 to 12 dp.

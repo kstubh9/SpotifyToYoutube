@@ -1,5 +1,6 @@
 package app.cratehop.ui
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.ime
 import android.net.Uri
@@ -22,10 +23,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -60,7 +57,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable internal fun WelcomeScreen(onNext: () -> Unit) = Page(str(R.string.welcome_title), str(R.string.welcome_body), bottom = { Main(str(R.string.welcome_go), onNext) }) {
-    item { Crates(Modifier.padding(bottom = 20.dp), 136.dp) }
+    item { Move(Modifier.padding(top = 4.dp, bottom = 28.dp), 132.dp) }
     item { Panel(str(R.string.welcome_risk), str(R.string.welcome_risk_body)) }
     item { Column(Modifier.padding(top = 20.dp), Arrangement.spacedBy(8.dp)) { for (line in listOf(R.string.welcome_adds, R.string.welcome_background)) Body(str(line)) } }
 }
@@ -83,11 +80,11 @@ import kotlinx.coroutines.launch
 }
 
 @Composable private fun AccountCard(label: String, account: Account, signIn: String, hint: String, onSignIn: () -> Unit, onRetry: () -> Unit, files: String?, modifier: Modifier = Modifier) =
-    Surface(modifier.fillMaxWidth(), MaterialTheme.shapes.medium, MaterialTheme.colorScheme.surfaceContainer) { Column(Modifier.padding(16.dp), Arrangement.spacedBy(12.dp)) {
+    Surface(modifier.fillMaxWidth().slab(MaterialTheme.shapes.large), MaterialTheme.shapes.large, Color.Transparent) { Column(Modifier.padding(18.dp), Arrangement.spacedBy(14.dp)) {
         val done = files != null || account is Account.SignedIn
         Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             if (account is Account.Checking && files == null) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 3.dp)
-            else Icon(if (done) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked, null, tint = if (done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline)
+            else Sym(if (done) R.drawable.s_check_circle_fill else R.drawable.s_radio_button_unchecked, null, tint = if (done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline)
             Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) { Text(label, style = MaterialTheme.typography.titleMedium)
                 Note(when { files != null -> files; account is Account.SignedIn -> listOfNotNull(str(R.string.signed_in_as, account.name), account.detail).joinToString("\n"); account is Account.Checking || account is Account.Unknown -> str(R.string.checking_account)
                     account is Account.Problem -> account.message; else -> hint }) } }
@@ -106,7 +103,7 @@ import kotlinx.coroutines.launch
     val window = LocalActivity.current?.window; DisposableEffect(window) { window?.addFlags(FLAG_SECURE); onDispose { window?.clearFlags(FLAG_SECURE) } }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
         Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, str(R.string.back)) }; Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge) }
+            IconButton(onBack) { Sym(R.drawable.s_arrow_back, str(R.string.back)) }; Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge) }
         if (address.isNotEmpty()) { val spoken = str(R.string.page_address, address); Note(address, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp).semantics { contentDescription = spoken }) }
         val page = str(R.string.sign_in_page, title)
         AndroidView({ c -> Pages.fill(service.signInView(c) { done() }).also { web = it } }, Modifier.weight(1f).fillMaxWidth().semantics { contentDescription = page }, onRelease = { it.stopLoading(); it.destroy() })

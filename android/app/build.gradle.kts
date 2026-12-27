@@ -6,7 +6,7 @@ plugins {
 android {
     namespace = "app.cratehop"
     compileSdk { version = release(37) { minorApiLevel = 2 } }
-    defaultConfig { applicationId = "app.cratehop"; minSdk = 26; targetSdk = 36; versionCode = 4; versionName = "2.0.3"; testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner" }
+    defaultConfig { applicationId = "app.cratehop"; minSdk = 26; targetSdk = 36; versionCode = 5; versionName = "2.1.0"; testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner" }
     // The release key is never in the repo. Without it, release builds are left unsigned.
     val keyFile = System.getenv("CRATEHOP_KEYSTORE")
     if (keyFile != null) signingConfigs.create("release") { storeFile = file(keyFile); storePassword = System.getenv("CRATEHOP_KEY_PASSWORD"); keyAlias = "cratehop"; keyPassword = System.getenv("CRATEHOP_KEY_PASSWORD") }
@@ -22,7 +22,7 @@ android {
 }
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2026.12.00"))
-    implementation("androidx.compose.material3:material3"); implementation("androidx.compose.material:material-icons-extended"); implementation("androidx.compose.ui:ui-tooling-preview")
+    implementation("androidx.compose.material3:material3"); implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.activity:activity-compose:1.13.1"); implementation("androidx.navigation:navigation-compose:2.10.2"); implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
     implementation("androidx.work:work-runtime-ktx:2.12.0"); implementation("androidx.webkit:webkit:1.18.0")
     implementation("io.github.dokar3:quickjs-kt-android:1.1.4"); implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")

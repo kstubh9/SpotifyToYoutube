@@ -1,5 +1,6 @@
 package app.cratehop.ui
 
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -53,13 +54,14 @@ internal val Status.part: Float? get() = if (total > 0) (if (phase == Phase.RUNN
 @Composable internal fun MessagePanel(m: Message, onFix: (Fix) -> Unit, modifier: Modifier = Modifier) = Panel(m.title, m.body, m.tone, modifier,
     if (m.button != null && m.fix != null) { { Main(m.button, { onFix(m.fix) }) } } else null)
 
-/** Spines, count and time left: used by the progress screen, and small on Home. */
-@Composable internal fun Progress(s: Status, big: Boolean, modifier: Modifier = Modifier) = Column(modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
-    val count = if (s.total > 0) str(if (s.finding) R.string.count_looked else R.string.count_of, if (s.finding) s.looked else s.done, many(R.plurals.songs, s.total)) else null
-    if (s.total > 0 || s.phase != Phase.PAUSED) Spines(s.part, count ?: str(R.string.working), height = if (big) 104.dp else 44.dp)
-    if (count != null) Column(Modifier.semantics(mergeDescendants = true) { }) {
-        Text(count, style = if (big) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleSmall)
-        if (s.minutesLeft != null && (s.needs == null || s.needs == Need.NONE_WAITING_ON_YOUTUBE)) Note(str(R.string.time_left, time(s.minutesLeft)).replaceFirstChar { it.uppercase() }) }
+@Composable internal fun counted(s: Status) = if (s.total > 0) str(if (s.finding) R.string.count_looked else R.string.count_of, if (s.finding) s.looked else s.done, many(R.plurals.songs, s.total)) else null
+@Composable internal fun timeLeft(s: Status) = if (s.minutesLeft != null && (s.needs == null || s.needs == Need.NONE_WAITING_ON_YOUTUBE)) str(R.string.time_left, time(s.minutesLeft)).replaceFirstChar { it.uppercase() } else null
+internal val Status.moving get() = (phase == Phase.RUNNING || phase == Phase.UNDOING || phase == Phase.READING) && needs == null
+/** Wave, count and time left. */
+@Composable internal fun Progress(s: Status, big: Boolean, modifier: Modifier = Modifier) = Column(modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
+    val count = counted(s); val left = timeLeft(s)
+    if (s.total > 0 || s.phase != Phase.PAUSED) Wave(s.part, count ?: str(R.string.working), moving = s.moving)
+    if (count != null) FlowRow(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }, Arrangement.SpaceBetween) { Text(count, style = if (big) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall); if (left != null) Note(left) }
 }
 
 /** The matching scripts say why in short notes for programmers. The same in plain words, two at most. */

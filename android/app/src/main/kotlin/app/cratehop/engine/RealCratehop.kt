@@ -258,7 +258,7 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
         } + unread.map { PlanRow(it, null, emptyList(), Certainty.SURE, null, 0, 0, 0, false, blocked = "Spotify did not let us read this playlist. Try again later.") }
         val on = rows.values.filter { it.selected }; val creates = on.sumOf { it.creates }; val songs = on.sumOf { it.toAdd }; val today = db.creates(clock.now() - DAY).size
         plan.value = Plan(out, planFor!!, songs, creates, minutes(on.sumOf { it.searches }, on.filter { it.toAdd > 0 }.sumOf { ceil(it.toAdd / 50.0).toInt() }, creates, today),
-            warnings + on.filter { it.full > 0 }.map { "${some(it.full, "song")} of “${sources.getValue(it.id).list.name}” will not fit. YouTube Music allows 5,000 in a playlist." } + if (creates + today > 20) listOf("YouTube limits new playlists, so Cratehop makes 20 a day. The rest follow by themselves on the next days.") else emptyList())
+            warnings + on.filter { it.full > 0 }.map { "${some(it.full, "song")} of “${sources.getValue(it.id).list.name}” will not fit. YouTube Music allows 5,000 in a playlist." } + if (creates + today > 20) listOf("YouTube limits new playlists, so SongMover makes 20 a day. The rest follow by themselves on the next days.") else emptyList())
     }
     private fun dropPlan() { planner?.close(); planner = null; plan.value = null; sources = emptyMap(); view = null; rows = emptyMap() }
 
@@ -385,7 +385,7 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
                 for (s in db.runs()) if (s.kind == Run.Kind.SWAP.name) { val mine = s.swapList().filter { x -> x.run == r.id && gone.any { it.key == x.key } }.map { it.id }.toSet()
                     if (mine.isNotEmpty()) db.change(s.id) { x -> x.copy(rows = data.encodeToString(x.rowList().map { if (it.key in mine) it.copy(undone = true) else it })) } }
             }
-            last = Status(Phase.DONE, "Undone", listOfNotNull(if (a.left == 0) "Cratehop took back what it had added." else "${some(a.left, "song")} stayed: you added them again yourself, or YouTube Music changed them so that Cratehop cannot tell. Everything else was taken back.",
+            last = Status(Phase.DONE, "Undone", listOfNotNull(if (a.left == 0) "SongMover took back what it had added." else "${some(a.left, "song")} stayed: you added them again yourself, or YouTube Music changed them so that SongMover cannot tell. Everything else was taken back.",
                 if (r.stop == REST) "$REST. Read your playlists again to go on with it." else null).joinToString("\n")); return "done" to null
         }
         val plan = if (r.planned) data.parseToJsonElement(db.plan(r.id)!!).jsonObject else planFor(js, r)
@@ -397,7 +397,7 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
             "complete" -> { finish(r, a); "done" to null }
             "failed" -> {
                 db.change(r.id) { it.copy(open = false, finished = clock.now(), stop = "The first songs did not arrive") }
-                last = Status(Phase.PAUSED, "The first songs did not arrive", "Cratehop added a few songs as a test, and YouTube Music does not show them. Nothing else was changed. Try again later.")
+                last = Status(Phase.PAUSED, "The first songs did not arrive", "SongMover added a few songs as a test, and YouTube Music does not show them. Nothing else was changed. Try again later.")
                 background.tell("The test with the first songs did not work, so nothing more was added."); "done" to null
             }
             else -> { note(r, a); (a.code ?: "other") to a.resumeAt }
@@ -436,7 +436,7 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
             show()
             when {
                 back -> if (state == null) { last = Status(Phase.DONE, "Not everything could be put back", if (a == "locked") "“${x.playlist}” can no longer be changed." else "YouTube Music did not take the old version, so the new one stays."); say(last!!.headline, x.id, true); return "done" to null }
-                ok -> say("Swapped. You can undo it in History.", x.id)
+                ok -> say("Swapped. You can undo it in Activity.", x.id)
                 else -> say(when (a) { "gone" -> "That song is no longer in the playlist."; "locked" -> "This playlist can no longer be changed."; "returned" -> "YouTube Music did not keep the official version, so the old one is back."; "lost" -> "YouTube Music kept neither version. The song is on the list of missing songs."; else -> "YouTube Music did not take the official version, so the old one stays." }, x.id, true)
             }
         }
@@ -510,7 +510,7 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
         }
         val r = db.run(id)!!
         if (r.need == Need.SIGN_IN_YTM.name || r.need == Need.WRONG_ACCOUNT.name || r.paused) { restoring(r)?.let { say(r.stop!!, it, true) } }
-        if (r.need == Need.SIGN_IN_YTM.name || r.need == Need.WRONG_ACCOUNT.name || r.paused) background.tell(r.stop + ". Open Cratehop to carry on.")
+        if (r.need == Need.SIGN_IN_YTM.name || r.need == Need.WRONG_ACCOUNT.name || r.paused) background.tell(r.stop + ". Open SongMover to carry on.")
     }
 
     private fun resting(): Outcome {
@@ -529,10 +529,10 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
         status.value = when {
             r == null -> plan.value?.let { Status(Phase.READY, "Ready to add ${some(it.songsToAdd, "song")}", total = it.songsToAdd) } ?: last ?: Status(Phase.IDLE, "")
             r.paused || (r.need != null && r.need != Need.NETWORK.name) -> Status(Phase.PAUSED, r.stop ?: "Paused", DETAILS[r.stop], done = p.done, total = p.total, needs = r.need?.let(Need::valueOf))
-            maxOf(hold, r.resumeAt) > now -> Status(Phase.WAITING, if (hold > now) "YouTube asked for a break" else r.stop ?: "Waiting", "Cratehop carries on by itself. You can close the app.", done = p.done, total = p.total,
+            maxOf(hold, r.resumeAt) > now -> Status(Phase.WAITING, if (hold > now) "YouTube asked for a break" else r.stop ?: "Waiting", "SongMover carries on by itself. You can close the app.", done = p.done, total = p.total,
                 resumesAt = maxOf(hold, r.resumeAt), needs = if (r.need != null) Need.NETWORK else Need.NONE_WAITING_ON_YOUTUBE)
             // Android ends the transfer job itself when the connection is lost, before any request can fail.
-            offline() -> Status(Phase.WAITING, "No internet connection", "Cratehop carries on by itself. You can close the app.", done = p.done, total = p.total, needs = Need.NETWORK)
+            offline() -> Status(Phase.WAITING, "No internet connection", "SongMover carries on by itself. You can close the app.", done = p.done, total = p.total, needs = Need.NETWORK)
             else -> Status(Phase.RUNNING, "Carrying on in a moment", if (p.total > 0) "Added so far: ${p.done}" else null, done = p.done, total = p.total, looked = p.looked)
         }
     }
@@ -545,7 +545,7 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
         if (p.looked - speedLooked >= 25 && p.done == shown.done && speedAt > 0) { db.put("searchMs", ((searchMs() * 2 + (now - speedAt) / (p.looked - speedLooked)) / 3).coerceIn(1000, 20_000).toString()); speedAt = now; speedLooked = p.looked }
         else if (speedAt == 0L || p.done != shown.done || p.looked < speedLooked) { speedAt = now; speedLooked = p.looked }
         shown = p
-        status.update { if (it.phase == Phase.UNDOING) it.copy(current = p.title) else it.copy(phase = Phase.RUNNING, current = p.title, done = p.done, total = p.total, looked = p.looked,
+        status.update { if (it.phase == Phase.UNDOING) it.copy(current = p.title) else it.copy(phase = Phase.RUNNING, current = p.title, done = p.done, total = p.total, looked = p.looked, song = p.song ?: it.song, cover = if (p.song == null) it.cover else p.video?.let(::songPicture),
             detail = if (p.until != null && p.until > now) "YouTube asked for a short break" else if (p.looked in p.done + 1 until p.total) "Added so far: ${p.done}" else null,
             minutesLeft = minutes(p.searches, p.writes, p.creates, db.creates(now - DAY).size)) }
     }
@@ -570,7 +570,7 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
     private fun begin() { showResting(); background.begin() }
     override fun stopForGood() { act {
         db.tx { db.runs().filter { it.pending }.forEach { r -> db.change(r.id) { if (it.undo != null) it.copy(undo = null, paused = false) else it.copy(open = false, finished = clock.now(), paused = false, need = null, stop = "Stopped by you") } } }
-        last = Status(Phase.DONE, "Stopped", "What was added so far stays. You can undo it in History.")
+        last = Status(Phase.DONE, "Stopped", "What was added so far stays. You can undo it in Activity.")
         if (gate.isLocked) halt() else showResting(); background.wakeAt(null); show()
     } }
     /** The system stopped our background work and will not let us start it again by ourselves. */
@@ -790,7 +790,7 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
         private const val NO_ROOM = "Your phone could not save the backup"; private const val REST = "The rest of that transfer was stopped"
         private const val SIGN_IN_YTM = "Sign in to YouTube Music again"
         private val DETAILS = mapOf("Paused" to "Nothing is lost. It goes on where it stopped.", "A different YouTube Music account is signed in" to "Switch back to the account this was started with.",
-            "Songs disappeared from one of your playlists" to "Cratehop never removes songs when it copies. If you removed them, just try again.", NO_ROOM to "Without a backup nothing is changed. Free some space, then try again.",
+            "Songs disappeared from one of your playlists" to "SongMover never removes songs when it copies. If you removed them, just try again.", NO_ROOM to "Without a backup nothing is changed. Free some space, then try again.",
             "YouTube refused this account" to "Open YouTube Music and check that your account works, then try again.")
         private fun words(kind: String) = when (Run.Kind.valueOf(kind)) { Run.Kind.SYNC -> "Adding new songs from Spotify" to "Added # from Spotify"; Run.Kind.APPROVED -> "Adding the songs you approved" to "Added # you approved"
             Run.Kind.RESTORE -> "Bringing songs back" to "Brought back #"; Run.Kind.SWAP -> "Putting in better versions" to "Swapped #"; else -> "Adding your songs" to "Added #" }

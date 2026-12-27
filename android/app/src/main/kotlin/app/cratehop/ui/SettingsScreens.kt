@@ -23,9 +23,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -62,7 +59,7 @@ import app.cratehop.contract.SyncEvery
 import kotlinx.coroutines.launch
 
 @Composable internal fun SettingsScreen(crate: Cratehop, onBack: () -> Unit, onSpotify: () -> Unit, onYtm: () -> Unit, onBackground: () -> Unit, onDiagnostics: () -> Unit, onLists: () -> Unit, onLicences: () -> Unit, onDeleted: () -> Unit) {
-    val set by crate.settings.collectAsStateWithLifecycle(); val status by crate.status.collectAsStateWithLifecycle(); val scope = rememberCoroutineScope()
+    val set by crate.settings.collectAsStateWithLifecycle(); val status by crate.status.collectAsStateWithLifecycle(); val scope = rememberCoroutineScope(); val context = LocalContext.current
     var ask by rememberSaveable { mutableStateOf("") }; var deleting by rememberSaveable { mutableStateOf(false) }; var failed by rememberSaveable { mutableStateOf(false) }
     val ready by crate.loaded.collectAsStateWithLifecycle(); if (!ready) return Page(str(R.string.settings), onBack = onBack) { item { Busy(str(R.string.opening)) } }
     if (deleting) return Page(str(R.string.settings)) { item { Busy(str(R.string.deleting)) } }
@@ -70,7 +67,7 @@ import kotlinx.coroutines.launch
         item { Heading(str(R.string.keep_in_sync)); Note(str(R.string.sync_body), Modifier.padding(bottom = 4.dp)); Column(Modifier.selectableGroup()) {
             for ((v, t) in listOf(SyncEvery.OFF to R.string.sync_off, SyncEvery.DAILY to R.string.sync_daily, SyncEvery.WEEKLY to R.string.sync_weekly)) Choice(str(t), null, set.sync == v) { crate.change(set.copy(sync = v)) } } }
         if (set.sync != SyncEvery.OFF) item { Line(); Go(str(R.string.sync_lists), if (set.syncLists.isEmpty()) str(R.string.sync_lists_all) else many(R.plurals.playlists, set.syncLists.size), onClick = onLists) }
-        item { Line(); Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).toggleable(set.wifiOnly, role = Role.Switch) { crate.change(set.copy(wifiOnly = it)) }.heightIn(min = 60.dp).padding(vertical = 8.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+        item { Line(); Row(Modifier.fillMaxWidth().slab().clip(MaterialTheme.shapes.medium).toggleable(set.wifiOnly, role = Role.Switch) { crate.change(set.copy(wifiOnly = it)) }.heightIn(min = 68.dp).padding(horizontal = 16.dp, vertical = 10.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
             Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) { Text(str(R.string.wifi_only), style = MaterialTheme.typography.titleMedium); Note(str(R.string.wifi_only_body)) }; Switch(set.wifiOnly, null) }; Line()
             Go(str(R.string.background_title), str(R.string.background_row), onClick = onBackground) }
         item { Heading(str(R.string.accounts)); AccountRow(str(R.string.spotify), crate.spotify, str(R.string.sign_in_spotify), onSpotify) { ask = "spotify" }; AccountRow(str(R.string.ytm), crate.youTubeMusic, str(R.string.sign_in_ytm), onYtm) { ask = "ytm" } }
@@ -81,7 +78,7 @@ import kotlinx.coroutines.launch
     when (ask) {
         "spotify" -> Ask(str(R.string.sign_out_ask, str(R.string.spotify)), str(if (status.active) R.string.sign_out_running else R.string.sign_out_body), str(R.string.sign_out), { scope.launch { safely { crate.spotify.signOut() } } }, { ask = "" })
         "ytm" -> Ask(str(R.string.sign_out_ask, str(R.string.ytm)), str(if (status.active) R.string.sign_out_running else R.string.sign_out_body), str(R.string.sign_out), { scope.launch { safely { crate.youTubeMusic.signOut() } } }, { ask = "" })
-        "delete" -> Ask(str(R.string.delete_ask), (if (status.active) str(R.string.delete_running) + " " else "") + str(R.string.delete_ask_body), str(R.string.delete_all), { failed = false; deleting = true; scope.launch { val ok = safely { crate.deleteEverything() }; deleting = false; if (ok) onDeleted() else failed = true } }, { ask = "" })
+        "delete" -> Ask(str(R.string.delete_ask), (if (status.active) str(R.string.delete_running) + " " else "") + str(R.string.delete_ask_body), str(R.string.delete_all), { failed = false; deleting = true; scope.launch { val ok = safely { crate.deleteEverything() }; Covers.clear(context); deleting = false; if (ok) onDeleted() else failed = true } }, { ask = "" })
     }
 }
 
@@ -97,8 +94,8 @@ import kotlinx.coroutines.launch
         lists == null || !ready -> item { Busy(str(R.string.state_reading)) }
         lists.isEmpty() -> item { Nothing(str(R.string.history_none), str(R.string.sync_lists_none)) }
         else -> { items(lists, { it.id }) { l -> val last = on == setOf(l.id)
-                Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).toggleable(l.id in on, enabled = !last, role = Role.Checkbox) { tick -> val now = if (tick) on + l.id else on - l.id; crate.change(set.copy(syncLists = if (now == all) emptySet() else now)) }.heightIn(min = 64.dp).padding(vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                    Checkbox(l.id in on, null, enabled = !last); Sleeve(l.name); Text(l.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium) }; Line() }
+                Row(Modifier.fillMaxWidth().slab().clip(MaterialTheme.shapes.medium).toggleable(l.id in on, enabled = !last, role = Role.Checkbox) { tick -> val now = if (tick) on + l.id else on - l.id; crate.change(set.copy(syncLists = if (now == all) emptySet() else now)) }.heightIn(min = 76.dp).padding(10.dp).padding(end = 6.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                    Sleeve(l.name, url = l.cover); Text(l.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium); Tick(l.id in on, !last) }; Line() }
             if (on.size == 1) item { Note(str(R.string.sync_lists_last), Modifier.padding(top = 16.dp)) } else if (on != all) item { Note(str(R.string.sync_lists_some), Modifier.padding(top = 16.dp)) } } } }
 }
 /** Spotify playlists that a past transfer touched, also through their mood playlists, whose row keys start with the playlist's id. If none can be recognised, all. */
@@ -107,14 +104,14 @@ internal fun copied(lists: List<SourceList>, runs: List<Run>): List<SourceList> 
     return lists.filter { l -> val bare = l.id.substringAfterLast(':'); keys.any { it == l.id || it.startsWith(bare) || l.liked && it.startsWith("liked") } }.ifEmpty { lists } }
 
 @Composable private fun AccountRow(name: String, service: SignIn, signIn: String, onSignIn: () -> Unit, onSignOut: () -> Unit) { val a by service.account.collectAsStateWithLifecycle(); val on = a as? Account.SignedIn
-    FlowRow(Modifier.fillMaxWidth().padding(vertical = 4.dp), Arrangement.SpaceBetween, Arrangement.Center) {
+    FlowRow(Modifier.fillMaxWidth().padding(vertical = 3.dp).slab().padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp), Arrangement.SpaceBetween, Arrangement.Center) {
         Column(Modifier.padding(vertical = 6.dp).semantics(mergeDescendants = true) {}) { Text(name, style = MaterialTheme.typography.titleMedium); Note(when (val x = a) { is Account.SignedIn -> listOfNotNull(x.name, x.detail).joinToString(", "); Account.Checking -> str(R.string.checking_account); is Account.Problem -> x.message; else -> str(R.string.signed_out) }) }
         val label = str(R.string.sign_out_of, name); if (on != null) Quiet(str(R.string.sign_out), onSignOut, Modifier.semantics { this[androidx.compose.ui.semantics.SemanticsProperties.ContentDescription] = listOf(label) }) else Quiet(signIn, onSignIn) } }
 
 @Composable internal fun DiagnosticsScreen(crate: Cratehop, onBack: () -> Unit) { val context = LocalContext.current; var text by rememberSaveable { mutableStateOf<String?>(null) }; var failed by rememberSaveable { mutableStateOf(false) }; var copied by rememberSaveable { mutableStateOf(false) }; var turn by remember { mutableIntStateOf(0) }
     LaunchedEffect(turn) { if (text == null) failed = !safely { text = crate.diagnostics() } }; val t = text
     Page(str(R.string.diagnostics), str(R.string.diagnostics_body), onBack, bottom = if (t == null) null else { { if (copied) Note(str(R.string.copied), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) { Second(str(R.string.copy_text), { context.copy(t); copied = true }, icon = Icons.Rounded.ContentCopy); Second(str(R.string.share_text), { context.share(t) }, icon = Icons.Rounded.Share) } } }) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) { Second(str(R.string.copy_text), { context.copy(t); copied = true }, icon = R.drawable.s_content_copy); Second(str(R.string.share_text), { context.share(t) }, icon = R.drawable.s_share) } } }) {
         item { when { t != null -> SelectionContainer { Text(t, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace) }; failed -> Nothing(str(R.string.diagnostics_failed), str(R.string.diagnostics_failed_body)) { Second(str(R.string.try_again), { failed = false; turn++ }) }; else -> Busy(str(R.string.diagnostics_busy)) } }
     } }
 
@@ -122,7 +119,7 @@ internal fun copied(lists: List<SourceList>, runs: List<Run>): List<SourceList> 
 internal val LICENCES = listOf(
     Triple("AndroidX, Jetpack Compose, WorkManager, Room and Guava ListenableFuture (Google)", "Apache License 2.0", "apache-2.0"), Triple("Kotlin, kotlinx.coroutines, kotlinx.serialization and annotations (JetBrains)", "Apache License 2.0", "apache-2.0"),
     Triple("JSpecify", "Apache License 2.0", "apache-2.0"), Triple("quickjs-kt (dokar3)", "Apache License 2.0", "apache-2.0"), Triple("QuickJS (Fabrice Bellard, Charlie Gordon)", "MIT License", "quickjs-MIT"),
-    Triple("c-vector (Evan Teran)", "MIT License", "c-vector-MIT"), Triple("Barlow typeface (The Barlow Project Authors)", "SIL Open Font License 1.1", "barlow-OFL"))
+    Triple("c-vector (Evan Teran)", "MIT License", "c-vector-MIT"), Triple("Google Sans Flex typeface (The Google Sans Flex Authors)", "SIL Open Font License 1.1", "google-sans-flex-OFL"), Triple("Material Symbols (Google)", "Apache License 2.0", "apache-2.0"))
 @Composable internal fun LicencesScreen(onBack: () -> Unit) { val context = LocalContext.current; var open by rememberSaveable { mutableStateOf<String?>(null) }
     Page(str(R.string.licences), str(R.string.licences_body), onBack) { items(LICENCES, { it.first }) { (what, licence, file) ->
         Go(what, licence) { open = if (open == what) null else what }
