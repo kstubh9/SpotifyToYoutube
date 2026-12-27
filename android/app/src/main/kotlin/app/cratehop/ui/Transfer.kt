@@ -54,15 +54,16 @@ import app.cratehop.contract.SyncEvery
     if (s.phase == Phase.READING) return Page(str(R.string.home_reading), onBack = onBack) { item { Busy(s.headline.ifBlank { str(R.string.state_reading) }, readingDetail(s), s.part, Modifier.keepScreenOn()) } }
     if (again) return Page(str(R.string.plan_ready), str(R.string.plan_again), onBack, bottom = { Main(str(R.string.plan_ready_go), onPlan) }) {}
     val m = statusMessage(s); val panel = s.needs != null || s.phase == Phase.WAITING || s.phase == Phase.PAUSED; val undoing = s.phase == Phase.UNDOING; val plain = str(R.string.state_running)
-    Page(str(if (undoing) R.string.undo_title else if (s.stuck) R.string.home_needs else if (s.phase == Phase.PAUSED && s.needs == null) R.string.progress_paused else if (s.needs == Need.NETWORK) R.string.on_hold else if (s.needs != null && m.fix != null) R.string.home_needs else R.string.progress_title), onBack = onBack, bottom = when (s.phase) {
+    val title = str(if (undoing) R.string.undo_title else if (s.stuck) R.string.home_needs else if (s.phase == Phase.PAUSED && s.needs == null) R.string.progress_paused else if (s.needs == Need.NETWORK) R.string.on_hold else if (s.needs != null && m.fix != null) R.string.home_needs else R.string.progress_title)
+    Page(title, onBack = onBack, bottom = when (s.phase) {
         Phase.RUNNING, Phase.WAITING -> { { FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Arrangement.Center) { Quiet(str(R.string.stop_transfer), { stopping = true }, danger = true); Second(str(R.string.pause), { crate.pause() }) } } }
         Phase.PAUSED -> { { FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Arrangement.Center) { Quiet(str(R.string.stop_transfer), { stopping = true }, danger = true); Button({ crate.resume() }, Modifier.heightIn(min = 48.dp), shape = MaterialTheme.shapes.medium) { Text(str(if (s.stuck) R.string.try_again else R.string.resume), style = MaterialTheme.typography.titleSmall) } } } }
         else -> null }) {
-        val stopped = s.needs != null && m.fix != null
-        if (stopped) item { MessagePanel(m, onFix, Modifier.padding(bottom = 20.dp)) } // first, so the way out is in view on any screen
+        val stopped = s.stuck || s.needs != null && m.fix != null
+        if (stopped) item { MessagePanel(if (s.stuck) m.copy(button = null) else m, onFix, Modifier.padding(bottom = 20.dp)) } // first, so the way out is in view on any screen
         item { Progress(s, true) }
         if (stopped) {} else if (panel) item { MessagePanel(if (s.phase == Phase.PAUSED && s.needs == null) m.copy(button = null) else m, onFix, Modifier.padding(top = 20.dp)) }
-        else if (m.title != plain || m.body != null) item { Column(Modifier.padding(top = 20.dp).semantics(mergeDescendants = true) { }, Arrangement.spacedBy(2.dp)) { Text(m.title, style = MaterialTheme.typography.titleMedium); m.body?.let { Note(it) } } }
+        else if (m.title != plain && m.title != title || m.body != null) item { Column(Modifier.padding(top = 20.dp).semantics(mergeDescendants = true) { }, Arrangement.spacedBy(2.dp)) { if (m.title != title) Text(m.title, style = MaterialTheme.typography.titleMedium); m.body?.let { Note(it) } } }
         if (!stopped && !panel) s.current?.let { name -> item { Row(Modifier.fillMaxWidth().padding(top = 20.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Sleeve(name); Column { Note(str(if (undoing) R.string.now_undoing else R.string.now_filling)); Text(name, style = MaterialTheme.typography.titleMedium) } } } }
         if (!undoing && !stopped && s.phase != Phase.PAUSED) item { val shown = remember { context.getSystemService(android.app.NotificationManager::class.java).areNotificationsEnabled() }
             Note(str(R.string.lock_phone) + if (shown) " " + str(R.string.lock_phone_notice) else "", Modifier.padding(top = 24.dp)) }

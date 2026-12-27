@@ -710,7 +710,7 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
         e is Told -> e.status
         e is SourceException && e.kind == SourceException.Kind.SIGNED_OUT -> if (e.message == SIGN_IN_YTM) Status(Phase.PAUSED, SIGN_IN_YTM, needs = Need.SIGN_IN_YTM) else Status(Phase.PAUSED, "Sign in to Spotify again", needs = Need.SIGN_IN_SPOTIFY)
         e is SourceException && e.kind == SourceException.Kind.OFFLINE -> Status(Phase.PAUSED, "No internet connection", e.message, needs = Need.NETWORK)
-        e is SourceException -> Status(Phase.PAUSED, "That did not work", e.message)
+        e is SourceException -> Status(Phase.PAUSED, "That didn’t work", e.message)
         e is JsStop && e.code == "signedOut" -> Status(Phase.PAUSED, SIGN_IN_YTM, needs = Need.SIGN_IN_YTM)
         e is JsStop && e.code == "account" -> Status(Phase.PAUSED, "A different YouTube Music account is signed in", needs = Need.WRONG_ACCOUNT)
         e is JsStop && e.code == "network" -> Status(Phase.PAUSED, "No answer from YouTube Music", "Check your connection and try again.", needs = Need.NETWORK)

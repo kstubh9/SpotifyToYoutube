@@ -53,6 +53,7 @@ class ShotsTest(private val look: String, private val size: String, private val 
         shot("02-connect", true) { ConnectScreen(fresh, none, none, none, any) }
         shot("02-connect-half") { ConnectScreen(FakeCratehop().apply { spotify.account.value = FakeCratehop.fromAccount; youTubeMusic.account.value = Account.Problem("Google didn’t answer. Check your connection.") }, none, none, none, any) }
         shot("02-signin") { SignInScreen(fresh.spotify, "Sign in to Spotify", true, none, none) }
+        shot("02-signin-ytm") { SignInScreen(fresh.youTubeMusic, "Sign in to YouTube Music", false, none, none) }
         shot("03-plan", true) { PlanScreen(ready, none, any, any, none) }
         shot("03-plan-reading") { PlanScreen(FakeCratehop().apply { status.value = Status(Phase.READING, "Reading your playlists", null, "Slow Sunday", 4, 14) }, none, any, any, none) }
         shot("03-plan-offline") { PlanScreen(FakeCratehop().apply { status.value = Status(Phase.WAITING, "", needs = Need.NETWORK) }, none, any, any, none) }
@@ -102,7 +103,7 @@ class ShotsTest(private val look: String, private val size: String, private val 
         shot("09-home-loading") { HomeScreen(FakeCratehop().apply { loaded.value = false }, none, none, any, none, none, none, none, none) }
         shot("11-background", true) { BackgroundScreen(none, Brand.ONEPLUS) }
         shot("03-plan-huge", true) { PlanScreen(FakeCratehop().apply { ready(huge) }, none, any, any, none) }
-        shot("03-plan-trouble") { PlanScreen(FakeCratehop().apply { status.value = Status(Phase.PAUSED, "That did not work", "Spotify is not answering right now. Try again in a few minutes.") }, none, any, any, none) }
+        shot("03-plan-trouble") { PlanScreen(FakeCratehop().apply { status.value = Status(Phase.PAUSED, "That didn’t work", "Spotify is not answering right now. Try again in a few minutes.") }, none, any, any, none) }
         shot("04-mood-many") { MoodScreen(FakeCratehop().apply { ready(huge.take(12).map { it.copy(source = it.source.copy(count = 5200), blocked = null, toAdd = 40, selected = true) }) }, none, any, none) }
         shot("05-confirm-huge", true) { ConfirmScreen(FakeCratehop().apply { ready(huge) }, none, none, none) }
         shot("06-progress-refused") { ProgressScreen(status(Status(Phase.PAUSED, "YouTube refused this account", "Open YouTube Music and check that your account works, then try again.", done = 1212, total = 5043)), none, any, none, none, onRun = any) }
@@ -110,7 +111,7 @@ class ShotsTest(private val look: String, private val size: String, private val 
         shot("06-again") { ProgressScreen(FakeCratehop().apply { ready() }, none, any, none, none, onRun = any) }
         shot("08-stopped") { ProgressScreen(status(Status(Phase.DONE, "Stopped", "What was added so far stays. You can undo it in History.")), none, any, none, none, onRun = any) }
         shot("09-home-signed-out") { HomeScreen(FakeCratehop().used().apply { spotify.account.value = Account.SignedOut }, none, none, any, none, none, none, none, none) }
-        shot("09-home-trouble") { HomeScreen(status(Status(Phase.PAUSED, "That did not work", "Spotify is not answering right now. Try again in a few minutes.")), none, none, any, none, none, none, none, none) }
+        shot("09-home-trouble") { HomeScreen(status(Status(Phase.PAUSED, "That didn’t work", "Spotify is not answering right now. Try again in a few minutes.")), none, none, any, none, none, none, none, none) }
         shot("09-home-read") { HomeScreen(FakeCratehop(signedIn = true).used().apply { ready() }, none, none, any, none, none, none, none, none) }
         shot("10-restore-ask", act = { tap("Add missing songs back") }) { RunScreen(used, "first", none) }
         shot("11-diagnostics") { DiagnosticsScreen(used, none) }

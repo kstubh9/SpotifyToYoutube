@@ -55,7 +55,7 @@
   <string name="signed_out">Signed out</string>
   <string name="checking_account">Checking your account</string>
   <string name="sign_in_page">%s, web page</string>
-  <string name="sign_in_auto">This closes by itself once you’re in.</string>
+  <string name="sign_in_auto">Use the Google account you listen with.</string>
   <string name="page_address">Address: %s</string>
   <string name="not_official">Cratehop only opens official sign-in pages, so this page was not opened.</string>
   <string name="try_another_way">Page not working?</string>
