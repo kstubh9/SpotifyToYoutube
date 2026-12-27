@@ -85,17 +85,19 @@ sealed interface Outcome {
 // ---------- what mobile.js sends and gets ----------
 @Serializable internal data class JList(val id: String, val name: String, val count: Int, val editable: Boolean)
 @Serializable internal data class JRow(val id: String, val target: String? = null, val near: List<String> = emptyList(), val sure: Boolean = true, val reason: String? = null, val blocked: String? = null, val selected: Boolean = false,
-    val toAdd: Int = 0, val there: Int = 0, val leftOut: Int = 0, val searches: Int = 0, val creates: Int = 0)
+    val toAdd: Int = 0, val there: Int = 0, val leftOut: Int = 0, val full: Int = 0, val searches: Int = 0, val creates: Int = 0)
 @Serializable internal data class JView(val lists: List<JList>, val unread: Int, val rows: List<JRow>)
 @Serializable internal data class JHit(val videoId: String, val title: String = "", val artists: List<JsonElement> = emptyList(), val album: JsonElement = JsonNull, val durationMs: Double? = null, val videoType: String? = null) {
     fun song() = app.cratehop.contract.YtmSong(videoId, title, artists.mapNotNull(::named), named(album), durationMs?.toLong(), videoType.orEmpty().let { it.endsWith("_ATV") || it.endsWith("_OMV") || it.endsWith("_OFFICIAL_SOURCE_MUSIC") })
 }
 private fun named(e: JsonElement): String? = ((e as? JsonObject)?.get("name") ?: e).let { (it as? JsonPrimitive)?.contentOrNull }
 @Serializable internal data class JDoubt(val track: Track, val hit: JHit, val others: List<JHit> = emptyList(), val why: String = "")
+/** A song that does not fit: the playlist has as many as YouTube Music allows. */
+@Serializable internal data class JFull(val key: String, val title: String, val target: String? = null, val track: Track)
 @Serializable internal data class JMissing(val track: Track, val why: String)
 @Serializable internal data class JOutcome(val key: String, val id: String? = null, val title: String = "", val description: String = "", val created: Boolean = false, val done: Boolean = false, val added: Int = 0, val there: Int = 0, val missing: Int = 0,
     val got: List<String> = emptyList(), val doubts: List<JDoubt> = emptyList(), val missingSongs: List<JMissing> = emptyList(), val deleted: Boolean = false)
-@Serializable internal data class JAnswer(val status: String, val code: String? = null, val resumeAt: Long? = null, val moved: Int = 0, val rows: List<JOutcome> = emptyList(), val remarks: List<String> = emptyList(), val proved: Boolean = false)
+@Serializable internal data class JAnswer(val status: String, val code: String? = null, val resumeAt: Long? = null, val moved: Int = 0, val rows: List<JOutcome> = emptyList(), val left: Int = 0, val remarks: List<String> = emptyList(), val proved: Boolean = false)
 @Serializable internal data class JProgress(val reading: String? = null, val title: String? = null, val looked: Int = 0, val done: Int = 0, val total: Int = 0, val searches: Int = 0, val writes: Int = 0, val creates: Int = 0, val until: Double? = null)
 
 // ---------- kept in the database ----------

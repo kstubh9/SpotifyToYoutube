@@ -8,7 +8,7 @@ import android.database.sqlite.SQLiteOpenHelper
 
 /** One job of the runner and how it stands. The songs' own history is in the journal. */
 data class RunRec(val id: String, val kind: String, val started: Long, val account: String, val finished: Long? = null, val open: Boolean = true, val paused: Boolean = false,
-    /** "*" or the key of one row: the person asked to take this back. */
+    /** "*" or the keys of some rows with commas between: the person asked to take this back. */
     val undo: String? = null, val need: String? = null, val resumeAt: Long = 0, val stop: String? = null, val fails: Int = 0, val moved: Int = 0, val canary: Boolean = false, val planned: Boolean = false, val prep: String? = null, val rows: String = "[]")
 /** A song that waits for the person ("doubt") or was not found ("missing"). */
 data class SongRec(val id: String, val kind: String, val run: String, val key: String, val uri: String, val json: String)
@@ -49,6 +49,12 @@ class Db(context: Context, name: String? = "cratehop.db") : SQLiteOpenHelper(con
     /** When playlists were created lately, by any run: YouTube counts them together. */
     @Synchronized fun creates(since: Long): List<Long> = read("SELECT at FROM journal WHERE type = 'create' AND at > ? ORDER BY at", since.toString()) { it.getLong(0) }
     @Synchronized fun writes(since: Long, except: String): List<Long> = read("SELECT at FROM journal WHERE type IN ('add', 'remove') AND at > ? AND job <> ? ORDER BY at", since.toString(), except) { it.getLong(0) }
+    @Synchronized fun records(type: String, since: Long): List<String> = read("SELECT record FROM journal WHERE type = ? AND at > ?", type, since.toString()) { it.getString(0) }
+    /** The phone's clock was ahead and is right again. What happened "in the future" counts as now, or its pauses and daily limits would last until then. */
+    fun noFuture(now: Long) = tx {
+        for ((seq, at, record) in read("SELECT seq, at, record FROM journal WHERE type IN ('add', 'remove', 'create', 'created', 'throttled', 'gate') AND at > ?", now.toString()) { Triple(it.getLong(0), it.getLong(1), it.getString(2)) })
+            write("UPDATE journal SET at = ?, record = ? WHERE seq = ?", now, record.replaceFirst(TIME, "\"t\":$now").replace(UNTIL) { "\"until\":" + (it.groupValues[1].toDouble() - (at - now)) }, seq)
+    }
 
     // ---------- runs ----------
     fun save(r: RunRec, plan: String? = null) = tx {
@@ -95,6 +101,7 @@ class Db(context: Context, name: String? = "cratehop.db") : SQLiteOpenHelper(con
 
     private companion object {
         const val PIECE = 300_000
+        val TIME = Regex("\"t\":\\d+"); val UNTIL = Regex("\"until\":(\\d+(?:\\.\\d+)?)")
         val TABLES = listOf(
             "CREATE TABLE journal(seq INTEGER PRIMARY KEY AUTOINCREMENT, job TEXT NOT NULL, type TEXT NOT NULL, at INTEGER NOT NULL, record TEXT NOT NULL)", "CREATE INDEX journal_job ON journal(job, seq)", "CREATE INDEX journal_type ON journal(type, at)",
             "CREATE TABLE runs(id TEXT PRIMARY KEY, kind TEXT NOT NULL, started INTEGER NOT NULL, account TEXT NOT NULL, finished INTEGER, open INTEGER NOT NULL, paused INTEGER NOT NULL, undo TEXT, need TEXT, resumeAt INTEGER NOT NULL, stop TEXT, fails INTEGER NOT NULL, moved INTEGER NOT NULL, canary INTEGER NOT NULL, plan TEXT, prep TEXT, results TEXT NOT NULL)",
