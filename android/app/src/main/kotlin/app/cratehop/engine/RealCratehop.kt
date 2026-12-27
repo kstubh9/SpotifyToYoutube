@@ -87,8 +87,11 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
         catch (e: SourceException) { say(e.message ?: trouble(e).headline, about, true) } catch (e: Exception) { say(trouble(e).headline, about, true) }
     } }
 
-    /** Call when the app comes to the front: finds out who is signed in. */
-    fun appOpened() { for (s in listOf(spotify, ytm)) if (s.account.value == Account.Unknown) scope.launch { runCatching { s.check() } } }
+    /** Call when the app comes to the front: finds out who is signed in, and gives unfinished work its full protection back, which Android allows only from here. */
+    fun appOpened() {
+        for (s in listOf(spotify, ytm)) if (s.account.value == Account.Unknown) scope.launch { runCatching { s.check() } }
+        scope.launch(Dispatchers.IO) { loaded.first { it }; delay(700); runCatching { if (next(clock.now()) != null) background.begin() } }
+    }
 
     // ---------------------------------------------------------------- order
     /** Taps are handled one after the other, in the order they came. */
@@ -530,7 +533,7 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
                 resumesAt = maxOf(hold, r.resumeAt), needs = if (r.need != null) Need.NETWORK else Need.NONE_WAITING_ON_YOUTUBE)
             // Android ends the transfer job itself when the connection is lost, before any request can fail.
             offline() -> Status(Phase.WAITING, "No internet connection", "Cratehop carries on by itself. You can close the app.", done = p.done, total = p.total, needs = Need.NETWORK)
-            else -> Status(Phase.RUNNING, "Carrying on in a moment", done = p.done, total = p.total)
+            else -> Status(Phase.RUNNING, "Carrying on in a moment", if (p.total > 0) "${p.looked} of ${some(p.total, "song")} looked up" else null, done = p.done, total = p.total)
         }
     }
 
@@ -733,6 +736,7 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
         for (r in db.runs()) { val rows = r.rowList(); val types = db.journal(r.id).mapNotNull { data.parseToJsonElement(it).jsonObject["type"]?.jsonPrimitive?.content }.groupingBy { it }.eachCount()
             appendLine("${r.kind} ${r.started}-${r.finished}: ${rows.size} rows, added ${rows.sumOf { it.added }}, there ${rows.sumOf { it.there }}, missing ${rows.sumOf { it.missing }}, undone ${rows.count { it.undone }}, open ${r.open}, paused ${r.paused}, need ${r.need}, fails ${r.fails}; journal $types") }
         db["lastBug"]?.let { appendLine("Last error: $it") }
+        appendLine("Background:"); appendLine(Trace.read(app))
     } }
     override suspend fun deleteEverything() {
         reading?.cancelAndJoin(); yieldNow(); background.wakeAt(null)

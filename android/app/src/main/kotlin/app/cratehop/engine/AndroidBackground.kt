@@ -43,6 +43,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -53,19 +54,26 @@ import kotlinx.coroutines.withTimeoutOrNull
  * few minutes in WorkManager, which survives restarts. A check every 15 minutes picks up whatever a killed process left behind.
  */
 class AndroidBackground(private val app: Context) : Background {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val work get() = WorkManager.getInstance(app)
     private val lock by lazy { app.getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "cratehop:work").apply { setReferenceCounted(false) } }
 
     override fun begin() {
         work.enqueueUniquePeriodicWork(WATCH, ExistingPeriodicWorkPolicy.KEEP, PeriodicWorkRequestBuilder<GoOnWorker>(15, TimeUnit.MINUTES).setInitialDelay(15, TimeUnit.MINUTES).setConstraints(online()).build())
-        if (!protect()) slice()
+        if (!protect()) { if (!service()) slice() }
+        // Android may accept the job and then never start it. A service can still be started as long as the app is on the screen.
+        else if (Build.VERSION.SDK_INT >= 34) scope.launch { if (!started(6_000)) { Trace.add(app, "job did not start"); app.getSystemService(JobScheduler::class.java).cancel(1); if (!service()) slice() } }
     }
+    /** Whether the job or the service is at work within this time. */
+    suspend fun started(ms: Long) = withTimeoutOrNull(ms) { while (!Worker.running) delay(300); true } == true
+    private fun service(): Boolean = try { app.startForegroundService(Intent(app, TransferService::class.java)); true }
+        catch (e: IllegalStateException) { Trace.add(app, "service refused"); false } catch (e: SecurityException) { false }
     /** true: a job or service of ours is running or about to. */
     fun protect(): Boolean {
         if (Worker.running) { Worker.again = true; return true }
         return try {
             if (Build.VERSION.SDK_INT >= 34) app.getSystemService(JobScheduler::class.java).schedule(job()) == JobScheduler.RESULT_SUCCESS
-            else { app.startForegroundService(Intent(app, TransferService::class.java)); true }
+            else service()
         } catch (e: IllegalStateException) { false } catch (e: SecurityException) { false }       // not from the background
     }
     @RequiresApi(34) private fun job() = JobInfo.Builder(1, ComponentName(app, TransferJob::class.java)).setUserInitiated(true)
@@ -116,10 +124,19 @@ class AndroidBackground(private val app: Context) : Background {
         return b.build()
     }
     fun show(id: Int, n: Notification) = manager().notify(id, n)
+    fun hide(id: Int) = manager().cancel(id)
 
     companion object { const val WATCH = "watch"; const val SLICE = "slice"; const val WAKE = "wake"; const val SYNC = "sync"; const val PROGRESS = "progress"; const val NEWS = "news"
         /** WorkManager stops a worker after 10 minutes. */
         const val SLICE_MS = 8 * 60_000L }
+}
+
+/** The last few times Android stopped or refused the work, for the diagnostics. No names, no songs. */
+internal object Trace {
+    private fun notes(c: Context) = c.getSharedPreferences("trace", Context.MODE_PRIVATE)
+    fun add(c: Context, what: String) { val old = notes(c).getString("t", "")!!.lines().takeLast(19); notes(c).edit().putString("t", (old + "${DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.MEDIUM).format(Date())} $what").joinToString("\n").trim()).apply() }
+    fun read(c: Context): String = notes(c).getString("t", "")!! + if (Build.VERSION.SDK_INT < 30) "" else
+        runCatching { c.getSystemService(android.app.ActivityManager::class.java).getHistoricalProcessExitReasons(null, 0, 6).joinToString("") { "\nclosed ${Date(it.timestamp)}: reason ${it.reason}/${it.status}, importance ${it.importance}" } }.getOrDefault("")
 }
 
 /** The part the job and the service share. */
@@ -146,6 +163,7 @@ internal class Worker(private val app: Context) {
     override fun onNetworkChanged(params: JobParameters) = Unit             // the page finds the new way out by itself
     /** drive() stops at the next safe point and Worker plans what comes next, so Android need not repeat the job. */
     override fun onStopJob(params: JobParameters): Boolean {
+        Trace.add(applicationContext, "job stopped, reason ${params.stopReason}")
         val c = RealCratehop.current ?: return false
         when (params.stopReason) { JobParameters.STOP_REASON_USER -> c.pause(); JobParameters.STOP_REASON_BACKGROUND_RESTRICTION -> { c.yieldNow(); c.restricted() }; else -> c.yieldNow() }
         return false
@@ -157,10 +175,13 @@ class TransferService : Service() {
     override fun onBind(intent: Intent?) = null
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val w = Worker(applicationContext); val n = w.background.ongoing(RealCratehop.current?.status?.value ?: Status(Phase.RUNNING, "Cratehop"))
-        if (Build.VERSION.SDK_INT >= 29) startForeground(Worker.NOTIFICATION, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC) else startForeground(Worker.NOTIFICATION, n)
+        try { if (Build.VERSION.SDK_INT >= 29) startForeground(Worker.NOTIFICATION, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC) else startForeground(Worker.NOTIFICATION, n) }
+        catch (e: IllegalStateException) { Trace.add(this, "service not allowed"); stopSelf(); return START_NOT_STICKY }
         if (started) Worker.again = true else { started = true; w.run { started = false; stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() } }
         return START_NOT_STICKY                                            // the 15-minute check brings it back
     }
+    /** Android 15 and later allow such a service six hours a day. The slices take over. */
+    override fun onTimeout(startId: Int, fgsType: Int) { Trace.add(this, "service time used up"); RealCratehop.current?.yieldNow(); stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() }
 }
 
 class PauseTapped : BroadcastReceiver() { override fun onReceive(context: Context, intent: Intent) { RealCratehop.current?.pause() } }
@@ -171,8 +192,13 @@ class GoOnWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         val c = RealCratehop.current ?: return Result.success(); val b = AndroidBackground(applicationContext)
         if (!c.hasWork()) { b.wakeAt(null); return Result.success() }
         // From the background Android may accept the request and then never start it, so look whether it did.
-        if (b.protect() && withTimeoutOrNull(15_000) { while (!Worker.running) delay(300); true } == true) return Result.success()
-        b.after(c.drive(AndroidBackground.SLICE_MS)); return Result.success()
+        if (b.protect() && b.started(15_000)) return Result.success()
+        Trace.add(applicationContext, "slice")
+        coroutineScope {
+            val shown = launch { c.status.collect { if (!Worker.running) b.show(Worker.NOTIFICATION, b.ongoing(it)); delay(1000) } }
+            try { b.after(c.drive(AndroidBackground.SLICE_MS)) } finally { shown.cancel(); if (!Worker.running) b.hide(Worker.NOTIFICATION) }
+        }
+        return Result.success()
     }
 }
 class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {

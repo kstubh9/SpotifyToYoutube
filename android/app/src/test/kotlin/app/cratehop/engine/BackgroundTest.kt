@@ -33,6 +33,11 @@ class BackgroundTest {
         assertTrue(j.isUserInitiated); assertTrue("goes on after a restart", j.isPersisted); assertTrue(j.estimatedNetworkUploadBytes > 0 && j.estimatedNetworkDownloadBytes > 0); assertTrue(j.requiredNetwork!!.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET))
         assertEquals(TimeUnit.MINUTES.toMillis(15), work(AndroidBackground.WATCH).single().periodicityInfo!!.repeatIntervalMillis)
     }
+    @Test fun aJobThatNeverStartsIsReplacedByTheService() {
+        b.begin(); repeat(30) { shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(300)) }
+        assertEquals(TransferService::class.java.name, shadowOf(app).nextStartedService.component!!.className)
+        assertTrue(app.getSystemService(JobScheduler::class.java).allPendingJobs.none { it.service.className == TransferJob::class.java.name }); assertTrue("job did not start" in Trace.read(app))
+    }
     @Test fun theManifestKnowsThem() {
         val pm = app.packageManager; assertEquals("android.permission.BIND_JOB_SERVICE", pm.getServiceInfo(ComponentName(app, TransferJob::class.java), 0).permission)
         assertEquals(android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC, pm.getServiceInfo(ComponentName(app, TransferService::class.java), 0).foregroundServiceType)
