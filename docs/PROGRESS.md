@@ -21,7 +21,7 @@ Read `docs/APP_PLAN.md` first. Times are UTC (the person is at UTC+5:30).
 - 22:31 Interface follow-up merged (agent reports 96 of 96 app tests).
 
 ## Next
-- Still running: Mood (5), Phones (8), Data loss (7), Privacy (10). Then Design (9), fixes, release.
+- Still running: Phones (8), Data loss (7), Privacy (10), Mood follow-up (5). Then Design (9), fixes, release.
 
 ## Decisions
 - One Gradle module with a package per part, not six modules: simpler, faster builds.
@@ -32,6 +32,8 @@ Read `docs/APP_PLAN.md` first. Times are UTC (the person is at UTC+5:30).
 - 22:39 Agent 3 (Engine) merged and wired to the real parts and screens: 143 of 143 app tests on the merged code. Not yet run on a virtual phone.
 
 - 23:19 Agent 6 (Matches) merged: listening, approvals, version swaps. 165 of 165 app tests on the merged code. Data-loss agent is reviewing the swap code.
+
+- 01:59 Agent 5 (Mood) merged. Wikidata was down (1 request a minute), so genres come from a hand-written list of about 4,900 artists, not Wikidata. On a real 541-song library: 7 groups, every song once, 69% agreement with a sorting done by hand (73% when genres and energy are given). Weak: one pop group of 170 mixes slow and fast songs; being improved.
 
 ## Notes for the lead
 - Agents used so far: 1 Spotify, 2 YouTube Music, 3 Engine, 4 Interface, 5 Mood, 8 Phones. Still to start: 6 Matches (after Engine), then 7 Data loss, 9 Design, 10 Privacy.
