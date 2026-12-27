@@ -21,7 +21,7 @@ Read `docs/APP_PLAN.md` first. Times are UTC (the person is at UTC+5:30).
 - 22:31 Interface follow-up merged (agent reports 96 of 96 app tests).
 
 ## Next
-- Wrapping up: Phones (8), Data loss (7), Design (9), then the release.
+- Last virtual phone run (undo, minified build), then the final report. Everything else is for later.
 
 ## Decisions
 - One Gradle module with a package per part, not six modules: simpler, faster builds.
@@ -44,6 +44,9 @@ Read `docs/APP_PLAN.md` first. Times are UTC (the person is at UTC+5:30).
 - Virtual Android 14: sign-ins, plan, start, home, screen off, rotation and kill -9 passed on debug and minified builds. A whole transfer to the end is being run.
 
 - 02:55 Agent 7 (Data loss) merged: 25 of its 35 new tests failed on the old code. Fixed: undo could take songs the person added by hand, a swap could lose a song, account change mid-run, second copies on restore, and more. Known and left: see the final report.
+
+- 03:39 Agent 8 (Phones) done. Virtual Android 14, final version: whole copy finished with the expected 62 songs, with screen off, kill, rotation and lost network on the way. Its script missed the undo button, so undo is being rerun, also on the minified build.
+- Signed app: `android/release/cratehop-2.0.0.apk`.
 
 ## Notes for the lead
 - Agents used so far: 1 Spotify, 2 YouTube Music, 3 Engine, 4 Interface, 5 Mood, 8 Phones. Still to start: 6 Matches (after Engine), then 7 Data loss, 9 Design, 10 Privacy.
