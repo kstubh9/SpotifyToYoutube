@@ -43,6 +43,8 @@ Read `docs/APP_PLAN.md` first. Times are UTC (the person is at UTC+5:30).
 - 02:34 Agent 9 (Design) merged: honest stop reasons, no dead ends, one tap fewer (4 to 5 from first open to copying), checks for cut text and small buttons. 203 of 203 app tests.
 - Virtual Android 14: sign-ins, plan, start, home, screen off, rotation and kill -9 passed on debug and minified builds. A whole transfer to the end is being run.
 
+- 02:55 Agent 7 (Data loss) merged: 25 of its 35 new tests failed on the old code. Fixed: undo could take songs the person added by hand, a swap could lose a song, account change mid-run, second copies on restore, and more. Known and left: see the final report.
+
 ## Notes for the lead
 - Agents used so far: 1 Spotify, 2 YouTube Music, 3 Engine, 4 Interface, 5 Mood, 8 Phones. Still to start: 6 Matches (after Engine), then 7 Data loss, 9 Design, 10 Privacy.
 - Each agent works in `.claude/worktrees/agent-*`, branch `worktree-agent-*`. New worktrees start from an old commit: tell the agent to merge this branch first.
