@@ -35,6 +35,7 @@ echo "refused on the way out: $(sudo iptables -nvL OUTPUT | awk '/owner GID matc
 node test/phone/fake-services.js /tmp > /tmp/fake.log 2>&1 & FAKE=$!; for i in $(seq 20); do grep -q ready /tmp/fake.log && break; sleep 0.5; done
 echo "webview --host-resolver-rules=\"MAP * 10.0.2.2:8443\" --ignore-certificate-errors-spki-list=$(cat /tmp/spki.txt) --disable-quic" > /tmp/webview-command-line
 adb push /tmp/webview-command-line /data/local/tmp/webview-command-line; adb shell chmod 644 /data/local/tmp/webview-command-line
+for i in $(seq 45); do adb shell 'echo | nc -w 2 10.0.2.2 8444 >/dev/null 2>&1; echo rc=$?' | grep -q rc=0 && break; sleep 2; done; echo "network up after ~$((i*2))s"; sleep 5
 P=app.cratehop.debug
 
 if [[ $PARTS == *tests* ]]; then

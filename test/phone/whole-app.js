@@ -6,7 +6,7 @@
  * APK=<file> PKG=<package> choose another build, such as the minified one. TEXT follows res/values/strings.xml. */
 const { execFileSync } = require('node:child_process'), fs = require('node:fs');
 const API = process.argv[2] || 'x', KIND = process.argv[3] || 'basic', SDK = parseInt(API, 10), P = process.env.PKG || 'app.cratehop.debug', APK = process.env.APK || 'app-debug.apk', results = [], NAME = `${API}-${KIND}${process.env.PKG ? '-release' : ''}`;
-const TEXT = { begin: /^get started$/i, spotify: /^sign in to spotify$/i, ytm: /^sign in to youtube music$/i, next: /^(continue|yes, the same)$/i, one: /^keep as one playlist$/i, add: /^add [\d,.]+ songs?$/i, account: /test person/i, allow: /^allow$/i,
+const TEXT = { begin: /^get started$/i, spotify: /^sign in to spotify$/i, ytm: /^sign in to youtube music$/i, google: /^sign in to youtube music$|fake google sign in/i, next: /^(continue|yes, the same)$/i, one: /^keep as one playlist$/i, add: /^add [\d,.]+ songs?$/i, account: /test person/i, allow: /^allow$/i,
   done: /^[\d,.]+ songs? added$/i, offline: /no internet connection/i, progress: /^see progress$/i, look: /^see details or undo$/i, undoAll: /^undo everything$/i, undo: /^undo$/i, undone: /^undone/i };
 const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
 const adb = (...a) => { try { return execFileSync('adb', a, { encoding: 'utf8', timeout: 90000, stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1e8 }); } catch (e) { return String(e.stdout || '') + String(e.stderr || ''); } }, sh = (c) => adb('shell', c);
@@ -48,8 +48,8 @@ function work() {
 }
 const rate = async (name, seconds) => { const from = Date.now(); await wait(seconds); const t = (await api()).filter((x) => x[0] > from).map((x) => x[0]), gaps = t.slice(1).map((x, i) => x - t[i]); console.log(`       ${name}: ${(t.length / seconds * 60).toFixed(1)} requests a minute, longest gap ${Math.max(0, ...gaps) / 1000} s, per 30 s: ${Array.from({ length: Math.ceil(seconds / 30) }, (_, i) => t.filter((x) => x >= from + i * 3e4 && x < from + (i + 1) * 3e4).length).join(' ')}; ${work()}`); need(t.length > 0, name + ': nothing happened'); };
 async function signInAndStart() {
-  await step('sign in to Spotify', async () => { await press(TEXT.begin); await press(TEXT.spotify); await type(/fake spotify log in/i, '5550100'); await type(/fake spotify code/i, '000000'); need(await find(TEXT.ytm, 60), 'did not come back to the app'); }, true);
-  await step('sign in to YouTube Music', async () => { await press(TEXT.ytm); await type(/fake google sign in/i, 'a'); await type(/fake google password/i, 'x'); need(await find(/^continue$/i, 180), 'the playlists do not appear'); }, true);
+  await step('sign in to Spotify', async () => { await press(TEXT.begin); await press(TEXT.spotify); await type(/fake spotify log in/i, '5550100'); await type(/fake spotify code/i, '000000'); need(await find(TEXT.google, 60), 'the app did not go on to YouTube Music'); }, true);
+  await step('sign in to YouTube Music', async () => { if (!await find(/fake google sign in/i, 20)) await press(TEXT.ytm); await type(/fake google sign in/i, 'a'); await type(/fake google password/i, 'x'); need(await find(/^continue$/i, 180), 'the playlists do not appear'); }, true);
   await step('plan and start', async () => { for (let i = 0; i < 12 && !await find(TEXT.add, 2); i++) { const one = await find(TEXT.one, 1); if (one) { tap(one); await wait(1); shot('mood'); } await press(TEXT.next, 60); await wait(2); }
     need(await find(TEXT.account, 5), 'the account is not shown before the start'); shot('confirm'); await press(TEXT.add); if (SDK >= 33) { const a = await find(TEXT.allow, 10); if (a) tap(a); } await goesOn('after Start', 60); await wait(5); console.log('       ' + work()); }, true);
 }
