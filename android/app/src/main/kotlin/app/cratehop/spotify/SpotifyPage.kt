@@ -10,7 +10,6 @@ import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
-import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -20,6 +19,8 @@ import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import app.cratehop.contract.SourceException
 import app.cratehop.contract.SourceException.Kind
+import app.cratehop.web.Pages
+import app.cratehop.web.QuietChrome
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withTimeoutOrNull
@@ -63,13 +64,13 @@ internal fun supports(feature: String) = runCatching { WebViewFeature.isFeatureS
 internal fun newWebView(context: Context) = WebView(context).also { w ->
     w.settings.apply { javaScriptEnabled = true; domStorageEnabled = true; allowFileAccess = false; allowContentAccess = false; setGeolocationEnabled(false) }
     CookieManager.getInstance().apply { setAcceptCookie(true); setAcceptThirdPartyCookies(w, true) }
-    w.webChromeClient = WebChromeClient()
+    w.webChromeClient = QuietChrome()
 }
 
-/** Stays on the web: no jump into the Play Store or another app. */
-internal open class StayHere : WebViewClient() {
-    override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = blocked(request.url)
-    companion object { fun blocked(u: Uri) = u.scheme?.lowercase() !in setOf("https", "about") || u.host?.lowercase() == "play.google.com" }
+/** Stays on the pages it is for: no other site, no jump into the Play Store or another app. */
+internal open class StayHere(private val known: (Uri) -> Boolean = Pages::spotify, private val refused: () -> Unit = {}) : WebViewClient() {
+    override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = Pages.refuses(request, known).also { if (it && request.isForMainFrame) refused() }
+    override fun onPageStarted(view: WebView, url: String?, icon: Bitmap?) { if (Pages.leaves(view, url, known)) refused() }
 }
 
 /** The desktop player in a WebView nobody sees. Built from the application context, so it also works with no screen open. */
@@ -88,7 +89,7 @@ internal class WebViewPage(context: Context, identity: Identity, reader: String)
         view.settings.apply { useWideViewPort = true; loadWithOverviewMode = true; blockNetworkImage = true }
         view.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
         view.webViewClient = object : StayHere() {
-            override fun onPageStarted(v: WebView, url: String?, icon: Bitmap?) { failure = null }
+            override fun onPageStarted(v: WebView, url: String?, icon: Bitmap?) { failure = null; super.onPageStarted(v, url, icon) }
             override fun onReceivedError(v: WebView, r: WebResourceRequest, e: WebResourceError) { if (r.isForMainFrame) failure = Kind.OFFLINE }
             override fun onReceivedHttpError(v: WebView, r: WebResourceRequest, e: WebResourceResponse) { if (r.isForMainFrame && e.statusCode >= 400) failure = Kind.BUSY }
             override fun onRenderProcessGone(v: WebView, d: RenderProcessGoneDetail): Boolean { close(); return true }

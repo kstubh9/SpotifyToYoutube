@@ -59,7 +59,8 @@ private val data = Json { ignoreUnknownKeys = true; encodeDefaults = true }
  */
 class RealCratehop(context: Context, override val spotify: SpotifySource, private val ytm: YtmPage, private val mood: MoodSorter? = null, private val files: FileImport? = null,
     private val swapper: Swaps = Swaps.None, private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default), internal val db: Db = Db(context.applicationContext),
-    private val clock: Clock = Clock.Real, private val random: () -> Double = Math::random, background: ((RealCratehop) -> Background)? = null) : Cratehop {
+    private val clock: Clock = Clock.Real, private val random: () -> Double = Math::random, background: ((RealCratehop) -> Background)? = null,
+    /** Clears everything the pages of both services stored. */ private val forgetPages: suspend () -> Unit = {}) : Cratehop {
 
     private val app = context.applicationContext
     private val scripts = Js.assets(app)
@@ -692,10 +693,10 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
         lastSync.value = clock.now()
         return run != null
     }
-    /** Puts new songs into the groups that exist. The group ids say which; if a new one appears, the largest takes the song. */
+    /** Puts new songs into the groups that exist, each where it fits best. */
     private suspend fun sorted(sp: SplitRec, all: List<Track>, fresh: List<Track>): SplitRec {
-        val news = fresh.map { it.uri }.toSet(); val at = mood?.split(all).orEmpty().associate { it.id to it.trackUris.filter { u -> u in news } }
-        return sp.copy(groups = sp.groups.map { g -> g.copy(uris = g.uris.filter { it !in news } + at[g.id].orEmpty()) })
+        val news = fresh.map { it.uri }.toSet(); val at = mood?.place(sp.groups.map { MoodGroup(it.id, it.name, it.uris) }, all, news).orEmpty()
+        return sp.copy(groups = sp.groups.map { g -> g.copy(uris = g.uris.filter { it !in news } + news.filter { at[it] == g.id }) })
     }
     /** The same as groupId() in mobile.js. */
     private fun groupId(sid: String, g: String) = sid + "x" + if (g.isNotEmpty() && g.all { it.code < 128 && it.isLetterOrDigit() }) g else g.codePoints().toArray().joinToString("z") { it.toString(36) }
@@ -733,7 +734,8 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
     override suspend fun deleteEverything() {
         reading?.cancelAndJoin(); yieldNow(); background.wakeAt(null)
         gate.withLock { taps.withLock { dropPlan(); db.wipe(); last = null; lastRead = null; notice.value = null; shown = JProgress(); settings.value = Settings(); lastSync.value = null; background.sync(Settings()); swapper.load(journaled); show(); showResting() } }
-        spotify.signOut(); ytm.signOut()
+        // One that fails must not keep the other login on the phone.
+        try { spotify.signOut() } finally { try { ytm.signOut() } finally { forgetPages() } }
     }
 
     private class Told(val status: Status) : Exception(status.headline)

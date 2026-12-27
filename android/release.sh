@@ -8,4 +8,6 @@ APK=app/build/outputs/apk/release/app-release.apk; BT=$ANDROID_HOME/build-tools/
 $BT/apksigner verify --print-certs "$APK" | grep SHA-256
 $BT/aapt2 dump badging "$APK" | grep -E '^package|uses-permission|application-debuggable' 
 ! $BT/aapt2 dump badging "$APK" | grep -q application-debuggable || { echo "release must not be debuggable"; exit 1; }
+# Nothing from the tests may be inside.
+[ "$(unzip -p "$APK" 'classes*.dex' 'assets/js/*' | grep -acE '10\.0\.2\.2|sample\.invalid|FakeCratehop|alex@example')" = 0 ] || { echo "test parts in the release"; exit 1; }
 ls -l "$APK"

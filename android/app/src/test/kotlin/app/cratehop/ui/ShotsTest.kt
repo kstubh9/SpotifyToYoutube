@@ -90,7 +90,8 @@ class ShotsTest(private val look: String, private val size: String, private val 
         shot("12-swaps-none") { SwapsScreen(FakeCratehop().used().apply { swaps.value = emptyList() }, none, any) }
         shot("03-plan-search", act = { rule.onNode(androidx.compose.ui.test.hasSetTextAction()).performTextInput("fo") }) { PlanScreen(ready, none, any, any, none) }
         shot("12-swaps-start") { SwapsScreen(used, none, any) }
-        shot("11-settings", true) { SettingsScreen(used, none, none, none, none, none, none, none) }
+        shot("11-settings", true) { SettingsScreen(used, none, none, none, none, none, none, none, none) }
+        shot("11-licences") { LicencesScreen(none) }
         shot("11-sync-lists", true) { SyncListsScreen(FakeCratehop(signedIn = true).used().apply { settings.value = Settings(SyncEvery.DAILY, syncLists = setOf("gym", "kitchen")) }, none) }
         shot("04-mood-failed", true, { tap("Split by mood") }) { MoodScreen(remember { FakeCratehop(signedIn = true).apply { ready(); failing = true } }, none, any, none) }
         shot("12-swaps-failed", act = { tap("Look for better versions") }) { SwapsScreen(remember { FakeCratehop(signedIn = true).used().apply { failing = true } }, none, any) }

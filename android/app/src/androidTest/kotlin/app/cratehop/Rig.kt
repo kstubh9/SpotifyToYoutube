@@ -8,6 +8,7 @@ import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.WebView
 import androidx.test.platform.app.InstrumentationRegistry
+import app.cratehop.contract.Account
 import app.cratehop.contract.SignIn
 import app.cratehop.contract.YtmPage.Reply
 import app.cratehop.spotify.WebSpotify
@@ -18,6 +19,7 @@ import java.security.MessageDigest
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -69,7 +71,7 @@ internal object Rig {
     suspend fun ready(options: String = "") {
         fake("/session?google=a&spotify=in"); fake("/reset?$options")
         if ("sp_dc" !in cookies("https://open.spotify.com")) signIn(spotify, "5550100", "000000")
-        if ("fakeA" !in cookies("https://music.youtube.com")) { ytm.signOut(); signIn(ytm, "a", "x") }
+        if ("fakeA" !in cookies("https://music.youtube.com")) { ytm.signOut(); signIn(ytm, "a", "x"); ytm.account.first { it is Account.SignedIn } }
         fake("/session?google=a&spotify=in"); fake("/fault")
     }
     fun cookies(url: String) = CookieManager.getInstance().getCookie(url).orEmpty()

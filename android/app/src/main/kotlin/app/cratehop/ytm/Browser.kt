@@ -17,6 +17,8 @@ import androidx.webkit.WebStorageCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import app.cratehop.contract.SourceException
+import app.cratehop.web.Pages
+import app.cratehop.web.QuietChrome
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
@@ -51,15 +53,14 @@ internal interface PageEvents {
     fun finished(url: String)
     fun failed(httpStatus: Int?)
     fun gone()
+    /** The page wanted to go to a host that is not Google's. It was not opened. */
+    fun refused(url: String) {}
     fun message(text: String, origin: String, mainFrame: Boolean)
 }
 
-/** Stay on the web page: no Play Store, no other app. */
-internal fun mayOpen(url: Uri) = (url.scheme == "https" && url.host != "play.google.com") || url.scheme == "about"
-
 internal open class WatchingClient(private val events: PageEvents) : WebViewClient() {
-    override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest) = !mayOpen(r.url)
-    override fun onPageStarted(v: WebView, url: String?, icon: Bitmap?) = events.started(url.orEmpty())
+    override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest) = Pages.refuses(r, Pages::google).also { if (it && r.isForMainFrame) events.refused(r.url.toString()) }
+    override fun onPageStarted(v: WebView, url: String?, icon: Bitmap?) = if (Pages.leaves(v, url, Pages::google)) events.refused(url.orEmpty()) else events.started(url.orEmpty())
     override fun onPageFinished(v: WebView, url: String?) = events.finished(url.orEmpty())
     override fun onReceivedError(v: WebView, r: WebResourceRequest, e: WebResourceError) { if (r.isForMainFrame) events.failed(null) }
     override fun onReceivedHttpError(v: WebView, r: WebResourceRequest, e: WebResourceResponse) { if (r.isForMainFrame) events.failed(e.statusCode) }
@@ -74,7 +75,8 @@ internal fun expired(host: String, name: String) = (listOf("") + generateSequenc
 /** Default browser identity on purpose: this is what Google accepted on a real phone. */
 @SuppressLint("SetJavaScriptEnabled")
 internal fun WebView.prepare() {
-    settings.apply { javaScriptEnabled = true; domStorageEnabled = true; allowFileAccess = false; allowContentAccess = false }
+    settings.apply { javaScriptEnabled = true; domStorageEnabled = true; allowFileAccess = false; allowContentAccess = false; setGeolocationEnabled(false) }
+    webChromeClient = QuietChrome()
     CookieManager.getInstance().apply { setAcceptCookie(true); setAcceptThirdPartyCookies(this@prepare, true) }
 }
 

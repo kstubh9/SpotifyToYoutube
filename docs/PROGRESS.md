@@ -21,7 +21,7 @@ Read `docs/APP_PLAN.md` first. Times are UTC (the person is at UTC+5:30).
 - 22:31 Interface follow-up merged (agent reports 96 of 96 app tests).
 
 ## Next
-- Still running: Mood (5), Phones (8), Data loss (7), Privacy (10). Then Design (9), fixes, release.
+- Wrapping up: Phones (8), Data loss (7), Design (9), then the release.
 
 ## Decisions
 - One Gradle module with a package per part, not six modules: simpler, faster builds.
@@ -32,6 +32,13 @@ Read `docs/APP_PLAN.md` first. Times are UTC (the person is at UTC+5:30).
 - 22:39 Agent 3 (Engine) merged and wired to the real parts and screens: 143 of 143 app tests on the merged code. Not yet run on a virtual phone.
 
 - 23:19 Agent 6 (Matches) merged: listening, approvals, version swaps. 165 of 165 app tests on the merged code. Data-loss agent is reviewing the swap code.
+
+- 01:59 Agent 5 (Mood) merged. Wikidata was down (1 request a minute), so genres come from a hand-written list of about 4,900 artists, not Wikidata. On a real library of several hundred songs: 7 groups, every song once, 69% agreement with a sorting done by hand (73% when genres and energy are given). Weak: one large pop group mixes slow and fast songs; being improved.
+
+- 02:09 Agent 10 (Privacy) merged: pages limited to official hosts with the address shown, no phone-to-phone copy of cookies, sign-in hidden from recent apps, full clean-up on delete, licences page. Lock screen can hide playlist names. 182 of 182 app tests. The owner's phone model and library counts were taken out of the public docs (still in the history).
+
+- 02:26 Mood follow-up merged: 70% agreement on the real library without energy (was 69%), 73% with. Slow songs are now mostly apart (53 of 82 in the slow group), but one pop group is still large and mixed. 186 of 186 app tests.
+- The person asked to wrap up now; agents 7, 8 and 9 were told to finish what they have.
 
 ## Notes for the lead
 - Agents used so far: 1 Spotify, 2 YouTube Music, 3 Engine, 4 Interface, 5 Mood, 8 Phones. Still to start: 6 Matches (after Engine), then 7 Data loss, 9 Design, 10 Privacy.

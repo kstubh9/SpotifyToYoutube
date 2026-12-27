@@ -1,6 +1,7 @@
 package app.cratehop.ui
 
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
 import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.Color
@@ -94,4 +95,8 @@ class FlowTest {
             Triple("attention", s.onTertiaryContainer, s.tertiaryContainer), Triple("bad", s.onErrorContainer, s.errorContainer), Triple("danger", s.error, s.surfaceContainerHigh), Triple("undo", s.inversePrimary, s.inverseSurface))) assertTrue("$n ${ratio(a, b)}", ratio(a, b) >= 4.5f)
             assertTrue(ratio(s.outline, s.surface) >= 3f) }; check(light); check(dark) }
     @Test fun `phone brands get their own steps`() { assertEquals(Brand.ONEPLUS, Brand.of("OnePlus")); assertEquals(Brand.ONEPLUS, Brand.of("realme")); assertEquals(Brand.XIAOMI, Brand.of("Xiaomi")); assertEquals(Brand.SAMSUNG, Brand.of("samsung")); assertEquals(Brand.OTHER, Brand.of("Google")) }
+    @Test fun `a sign-in page shows its address and stays out of screenshots`() { val crate = FakeCratehop(); open(crate, "connect"); fun secret() = rule.activity.window.attributes.flags and android.view.WindowManager.LayoutParams.FLAG_SECURE != 0
+        assertFalse(secret()); val at = object : app.cratehop.contract.SignIn by crate.spotify { override fun signInView(context: android.content.Context, onDone: () -> Unit) = android.webkit.WebView(context).apply { loadUrl("https://accounts.spotify.com/login") } }
+        val shown = mutableStateOf(true); rule.runOnUiThread { rule.activity.setContent { CratehopTheme { if (shown.value) SignInScreen(at, "Sign in", false, {}, {}) } } }; rule.mainClock.advanceTimeBy(1000); rule.waitForIdle()
+        sees("accounts.spotify.com"); assertTrue(secret()); shown.value = false; rule.waitForIdle(); assertFalse(secret()) }
 }
