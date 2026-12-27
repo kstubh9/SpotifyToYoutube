@@ -48,12 +48,13 @@ class Db(context: Context, name: String? = "cratehop.db") : SQLiteOpenHelper(con
         .map { (seq, r) -> r ?: long("record", "journal", "seq = ?", seq.toString())!! }
     /** When playlists were created lately, by any run: YouTube counts them together. */
     @Synchronized fun creates(since: Long): List<Long> = read("SELECT at FROM journal WHERE type = 'create' AND at > ? ORDER BY at", since.toString()) { it.getLong(0) }
-    @Synchronized fun writes(since: Long, except: String): List<Long> = read("SELECT at FROM journal WHERE type IN ('add', 'remove') AND at > ? AND job <> ? ORDER BY at", since.toString(), except) { it.getLong(0) }
+    @Synchronized fun writes(since: Long, except: String): List<Long> = read("SELECT at FROM journal WHERE type IN ('add', 'remove', 'swapAdd', 'swapOut') AND at > ? AND job <> ? ORDER BY at", since.toString(), except) { it.getLong(0) }
     @Synchronized fun records(type: String, since: Long): List<String> = read("SELECT record FROM journal WHERE type = ? AND at > ?", type, since.toString()) { it.getString(0) }
     /** The phone's clock was ahead and is right again. What happened "in the future" counts as now, or its pauses and daily limits would last until then. */
     fun noFuture(now: Long) = tx {
-        for ((seq, at, record) in read("SELECT seq, at, record FROM journal WHERE type IN ('add', 'remove', 'create', 'created', 'throttled', 'gate') AND at > ?", now.toString()) { Triple(it.getLong(0), it.getLong(1), it.getString(2)) })
-            write("UPDATE journal SET at = ?, record = ? WHERE seq = ?", now, record.replaceFirst(TIME, "\"t\":$now").replace(UNTIL) { "\"until\":" + (it.groupValues[1].toDouble() - (at - now)) }, seq)
+        // Never two at the same moment: moments are what the daily limit counts.
+        read("SELECT seq, at, record FROM journal WHERE type IN ('add', 'remove', 'create', 'created', 'throttled', 'gate', 'swapAdd', 'swapOut') AND at > ? ORDER BY seq DESC", now.toString()) { Triple(it.getLong(0), it.getLong(1), it.getString(2)) }.forEachIndexed { i, (seq, at, record) ->
+            val t = now - i; write("UPDATE journal SET at = ?, record = ? WHERE seq = ?", t, record.replaceFirst(TIME, "\"t\":$t").replace(UNTIL) { "\"until\":" + (it.groupValues[1].toDouble() - (at - t)) }, seq) }
     }
 
     // ---------- runs ----------

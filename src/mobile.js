@@ -7,7 +7,7 @@
  *   notes() {key: value}, note(key, json), progress(object), settled(object)
  * Ids of Spotify playlists are letters and digits only: they go into the marker in the playlist's description.
  */
-const { YTM, Pairing, Runner, scan, makePlan, transport, planned, memoryOf } = require('./engine.js'), { Stop } = require('./runner.js'), { parseCsv } = require('./source.js');
+const { YTM, Pairing, Runner, scan, makePlan, transport, planned, memoryOf } = require('./engine.js'), { Stop } = require('./runner.js'), { parseCsv } = require('./source.js'), Swaps = require('./swaps.js');
 const MIN = 60000, LONG = 6 * MIN, TRIAL = 5;
 const { describeName, compareNames } = Pairing._internals;
 
@@ -299,10 +299,11 @@ module.exports = host => {
     /** Songs that were there before that job and are missing now. */
     async restore({ id, from }) {
       const yt = await client(), here = new Set((await yt.library()).map(p => p.id)), playlists = [];
-      for (const b of journal(from).filter(x => x.type === 'backup')) {
+      const old = journal(from), now = new Map(old.filter(x => x.type === 'shrink' && x.to).flatMap(x => x.sets.map(s => [x.id + '|' + s, x.to])));   // exchanged for a better version since
+      for (const b of old.filter(x => x.type === 'backup')) {
         const gone = await isGone(yt, here, b.id), rows = new Set(gone ? [] : (await yt.playlist(b.id)).tracks.map(t => t.setVideoId));
         // A row that is still there is not missing, even if YouTube shows another version of the song in it now.
-        const key = 'back' + playlists.length, seen = new Set(), items = b.items.filter(i => i[0] && !rows.has(i[1]) && !seen.has(i[0]) && seen.add(i[0]));
+        const key = 'back' + playlists.length, seen = new Set(), items = b.items.filter(i => !rows.has(i[1])).map(i => [now.get(b.id + '|' + i[1]) || i[0], i[1], i[2]]).filter(i => i[0] && !seen.has(i[0]) && seen.add(i[0]));
         if (items.length) playlists.push({ key, title: b.title, was: b.id, targetId: gone ? null : b.id, description: 'Restored by Cratehop.', tracks: items.map((i, n) => ({ k: key + ':' + n, v: i[0], title: i[2] })) });
       }
       return { plan: { jobId: id, playlists } };
@@ -329,6 +330,7 @@ module.exports = host => {
       return { ...makePlan({ auto, review: [], create: [] }, {}, mine, id, false, memory), left };
     },
   };
+  Object.assign(api, Swaps({ client, transport, memory, nap, host, journal, add }));
   const KINDS = { 'signed-out': 'signedOut', 'wrong-account': 'account', 'rate-limited': 'rate', gated: 'creates', uncertain: 'network', 'not-found': 'gone', 'bad-shape': 'changed' };
   /** name + JSON in, JSON out. Errors keep their kind and the place in our own code, never their text: that could name a song. */
   return async (name, args) => {

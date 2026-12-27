@@ -33,6 +33,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArrayBuilder
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -361,6 +362,7 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
     /** One run, or the undoing of one, as far as it gets. */
     private suspend fun work(js: Js, r: RunRec): Pair<String, Long?> {
         db.tx { active = r.id }
+        if (r.kind == Run.Kind.SWAP.name) return swapping(js, r.id)
         if (r.undo != null) {
             val row = r.undo.takeIf { it != "*" }?.substringBefore(',')
             val a = data.decodeFromJsonElement<JAnswer>(js.call("undo", buildJsonObject { put("id", r.id); put("row", row) }))
@@ -375,6 +377,9 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
                     val keys = if (row != null) setOf(row) else gone.map { it.key }.toSet() + data.parseToJsonElement(db.plan(r.id) ?: "{\"playlists\":[]}").jsonObject.getValue("playlists").jsonArray.map { it.jsonObject.getValue("key").jsonPrimitive.content }
                     keys.forEach(db::forget); put("names", names() - keys)
                 }
+                // Taking a song back takes the version it was exchanged for with it.
+                for (s in db.runs()) if (s.kind == Run.Kind.SWAP.name) { val mine = s.swapList().filter { x -> x.run == r.id && gone.any { it.key == x.key } }.map { it.id }.toSet()
+                    if (mine.isNotEmpty()) db.change(s.id) { x -> x.copy(rows = data.encodeToString(x.rowList().map { if (it.key in mine) it.copy(undone = true) else it })) } }
             }
             last = Status(Phase.DONE, "Undone", listOfNotNull(if (a.left == 0) "The songs and playlists from that transfer were taken back." else "${some(a.left, "song")} stayed: you added them again yourself, or YouTube Music changed them so that Cratehop cannot tell. Everything else was taken back.",
                 if (r.stop == REST) "$REST. Read your playlists again to go on with it." else null).joinToString("\n")); return "done" to null
@@ -394,11 +399,49 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
             else -> { note(r, a); (a.code ?: "other") to a.resumeAt }
         }
     }
+    private fun RunRec.takesBack(row: String) = undo == "*" || row in undo.orEmpty().split(',')
+    private fun RunRec.swapList() = data.decodeFromString<Prep>(prep ?: "{}").swaps
+    private fun SwapRec.row(added: Int, undone: Boolean = false) = RowRec(id, "$title in $playlist", list, added = added, undone = undone)
+    /** Swaps are settled one after the other, forwards or back. New ones may join as long as the run is open. */
+    private suspend fun swapping(js: Js, id: String): Pair<String, Long?> {
+        while (true) {
+            val r = db.run(id) ?: return "done" to null; if (halted()) return "halt" to null
+            val x = r.swapList().firstOrNull { if (r.undo != null) r.takesBack(it.id) && it.state != SwapRec.State.UNDONE else r.open && it.state == SwapRec.State.TODO }
+            if (x == null) {
+                if (r.undo != null) { db.change(id) { n -> n.copy(undo = n.undo.takeIf { n.swapList().any { s -> n.takesBack(s.id) && s.state != SwapRec.State.UNDONE } }, stop = null, open = n.open && n.swapList().any { it.state == SwapRec.State.TODO }) }; last = Status(Phase.DONE, "Undone", "The old versions are back."); return "done" to null }
+                var over = false
+                db.change(id) { n -> over = n.undo == null && n.swapList().none { it.state == SwapRec.State.TODO }; if (over) n.copy(open = false, finished = clock.now(), need = null, stop = null) else n }
+                if (!over) continue
+                val n = r.swapList().count { it.state == SwapRec.State.DONE }; last = Status(Phase.DONE, if (n > 0) "Swapped ${some(n, "song")}" else "Nothing was swapped", done = n, total = n); return "done" to null
+            }
+            val back = r.undo != null; val origin = db.run(x.run)
+            // On the history page before the first request, so it can be undone however far it got.
+            if (!back) db.change(id) { n -> if (n.rowList().any { it.key == x.id }) n else n.copy(rows = data.encodeToString(n.rowList() + x.row(1))) }
+            show(); status.update { it.copy(current = x.playlist, detail = x.title) }
+            val a = js.call("swap", buildJsonObject {
+                put("id", id); put("swap", data.encodeToJsonElement(x)); put("back", back); put("dropped", origin == null || origin.rowList().any { it.key == x.key && it.undone })
+                putJsonArray("runs") { db.runs().forEach { add(JsonPrimitive(it.id)) } }
+            }).jsonObject.getValue("result").jsonPrimitive.content
+            val ok = a == "done"; val state = if (back) (if (ok || a == "gone") SwapRec.State.UNDONE else null) else if (ok) SwapRec.State.DONE else SwapRec.State.FAILED
+            if (ok || a in setOf("gone", "returned", "lost")) swapper.skip(x.id)
+            if (a == "lost") db.song(SongRec(songId(x.key, x.uri), "missing", x.run, x.key, x.uri, data.encodeToString(Asked(Track(x.uri, x.title, x.now.song().artists), x.playlist, x.list, why = "YouTube Music kept neither version of it"))))
+            db.change(id) { n ->
+                val rows = n.rowList().mapNotNull { if (it.key != x.id) it else if (state == SwapRec.State.UNDONE) it.copy(undone = true) else if (state == SwapRec.State.FAILED) null else it }
+                n.copy(fails = 0, undo = if (state == null) null else n.undo, rows = data.encodeToString(rows), prep = data.encodeToString(Prep(swaps = n.swapList().map { if (it.id == x.id && state != null) it.copy(state = state) else it })))
+            }
+            show()
+            when {
+                back -> if (state == null) { last = Status(Phase.DONE, "Not everything could be put back", if (a == "locked") "“${x.playlist}” can no longer be changed." else "YouTube Music did not take the old version, so the new one stays."); say(last!!.headline, x.id, true); return "done" to null }
+                ok -> say("Swapped. You can undo it in History.", x.id)
+                else -> say(when (a) { "gone" -> "That song is no longer in the playlist."; "locked" -> "This playlist can no longer be changed."; "returned" -> "YouTube Music did not keep the official version, so the old one is back."; "lost" -> "YouTube Music kept neither version. The song is on the list of missing songs."; else -> "YouTube Music did not take the official version, so the old one stays." }, x.id, true)
+            }
+        }
+    }
     /** Progress since the last stop means that trying again makes sense. */
     private fun note(r: RunRec, a: JAnswer) = db.change(r.id) { if (a.moved > it.moved) it.copy(moved = a.moved, fails = 0) else it }
 
     private suspend fun planFor(js: Js, r: RunRec): JsonObject {
-        val prep = data.decodeFromString<Prep>(db.run(r.id)!!.prep ?: "{}")                 // as it is now: another song may have been approved a moment ago
+        val prep = data.decodeFromString<Prep>(db.run(r.id)?.prep ?: "{}")       // read again: a song approved while we were signing in is in there, and from now on none is added
         val o = (if (r.kind == Run.Kind.RESTORE.name) js.call("restore", buildJsonObject { put("id", r.id); put("from", prep.from) })
             else js.call("approved", buildJsonObject { put("id", r.id); put("songs", data.encodeToJsonElement(prep.songs)) })).jsonObject
         val gone = o["gone"]?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty().toSet(); val plan = o.getValue("plan").jsonObject
@@ -530,12 +573,20 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
     override fun undo(runId: String, rowKey: String?) { act {
         val r = db.run(runId) ?: return@act; val ids = ids(); val links = links()
         val row = rowKey?.let { k -> (r.rowList().firstOrNull { outside(r, it, ids, links) == k } ?: return@act).key }
-        db.change(runId) { it.copy(open = false, finished = it.finished ?: clock.now(), undo = if (row == null || it.undo == "*") "*" else (it.undo?.split(',').orEmpty() + row).distinct().joinToString(","),
-            stop = if (it.open && row != null) REST else it.stop, paused = false, need = null, resumeAt = 0, fails = 0) }
+        db.change(runId) { it.copy(open = it.open && it.kind == Run.Kind.SWAP.name, finished = it.finished ?: clock.now(), undo = if (row == null || it.undo == "*") "*" else (it.undo?.split(',').orEmpty() + row).distinct().joinToString(","),
+            stop = if (it.open && row != null && it.kind != Run.Kind.SWAP.name) REST else it.stop, paused = false, need = null, resumeAt = 0, fails = 0) }
         if (r.open || gate.isLocked) halt()
         show(); begin()
     } }
     override fun restore(runId: String) = act { if (db.run(runId) == null) say("There is no backup of that transfer", runId, true) else { addRun(Run.Kind.RESTORE, Prep(from = runId)); show(); begin() } }
+    /** Joins the swaps that are still being worked on, and is written down only once. */
+    private fun queueSwap(x: SwapRec) = db.tx {
+        val open = db.runs().filter { it.kind == Run.Kind.SWAP.name && it.open }
+        if (open.any { r -> r.swapList().any { it.id == x.id && it.state == SwapRec.State.TODO } }) return@tx
+        val r = open.firstOrNull { r -> r.undo == null && r.swapList().none { it.id == x.id } }
+        if (r != null) db.change(r.id) { it.copy(prep = data.encodeToString(Prep(swaps = it.swapList() + x))) }
+        else db.save(RunRec(newId(), Run.Kind.SWAP.name, clock.now(), db.run(x.run)?.account ?: db["account"] ?: return@tx, prep = data.encodeToString(Prep(swaps = listOf(x)))))
+    }
     private fun addRun(kind: Run.Kind, prep: Prep) {
         val account = prep.from?.let { db.run(it)?.account } ?: db["account"] ?: return
         val waiting = if (prep.from == null) db.runs().firstOrNull { it.kind == kind.name && it.open && !it.planned && it.id != active } else null
@@ -588,7 +639,7 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
         try {
             background.stayAwake()
             val ok = try { noFuture(); findNew() } finally { withContext(NonCancellable) { gate.unlock() } }
-            db.put("told", null); if (!ok) return Outcome.Idle
+            db.put("told", null); if (!ok) { show(); return Outcome.Idle }
         } catch (e: CancellationException) { throw e }
         catch (e: Exception) {
             val t = trouble(e); val sign = t.needs?.takeIf { it != Need.NETWORK }
@@ -651,13 +702,24 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
 
     // ---------------------------------------------------------------- the rest
     private val journaled = object : Swaps.Journaled {
-        override val runs get() = this@RealCratehop.runs.value
+        override val runs: List<Run> get() { val mine = db.runs().filter { it.account == db["account"] && !it.pending }.map { it.id }.toSet(); return this@RealCratehop.runs.value.filter { it.id in mine } }
         override fun journal(run: String) = db.journal(run)
-        override fun append(run: String, type: String, record: String) = db.append(run, type, clock.now(), record)
+        override fun get(key: String) = db[key]
+        override fun set(key: String, value: String?) = db.put(key, value)
+        override fun queue(swap: SwapRec) { queueSwap(swap); show(); begin() }
+        override suspend fun script(name: String, args: JsonObject): JsonElement {
+            val rest = (db["hold"]?.toLong() ?: 0) - clock.now(); if (rest > 0) throw SourceException(SourceException.Kind.BUSY, "YouTube asked for a break. Try again in ${some(ceil(rest.toDouble() / MIN).toInt(), "minute")}.")
+            ytm.check(); val a = ytm.account.value as? Account.SignedIn ?: throw signInProblem(ytm.account.value)
+            if (a.key != db["account"]) throw Told(Status(Phase.PAUSED, "A different YouTube Music account is signed in", needs = Need.WRONG_ACCOUNT))
+            return try { Js.open(Host(a.key, { yielding || next(clock.now()) != null }), scripts).use { it.call(name, args) } } catch (e: JsStop) {
+                if (e.code == "rate") db.put("hold", (clock.now() + 15 * MIN).toString())
+                throw if (e.code == "halt") SourceException(SourceException.Kind.BUSY, "Something else had to be done first. What was looked up is kept, so just look again.") else e
+            }
+        }
     }
-    override fun findBetterVersions() = aside(null) { gate.withLock { swapper.look(journaled) } }
-    override fun swap(swapId: String) = aside(swapId) { gate.withLock { swapper.swap(swapId, journaled) } }
-    override fun skipSwap(swapId: String) = swapper.skip(swapId)
+    override fun findBetterVersions() = aside(null) { try { gate.withLock { yielding = false; swapper.look(journaled) } } finally { background.mayRest() } }
+    override fun swap(swapId: String) = aside(swapId) { swapper.swap(swapId, journaled) }
+    override fun skipSwap(swapId: String) = act { swapper.skip(swapId) }
     override fun playerView(context: Context, videoId: String) = ytm.playerView(context, videoId)
 
     override suspend fun diagnostics(): String = withContext(Dispatchers.IO) { buildString {
@@ -670,7 +732,7 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
     } }
     override suspend fun deleteEverything() {
         reading?.cancelAndJoin(); yieldNow(); background.wakeAt(null)
-        gate.withLock { taps.withLock { dropPlan(); db.wipe(); last = null; lastRead = null; notice.value = null; shown = JProgress(); settings.value = Settings(); lastSync.value = null; background.sync(Settings()); show(); showResting() } }
+        gate.withLock { taps.withLock { dropPlan(); db.wipe(); last = null; lastRead = null; notice.value = null; shown = JProgress(); settings.value = Settings(); lastSync.value = null; background.sync(Settings()); swapper.load(journaled); show(); showResting() } }
         spotify.signOut(); ytm.signOut()
     }
 
@@ -697,7 +759,7 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
             try {
                 settings.value = db["settings"]?.let { readSettings(it) } ?: Settings()
                 lastSync.value = db["lastSync"]?.toLong()
-                show(); if (status.value.phase == Phase.IDLE) showResting()
+                swapper.load(journaled); show(); if (status.value.phase == Phase.IDLE) showResting()
                 if (next(clock.now()) != null) this@RealCratehop.background.begin()
             } catch (e: CancellationException) { throw e } catch (e: Exception) { status.value = trouble(e) }
             loaded.value = true
@@ -721,7 +783,7 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
             "Songs disappeared from one of your playlists" to "Cratehop never removes songs in a transfer. If it was you, just carry on.", NO_ROOM to "Without a backup nothing is changed. Free some space, then carry on.",
             "YouTube refused this account" to "Open YouTube Music and check that your account works, then carry on.")
         private fun words(kind: String) = when (Run.Kind.valueOf(kind)) { Run.Kind.SYNC -> "Adding new songs from Spotify" to "Added # from Spotify"; Run.Kind.APPROVED -> "Adding the songs you approved" to "Added # you approved"
-            Run.Kind.RESTORE -> "Bringing songs back" to "Brought back #"; else -> "Adding your songs" to "Added #" }
+            Run.Kind.RESTORE -> "Bringing songs back" to "Brought back #"; Run.Kind.SWAP -> "Putting in better versions" to "Swapped #"; else -> "Adding your songs" to "Added #" }
         private fun some(n: Int, what: String) = "%,d %s".format(n, if (n == 1) what else what + "s")
         private fun songId(key: String, uri: String) = MessageDigest.getInstance("SHA-1").digest("$key|$uri".toByteArray()).take(10).joinToString("") { "%02x".format(it) }
         private fun readSettings(s: String): Settings = data.parseToJsonElement(s).jsonObject.let { o -> Settings(SyncEvery.valueOf(o.getValue("sync").jsonPrimitive.content), o.getValue("wifiOnly") == JsonPrimitive(true), o.getValue("syncLists").jsonArray.map { it.jsonPrimitive.content }.toSet()) }

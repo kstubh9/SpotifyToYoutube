@@ -23,23 +23,34 @@ import kotlinx.serialization.json.contentOrNull
 interface MoodSorter { suspend fun split(tracks: List<Track>): List<MoodGroup> }
 interface FileImport { suspend fun read(uris: List<Uri>): List<SourceTracks> }
 
-/** Exchanging a song for a better version of it. Written later; until then nothing is ever offered. */
+/** One song Cratehop added (run, key and set say where that is written down) and the official version of it. */
+@Serializable data class SwapRec(val id: String, val run: String, val key: String, val list: String, val playlist: String, val uri: String, val title: String, val set: String, val now: JHit, val better: JHit, val why: String = "", val state: State = State.TODO) {
+    enum class State { TODO, DONE, FAILED, UNDONE } }
+/** Finding better versions of songs. Exchanging them is a run like any other: approved swaps go through [Journaled.queue], so they survive everything and can be undone. */
 interface Swaps {
     val found: StateFlow<List<Swap>?>
+    /** Called once the database is open, and again after everything was deleted. */
+    fun load(work: Journaled)
     /** Both return a short result for the person, or null. A SourceException's message is shown as the failure. */
     suspend fun look(work: Journaled): String?
     suspend fun swap(id: String, work: Journaled): String?
+    /** Kept as it is, or already exchanged: never offer it again. */
     fun skip(id: String)
-    /** What a swap may use. Both keep the rules: written down first, read again after an unclear answer, own songs only. */
     interface Journaled {
+        /** Runs of the account this phone transfers to. */
         val runs: List<app.cratehop.contract.Run>
         /** Records of a run, oldest first: "addDone".own holds [videoId, setVideoId] of the songs that are ours. */
         fun journal(run: String): List<String>
-        /** Must be called before every request that changes something. */
-        fun append(run: String, type: String, record: String)
+        /** Calls a function of mobile.js with the right account signed in. Stops when a transfer has to go on. */
+        suspend fun script(name: String, args: JsonObject): JsonElement
+        operator fun get(key: String): String?
+        operator fun set(key: String, value: String?)
+        /** The person approved this one. */
+        fun queue(swap: SwapRec)
     }
     object None : Swaps {
         override val found = MutableStateFlow<List<Swap>?>(null)
+        override fun load(work: Journaled) = Unit
         override suspend fun look(work: Journaled) = notYet()
         override suspend fun swap(id: String, work: Journaled) = notYet()
         private fun notYet(): Nothing = throw SourceException(SourceException.Kind.UNREADABLE, "This version cannot look for better versions yet.")
@@ -87,7 +98,7 @@ sealed interface Outcome {
 @Serializable internal data class JRow(val id: String, val target: String? = null, val near: List<String> = emptyList(), val sure: Boolean = true, val reason: String? = null, val blocked: String? = null, val selected: Boolean = false,
     val toAdd: Int = 0, val there: Int = 0, val leftOut: Int = 0, val full: Int = 0, val searches: Int = 0, val creates: Int = 0)
 @Serializable internal data class JView(val lists: List<JList>, val unread: Int, val rows: List<JRow>)
-@Serializable internal data class JHit(val videoId: String, val title: String = "", val artists: List<JsonElement> = emptyList(), val album: JsonElement = JsonNull, val durationMs: Double? = null, val videoType: String? = null) {
+@Serializable data class JHit(val videoId: String, val title: String = "", val artists: List<JsonElement> = emptyList(), val album: JsonElement = JsonNull, val durationMs: Double? = null, val videoType: String? = null) {
     fun song() = app.cratehop.contract.YtmSong(videoId, title, artists.mapNotNull(::named), named(album), durationMs?.toLong(), videoType.orEmpty().let { it.endsWith("_ATV") || it.endsWith("_OMV") || it.endsWith("_OFFICIAL_SOURCE_MUSIC") })
 }
 private fun named(e: JsonElement): String? = ((e as? JsonObject)?.get("name") ?: e).let { (it as? JsonPrimitive)?.contentOrNull }
@@ -107,7 +118,7 @@ private fun named(e: JsonElement): String? = ((e as? JsonObject)?.get("name") ?:
 @Serializable internal data class RowRec(val key: String, val title: String, val id: String? = null, val created: Boolean = false, val added: Int = 0, val there: Int = 0, val missing: Int = 0, val undone: Boolean = false)
 @Serializable internal data class Asked(val track: Track, val title: String, val target: String? = null, val description: String = "", val hit: JHit? = null, val others: List<JHit> = emptyList(), val why: String = "")
 @Serializable internal data class Approved(val id: String, val key: String, val title: String, val target: String? = null, val description: String = "", val video: String, val track: Track)
-@Serializable internal data class Prep(val songs: List<Approved> = emptyList(), val from: String? = null)
+@Serializable internal data class Prep(val songs: List<Approved> = emptyList(), val from: String? = null, val swaps: List<SwapRec> = emptyList())
 
 /** The short id used in markers and the database: "spotify:playlist:abc" -> "abc". */
 internal fun sid(l: SourceList) = if (l.liked) "liked" else l.id.substringAfterLast(':').filter { it.isLetterOrDigit() && it.code < 128 }

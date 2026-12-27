@@ -41,18 +41,22 @@ class LiveMusic(private val clock: VClock) : YtmPage {
     var hidden = 0
     var unknown = setOf<Int>(); var doubtful = setOf<Int>(); var limit = 5000
     /** Rule 2, checked on the server's side. */
+    /** Uploads and official versions, by video id: title, artist, kind. */
+    val kinds = HashMap<String, Triple<String, String, String>>(); var finds: (Int) -> List<String>? = { null }; var refused = setOf<String>()
+    /** Called at certain moments, to do something in between. */
+    var onCheck: () -> Unit = {}; var onConfig: () -> Unit = {}
     var undoing = false; val wrongs = ArrayList<String>(); val writes = ArrayList<Long>(); val touched = HashSet<String>(); val creates = ArrayList<Long>(); var searches = 0
 
     // ---------- the person's own hands ----------
-    fun song(v: String, ours: Boolean = false) = Song(v, "S${++seq}", ours, "Tune Number ${v.filter(Char::isDigit)}", "Band ${(v.filter(Char::isDigit).toIntOrNull() ?: 0) % 7}")
+    fun song(v: String, ours: Boolean = false) = kinds[v].let { k -> Song(v, "S${++seq}", ours, k?.first ?: "Tune Number ${v.filter(Char::isDigit)}", "Band ${(v.filter(Char::isDigit).toIntOrNull() ?: 0) % 7}".let { a -> k?.second ?: a }) }
     fun shelf(id: String, title: String, songs: Iterable<Int> = emptyList()) = Shelf(id, title, "", 0, false).also { s -> s.songs = songs.map { song("v$it") }; shelves[id] = s }
     fun edit(s: Shelf, f: (List<Song>) -> List<Song>) { s.past += clock.t to s.songs; s.songs = f(s.songs) }
     fun titled(t: String) = shelves.values.filter { it.title == t }
     fun videos(s: Shelf) = s.songs.map { it.video }
 
     // ---------- the page ----------
-    override suspend fun check() { killer.tick(); account.value = who?.let { Account.SignedIn(it, "Person", null) } ?: Account.SignedOut }
-    override suspend fun config(): String { val u = who ?: throw SourceException(SourceException.Kind.SIGNED_OUT, "out"); return JsTest.CONFIG.replace("u1||", "$u||") }
+    override suspend fun check() { killer.tick(); onCheck(); account.value = who?.let { Account.SignedIn(it, "Person", null) } ?: Account.SignedOut }
+    override suspend fun config(): String { onConfig(); val u = who ?: throw SourceException(SourceException.Kind.SIGNED_OUT, "out"); return JsTest.CONFIG.replace("u1||", "$u||") }
     override fun signingCookie() = "SAPISID=pretend"
     override suspend fun renew() = Unit
     override suspend fun signOut() { who = null; check() }
@@ -80,7 +84,7 @@ class LiveMusic(private val clock: VClock) : YtmPage {
     private fun reply(s: String) = Reply(200, emptyMap(), s)
     private fun runs(s: String) = """{"runs":[{"text":${q(s)}}]}"""
     private fun col(s: String) = """{"musicResponsiveListItemFlexColumnRenderer":{"text":${runs(s)}}}"""
-    private fun row(s: Song, search: Boolean = false) = """{"musicResponsiveListItemRenderer":{"playlistItemData":{"videoId":${q(s.video)}${if (search) "" else ""","playlistSetVideoId":${q(s.set)}"""}},"flexColumns":[${col(s.title)},${col(s.artist)}],"fixedColumns":[{"musicResponsiveListItemFixedColumnRenderer":{"text":${runs("3:20")}}}]}}"""
+    private fun row(s: Song, search: Boolean = false) = """{"musicResponsiveListItemRenderer":{"playlistItemData":{"videoId":${q(s.video)}${if (search) "" else ""","playlistSetVideoId":${q(s.set)}"""}},"flexColumns":[${col(s.title)},${col(s.artist)}],"fixedColumns":[{"musicResponsiveListItemFixedColumnRenderer":{"text":${runs("3:20")}}}]${kinds[s.video]?.let { ""","overlay":{"musicItemThumbnailOverlayRenderer":{"content":{"musicPlayButtonRenderer":{"playNavigationEndpoint":{"watchEndpoint":{"videoId":${q(s.video)},"watchEndpointMusicSupportedConfigs":{"watchEndpointMusicConfig":{"musicVideoType":"MUSIC_VIDEO_TYPE_${it.third}"}}}}}}}}""" } ?: ""}}}"""
     private fun cut(rows: List<String>, size: Int): Pair<List<String>, String?> = if (rows.size <= size) rows to null else { val t = "T${++ticket}"; pages[t] = { cut(rows.drop(size), size) }; rows.take(size) to t }
     private fun items(p: Pair<List<String>, String?>) = (p.first + listOfNotNull(p.second?.let { """{"continuationItemRenderer":{"continuationEndpoint":{"continuationCommand":{"token":"$it"}}}}""" })).joinToString(",")
     private fun seen(s: Shelf): List<Song> { val at = clock.t - lag(); return s.past.firstOrNull { it.first > at }?.second ?: s.songs }
@@ -96,7 +100,7 @@ class LiveMusic(private val clock: VClock) : YtmPage {
             } else { val l = lib[browse!!.drop(2)] ?: throw Refused(404, "{}"); val now = seen(l)
                 reply("""{"contents":{"twoColumnBrowseResultsRenderer":{"tabs":[{"musicEditablePlaylistDetailHeaderRenderer":{"playlistId":"${l.id}","header":{"musicResponsiveHeaderRenderer":{"title":${runs(l.title)},"description":{"musicDescriptionShelfRenderer":{"description":${runs(l.note)}}},"secondSubtitle":${runs("%,d songs".format(now.size))}}}}}],"secondaryContents":{"sectionListRenderer":{"contents":[{"musicPlaylistShelfRenderer":{"playlistId":"${l.id}","contents":[${items(cut(now.dropLast(hidden).map { row(it) }, pageSize))}]}}]}}}}}""") }
             "search" -> { searches++; val k = Regex("Tune Number (\\d+)").find(s("query"))?.groupValues?.get(1)?.toInt(); val hit = k?.let { song("v$it") }
-                reply("""{"contents":{"musicShelfRenderer":{"contents":[${when (k) { null, in unknown -> ""; in doubtful -> row(hit!!.copy(video = "w$k", artist = "Cover Crew"), true); else -> row(hit!!, true) }}]}}}""") }
+                reply("""{"contents":{"musicShelfRenderer":{"contents":[${k?.let(finds)?.joinToString(",") { row(song(it), true) } ?: when (k) { null, in unknown -> ""; in doubtful -> row(hit!!.copy(video = "w$k", artist = "Cover Crew"), true); else -> row(hit!!, true) }}]}}}""") }
             "playlist/create" -> { check(s("privacyStatus") == "PRIVATE"); creates += clock.t; touched += who!!; val id = "PLn${++seq}"; lib[id] = Shelf(id, s("title"), s("description"), clock.t, true); reply("""{"playlistId":"$id"}""") }
             "playlist/delete" -> { touched += who!!; val l = lib[s("playlistId")] ?: throw Refused(404, "{}"); if (!undoing || !l.ours || l.songs.isNotEmpty()) wrongs += "deleted ${l.title} with ${l.songs.size} songs"; lib -= l.id; reply("{}") }
             "browse/edit_playlist" -> { touched += who!!; val l = lib[s("playlistId")] ?: throw Refused(404, "{}"); val acts = b.getValue("actions").jsonArray.map { it.jsonObject }; fun v(o: JsonObject, k: String) = o[k]?.jsonPrimitive?.content
@@ -107,6 +111,7 @@ class LiveMusic(private val clock: VClock) : YtmPage {
                     edit(l) { it - gone.toSet() }; reply("""{"status":"STATUS_SUCCEEDED"}""")
                 } else { val new = acts.map { check(v(it, "action") == "ACTION_ADD_VIDEO" && "dedupeOption" !in it); v(it, "addedVideoId")!! }
                     if (new.any { a -> l.songs.any { it.video == a } } || new.toSet().size < new.size) return reply("""{"status":"STATUS_FAILED","actions":[{"x":{"dedupeOption":"DEDUPE_OPTION_SKIP"}}]}""")
+                    if (new.any { it in refused }) throw Refused(400, """{"error":{"code":400}}""")
                     if (l.songs.size + new.size > limit) throw Refused(400, """{"error":{"code":400}}""")
                     val rows = new.map { song(it, true) }; edit(l) { it + rows }
                     reply("""{"status":"STATUS_SUCCEEDED","playlistEditResults":[${rows.joinToString(",") { """{"playlistEditVideoAddedResultData":{"videoId":"${it.video}","setVideoId":"${it.set}"}}""" }}]}""") } }

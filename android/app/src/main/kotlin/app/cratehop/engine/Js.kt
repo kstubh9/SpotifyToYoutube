@@ -108,7 +108,7 @@ class Js private constructor(private val host: JsHost) : AutoCloseable {
     }
 
     companion object {
-        private val SCRIPTS = listOf("parse-export", "source", "ytm", "matcher", "pairing", "runner", "engine", "mobile")
+        private val SCRIPTS = listOf("parse-export", "source", "ytm", "matcher", "pairing", "runner", "engine", "swaps", "mobile")
         suspend fun open(host: JsHost, script: (String) -> String): Js {
             val js = Js(host)
             try { js.load(script) } catch (e: Throwable) { js.close(); throw e }

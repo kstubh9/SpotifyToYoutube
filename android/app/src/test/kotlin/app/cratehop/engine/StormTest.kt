@@ -54,7 +54,7 @@ class StormTest {
                 val theirs = m.shelves.mapValues { (_, s) -> s.songs.filter { !it.ours } }
                 h.app.undo(run.id, null); h.app.settle(); m.undoing = true; through(); h.boot(); assertTrue(h.app.runs.value.single().rows.all { it.undone })
                 for ((id, songs) in theirs) if (!person) assertEquals("after undo", songs, m.shelves[id]?.songs.orEmpty()) else assertEquals("ours left in $id", emptyList<Song>(), m.shelves[id]?.songs.orEmpty().filter { it.ours })
-                assertEquals("empty copies", emptyList<String>(), m.shelves.values.filter { it.ours && it.songs.isEmpty() }.map { it.title })
+                assertEquals("empty copies", emptyList<String>(), m.shelves.values.filter { it.ours && it.songs.isEmpty() && it.past.none { (_, l) -> l.any { s -> !s.ours } } }.map { it.title })
                 for (x in own) { val (id, v) = x.split("|"); assertTrue("$v of the person is gone from $id", m.shelves[id]?.songs.orEmpty().any { it.video == v }) }
                 assertEquals(emptyList<String>(), m.wrongs)
                 for ((a, b) in m.writes.zipWithNext()) assertTrue("writes ${b - a} ms apart", b - a >= 14_000)

@@ -131,6 +131,7 @@
       case 'vanished': for (const v of r.vids) { p.own.delete(v); p.tries.set(v, (p.tries.get(v) || 0) + 1); } break;
       case 'foreign': for (const x of r.sets) p.foreign.add(x); break;
       case 'failed': for (const v of r.vids) p.failed.set(v, r.why); break;
+      case 'arrived': for (const v of r.vids) p.failed.delete(v); break;
       case 'done': p.done = true; break;
       case 'throttled': s.streak++; s.hold.all = r.until; break;
       case 'calm': s.streak = 0; break;
@@ -139,6 +140,7 @@
       case 'undoStart': s.undo = true; break;
       case 'remove': s.sent.write.push(r.t); break;
       case 'deleted': p.deleted = true; break;
+      case 'doubt': for (const v of r.vids) p.maybe.set(v, [v]); break;                  // there, but maybe put in by the person
       case 'left': p.left = r.count; break;
       default: break; // stop, note
     }
@@ -375,7 +377,8 @@
       const told = new Map((open.map || []).map(([v, set]) => [v, set]));
       const pick = f => news.find(i => !used.has(i.setVideoId) && f(i));
       // Only some of a batch there, and no yes from the server: those were put in by somebody else, so undo must not touch them.
-      const whole = open.vids.every(v => ix.vids.has(v) || (this.o.sameSong && ix.cur.items.some(i => this.o.sameSong(wanted.get(v), i))));
+      // The same goes for a single song without a yes: the person may have added just that one.
+      const whole = open.vids.length > 1 && open.vids.every(v => ix.vids.has(v) || (this.o.sameSong && ix.cur.items.some(i => this.o.sameSong(wanted.get(v), i))));
       const ours = v => (open.map ? !open.map.length || told.has(v) : whole);
       for (const v of open.vids) {
         const it = (told.has(v) && pick(i => i.setVideoId === told.get(v))) || (ours(v) && pick(i => i.videoId === v || i.altVideoId === v));
@@ -387,7 +390,7 @@
         if (it) { used.add(it.setVideoId); own.push([v, it.setVideoId, true]); }
       }
       const got = new Set(own.map(o => o[0])), gone = open.vids.filter(v => !got.has(v));
-      await this._log({ type: 'addDone', key: p.key, b: open.b, status, own, batch: !open.map && !own.length && gone.length === open.vids.length ? open.vids : undefined,
+      await this._log({ type: 'addDone', key: p.key, b: open.b, status, own, batch: !open.map && !own.length ? open.vids : undefined,
         tried: status === 'ok' || (status === 'rejected' && open.vids.length === 1) ? gone : [], unclear: status === 'unclear' || status === 'throttled' ? open.vids : [] });
       return gone;
     }
@@ -423,7 +426,11 @@
         const given = missing.filter(v => (ps.tries.get(v) || 0) >= o.maxTries);
         if (given.length) { await this._log({ type: 'failed', key: p.key, vids: given, why: given.every(v => ps.refused.has(v)) ? 'YouTube Music refused it' : 'YouTube Music did not keep it' }); continue; }
         if (!missing.length) {
-          if (sure) return;
+          if (sure) {
+            const after = [...ps.failed.keys()].filter(v => wanted.has(v) && this._has(ps, ix, v, wanted.get(v)));   // there after all, the reads were behind
+            if (after.length) await this._log({ type: 'arrived', key: p.key, vids: after });
+            return;
+          }
           ix = await this._fullRead(p, id); sure = true; continue;   // final check against a full read
         }
         if (rejects >= o.maxRejects) { await this._log({ type: 'failed', key: p.key, vids: missing, why: 'playlist refuses more songs' }); continue; }
@@ -488,7 +495,7 @@
       for (const i of ix.cur.items) {
         const x = i.setVideoId;
         if (ps.ownSets.has(x) || ps.foreign.has(x) || (base && base.sets.has(x))) continue;
-        const there = y => { const all = ps.maybe.get(y); return all && all.every(z => ix.vids.has(z)); };
+        const there = y => { const all = ps.maybe.get(y); return all && all.length > 1 && all.every(z => ix.vids.has(z)); };
         const v = ps.told.get(x) || [i.videoId, i.altVideoId].find(y => y && there(y) && !ps.own.has(y) && !took.has(y));
         if (v) { took.add(v); own.push([v, x]); } else sets.push(x);
       }
@@ -541,7 +548,7 @@
           }
         }
         const ix = await this._remove(p, ps, id, x => x.cur.items.filter(i => ps.ownSets.has(i.setVideoId)));
-        const stay = [...ps.own].filter(([v, o]) => !ix.sets.has(o.set) && ix.vids.has(v) && !(this.s.backups.get(id) && this.s.backups.get(id).items.some(i => i[0] === v))).length;
+        const base = this.s.backups.get(id), stay = new Set([...[...ps.own.keys()], ...ps.maybe.keys()].filter(v => ix.vids.has(v) && !(base && base.items.some(i => i[0] === v)))).size;
         if (stay) await this._log({ type: 'left', key: p.key, count: stay });
         if (ps.made && !ix.cur.items.length && (ix.cur.description || '').split(/\s+/).includes(this._marker(p))) {
           for (let n = 0, gone = false; !gone; n++) {

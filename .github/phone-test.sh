@@ -1,8 +1,8 @@
 #!/bin/bash
 # Boots a virtual phone that can only reach test/phone/fake-services.js, then runs the app on it.
-# usage: phone-test.sh <api, such as 34 or 37.0> [parts: "tests app"] [minutes with the screen off, per phase]   needs app-debug.apk, rig.apk and, for the update check, old.apk
+# usage: phone-test.sh <api, such as 34 or 37.0> [parts: tests, basic, hard, release] [minutes with the screen off, per phase]   needs app-debug.apk, rig.apk and, for the update check, old.apk
 set -uo pipefail
-API=$1; PARTS=${2:-tests app}; MINUTES=${3:-1}
+API=$1; PARTS=${2:-tests basic}; MINUTES=${3:-1}
 export ANDROID_AVD_HOME=$HOME/.android/avd ANDROID_USER_HOME=$HOME/.android; mkdir -p "$ANDROID_AVD_HOME" shots
 export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
 sudo chmod 666 /dev/kvm; BAD=0
@@ -50,6 +50,12 @@ if [[ $PARTS == *tests* ]]; then
   [ $BAD = 0 ] || { echo "== log"; adb logcat -d | grep -E "AndroidRuntime|chromium|cr_|WebView|FATAL" | tail -60 | cut -c1-300; }
   adb uninstall $P >/dev/null; adb uninstall $P.test >/dev/null
 fi
-[[ $PARTS == *app* ]] && { node test/phone/whole-app.js "$API" || BAD=1; }
+for k in basic hard; do [[ $PARTS == *$k* ]] && { echo "== $k"; node test/phone/whole-app.js "$API" $k || BAD=1; }; done
+# The minified build as it is shipped, except for the key it is signed with. It has no debug switch of its own: only this phone's browser is told to trust the pretend services.
+[[ $PARTS == *release* ]] && { echo "== release build"; APK=release.apk PKG=app.cratehop node test/phone/whole-app.js "$API" basic || BAD=1; }
 echo "== pretend services"; tail -5 /tmp/fake.log; curl -s http://127.0.0.1:8444/state | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const x=JSON.parse(s);console.log(JSON.stringify({hosts:x.hosts,unknown:x.unknown,removed:x.removed,deleted:x.deleted}))})'
-kill $FAKE; exit $BAD
+kill $FAKE
+# Small versions of all pictures, for places where the uploaded ones cannot be fetched: base64 -d between the two marks gives one jpg.
+if ls shots/*.png >/dev/null 2>&1; then command -v montage >/dev/null || sudo apt-get install -yq imagemagick >/dev/null 2>&1
+  montage -label '%t' shots/*.png -resize 260x -tile 6x -geometry +4+4 -quality 55 /tmp/all.jpg && { echo "== pictures begin"; base64 -w 4000 /tmp/all.jpg; echo "== pictures end"; }; fi
+exit $BAD

@@ -62,6 +62,12 @@ class SeenPagesTest {
         v.destroy(); assertTrue(shadowOf(v).wasDestroyCalled())
         assertTrue(runCatching { y.playerView(app, "x&list=y") }.exceptionOrNull() is IllegalArgumentException)
     }
+    @Test fun aSecondPlayerSilencesTheFirstAndFailuresAreSaid() {
+        val a = y.playerView(app, "dQw4w9WgXcQ"); val b = y.playerView(app, "aaaaaaaaaaa"); assertTrue(shadowOf(a).lastEvaluatedJavascript.contains("pause()"))
+        fun said(v: WebView) = shadowOf(v).lastLoadDataWithBaseURL?.data.orEmpty()
+        shadowOf(b).webViewClient.onPageStarted(b, "https://accounts.google.com/ServiceLogin", null); assertEquals("", said(b)); b.loadUrl("https://accounts.google.com/ServiceLogin"); pass(6); assertTrue(said(b), said(b).contains("Open in YouTube Music")); assertEquals("", said(a))
+        b.destroy(); a.destroy(); pass(60); assertEquals("a closed player says nothing", "", said(a))
+    }
     /** The pretend cookie store ignores expired cookies, so the real deletion is only checked by what is asked for. */
     @Test fun forgettingGoogleKeepsSpotify() = runBlocking {
         val jar = CookieManager.getInstance(); jar.setCookie("https://music.youtube.com", "SAPISID=x"); jar.setCookie("https://open.spotify.com", "sp_dc=keep")

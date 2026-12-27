@@ -58,7 +58,7 @@ const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 const file = { name: 'spotify_playlists.zip', mimeType: 'application/zip', buffer: zip({ 'Gym.csv': csv([...range(1, 12), 3]), 'Road_Trip.csv': csv([...range(20, 90), 666]), 'Liked_Songs.csv': csv(range(80, 110)), 'Saved_Albums.csv': csv([500]) }) };
 
 (async () => {
-  const browser = await (process.argv[2] === 'firefox' ? firefox : chromium).launch(), ctx = await browser.newContext({ viewport: { width: 400, height: 800 }, acceptDownloads: true });
+  const browser = await (process.argv[2] === 'firefox' ? firefox : chromium).launch({ proxy: { server: 'http://127.0.0.1:9' } }), ctx = await browser.newContext({ viewport: { width: 400, height: 800 }, acceptDownloads: true });
   await ctx.addCookies([{ name: 'SAPISID', value: 'fake', domain: 'music.youtube.com', path: '/', secure: true }]);
   await ctx.route('**/*', async r => {
     const u = new URL(r.request().url());
