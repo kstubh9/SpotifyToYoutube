@@ -8,6 +8,7 @@ import app.cratehop.contract.YtmPage.Reply
 import app.cratehop.data.Db
 import app.cratehop.matches.VersionSwaps
 import kotlin.random.Random
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -146,16 +147,19 @@ class FakeBackground : Background { val news = ArrayList<String>(); var begins =
     override fun stayAwake() { awake = true }
     override fun mayRest() { awake = false } }
 
+/** A killed process takes its coroutines with it. Without this their ends would be blamed on whatever test comes next. */
+private val quiet = CoroutineExceptionHandler { _, e -> if (e !is Dead) throw e }
+
 /** One phone: the database file stays when the process dies. */
 class Phone(private val mood: MoodSorter? = null, private val files: FileImport? = null, private val file: String = "t${System.nanoTime()}.db") {
     val context: Context = ApplicationProvider.getApplicationContext()
     val clock = VClock(); val music = FakeMusic(clock); val spotify = FakeSpotify(); val background = FakeBackground()
-    var killer = Killer(); private var scope = CoroutineScope(SupervisorJob() + Dispatchers.Default); private var seed = 1
+    var killer = Killer(); private var scope = CoroutineScope(SupervisorJob() + Dispatchers.Default + quiet); private var seed = 1
     lateinit var app: RealCratehop
     init { boot() }
     fun boot(at: Int = -1): RealCratehop {
         if (::app.isInitialized) { scope.cancel(); app.db.step = {}; app.db.close() }
-        killer = Killer(at); music.killer = killer; scope = CoroutineScope(SupervisorJob() + Dispatchers.Default); val rnd = Random(seed++)
+        killer = Killer(at); music.killer = killer; scope = CoroutineScope(SupervisorJob() + Dispatchers.Default + quiet); val rnd = Random(seed++)
         val db = Db(context, file)
         app = RealCratehop(context, spotify, music, mood, files, swapper = VersionSwaps(), scope = scope, db = db, clock = clock, random = rnd::nextDouble, background = { background })
         runBlocking { app.loaded.first { it } }

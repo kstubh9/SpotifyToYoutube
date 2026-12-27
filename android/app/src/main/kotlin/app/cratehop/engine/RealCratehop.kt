@@ -59,7 +59,8 @@ private val data = Json { ignoreUnknownKeys = true; encodeDefaults = true }
  */
 class RealCratehop(context: Context, override val spotify: SpotifySource, private val ytm: YtmPage, private val mood: MoodSorter? = null, private val files: FileImport? = null,
     private val swapper: Swaps = Swaps.None, private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default), internal val db: Db = Db(context.applicationContext),
-    private val clock: Clock = Clock.Real, private val random: () -> Double = Math::random, background: ((RealCratehop) -> Background)? = null) : Cratehop {
+    private val clock: Clock = Clock.Real, private val random: () -> Double = Math::random, background: ((RealCratehop) -> Background)? = null,
+    /** Clears everything the pages of both services stored. */ private val forgetPages: suspend () -> Unit = {}) : Cratehop {
 
     private val app = context.applicationContext
     private val scripts = Js.assets(app)
@@ -698,7 +699,8 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
     override suspend fun deleteEverything() {
         reading?.cancelAndJoin(); yieldNow(); background.wakeAt(null)
         gate.withLock { taps.withLock { dropPlan(); db.wipe(); last = null; lastRead = null; notice.value = null; shown = JProgress(); settings.value = Settings(); lastSync.value = null; background.sync(Settings()); swapper.load(journaled); show(); showResting() } }
-        spotify.signOut(); ytm.signOut()
+        // One that fails must not keep the other login on the phone.
+        try { spotify.signOut() } finally { try { ytm.signOut() } finally { forgetPages() } }
     }
 
     private class Told(val status: Status) : Exception(status.headline)

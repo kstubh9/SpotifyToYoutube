@@ -279,6 +279,12 @@ class TransferTest {
         for (secret in listOf("Song", "Road", "Gym", "gym", "Test Person", "Artist", "fake", "PLnew", "v2")) assertFalse(secret, d.contains(secret)); assertTrue(d.contains("TRANSFER"))
         p.app.deleteEverything(); assertTrue(p.app.runs.value.isEmpty()); assertTrue(p.app.doubts.value.isEmpty()); assertEquals(Phase.IDLE, p.app.status.value.phase); assertTrue(p.app.db.notes().isEmpty())
     }
+    @Test fun deletingForgetsBothLoginsEvenIfOneFails() = runBlocking {
+        val gone = ArrayList<String>(); val p = phone(); val ctx = org.robolectric.RuntimeEnvironment.getApplication()
+        val bad = object : app.cratehop.contract.SpotifySource by p.spotify { override suspend fun signOut() { gone += "spotify"; error("no page") } }; val ytm = object : app.cratehop.contract.YtmPage by p.music { override suspend fun signOut() { gone += "ytm" } }
+        val a = RealCratehop(ctx, bad, ytm, db = p.app.db, background = { p.background }, forgetPages = { gone += "pages" })
+        assertTrue(runCatching { a.deleteEverything() }.isFailure); assertEquals(listOf("spotify", "ytm", "pages"), gone)
+    }
     @Test fun aLargePlanFits() = runBlocking {
         val p = phone(); val db = p.app.db; val big = "x".repeat(4_000_000) + "end"; db.append("j", "plan", 1, big); db.append("j", "b", 1, "{}"); assertEquals(listOf(big, "{}"), db.journal("j")); assertEquals("2", db.pragma("synchronous")); assertEquals("wal", db.pragma("journal_mode"))
     }
