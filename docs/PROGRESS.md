@@ -57,6 +57,8 @@ Read `docs/APP_PLAN.md` first. Times are UTC (the person is at UTC+5:30).
 
 - 07:50 2.0.3 released: minified build passed all 12 steps on virtual Android 14. The second job (crash, restart) stopped at the pretend Spotify page and was not repeated. Background speed is still unproven: the screen-off numbers mix searching with the planned pauses between writes. Wait for the owner's diagnostics.
 
+- 16:52 2.1.0 SongMover: new interface, 243 app tests passed, first phone run of the release build passed all steps. Final code (message pill, song and video switch) is being run again.
+
 ## Notes for the lead
 - Agents used so far: 1 Spotify, 2 YouTube Music, 3 Engine, 4 Interface, 5 Mood, 8 Phones. Still to start: 6 Matches (after Engine), then 7 Data loss, 9 Design, 10 Privacy.
 - Each agent works in `.claude/worktrees/agent-*`, branch `worktree-agent-*`. New worktrees start from an old commit: tell the agent to merge this branch first.
