@@ -1,6 +1,6 @@
 # New interface: plan
 
-Status: **waiting for the owner's choices. Nothing is built.**
+Status: **preview shown, waiting for the owner's yes. Nothing is built.**
 
 ## What is wrong now
 - The look was designed as "a crate of records from the fifties": petrol and mustard, Barlow Semi Condensed, corners of 3 to 12 dp.
@@ -21,6 +21,17 @@ Status: **waiting for the owner's choices. Nothing is built.**
 - B, Material You: colours from the wallpaper, big soft shapes, wavy progress, light and dark. Google Sans Flex.
 - C, big type: black, white, one loud colour, huge numbers. Geist.
 - Proposal: A as the base, with B's motion, wavy progress and button shapes.
+
+## Agreed by the owner, second round
+- Base: B (Material You): wallpaper colours, soft shapes, Google Sans Flex. Real covers as in A, without the coloured glow.
+- Follows the phone's light or dark mode.
+- Glass in the style of current iPhones, minimal and classy, not neon. Very few, small animations.
+- New name. The package id stays app.cratehop, so that updates install over the current app; decide on a final id before any store release.
+
+Proposal shown as a tappable preview, not yet approved:
+- Glass only on what floats over content: tab bar, the panel on the cover, play button on a cover, second button at the bottom, sheets. Lists and cards stay solid. Content fades out behind the tab bar, so no text shows through.
+- Blur with a thin light edge (RenderEffect, Android 12+); slight bending at the edge where shaders exist (Android 13+). Older phones, battery saver and high-contrast text: nearly solid surface. Haze or Backdrop, both Apache 2.0; check shader file headers first.
+- Animations, all off when the phone asks: buttons give a little when pressed; the tab marker slides; the progress wave goes flat and the button changes shape on pause; a tick pops in; an answered song slides away. 200 to 400 ms, light haptic on answers.
 
 ## The same in every direction
 1. Three tabs: Home (what is happening, what needs you), Playlists, Activity (past copies, undo, not found). Settings behind the gear.
