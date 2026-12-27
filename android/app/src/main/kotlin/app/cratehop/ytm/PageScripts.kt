@@ -58,7 +58,7 @@ internal object PageScripts {
      *  Tells the app once: "media" when there is something to hear (an ad counts), "cannot" when YouTube says that this video does not play. */
     const val PLAYER = """((id,bridge)=>{
   const mark=Symbol.for('player-guard');if(window.top!==window||window[mark])return;window[mark]=true
-  let twin=null,heard=false,over=false,told=false
+  let twin=null,heard=false,over=false,told=false,touched=0
   const tell=s=>{if(told)return;told=true;clearInterval(watch);const b=window[bridge];if(b)b.postMessage(s)}
   const box=()=>document.getElementById('movie_player')
   const current=()=>{let v;try{v=box().getVideoData().video_id}catch(e){}return v||new URL(location.href).searchParams.get('v')}
@@ -70,9 +70,10 @@ internal object PageScripts {
     if(e.type==='ended'){over=true;return}
     const now=current()
     if(now===id||(now&&now===twin)){heard=heard||now===id;return}
-    if(now&&!heard&&!twin&&!over){twin=now;return}
+    if(now&&!over&&(!heard&&!twin||Date.now()-touched<8000)){twin=now;return}
     if(now||over)m.pause()
   }
+  for(const t of ['pointerdown','keydown'])document.addEventListener(t,e=>{if(e.isTrusted){touched=Date.now();over=false}},true)
   for(const t of ['play','playing','loadeddata','timeupdate','ended'])document.addEventListener(t,look,true)
 })"""
 

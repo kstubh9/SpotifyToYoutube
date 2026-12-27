@@ -98,6 +98,17 @@ test('player: plays the song, stops the next one, allows a replay, an ad and the
   assert.deepEqual(await run('ad', `ad(true);const a=await start('ad');await over();ad(false);const b=await start('song1');await over();const c=await start('next1');return [a,b,c]`), [true, true, false]);
   assert.deepEqual(await run('twin1', `const a=await start('twin1');await over();const b=await start('next1');return [a,b]`), [true, false]);
 });
+test('player: the switch between song and video works, and what follows by itself is still stopped', async () => {
+  const p = await open(S.PLAYER + '("song1","bridge")');
+  try {
+    await p.evaluate(`(()=>{const box=document.getElementById('movie_player'),m=document.createElement('audio');box.append(m);m.src='/tone.wav';window.now='song1';box.getVideoData=()=>({video_id:window.now});
+      window.start=async next=>{window.now=next;m.currentTime=0;await m.play().catch(()=>{});await new Promise(r=>setTimeout(r,30));return !m.paused||m.ended};window.over=()=>m.ended?0:new Promise(r=>m.addEventListener('ended',r,{once:true}))})()`);
+    const start = id => p.evaluate(x => start(x), id);
+    assert.equal(await start('song1'), true); assert.equal(await start('other'), false, 'nobody touched anything');
+    assert.equal(await start('song1'), true); await p.mouse.click(5, 5); assert.equal(await start('audio1'), true, 'switched to the song'); await p.mouse.click(5, 5); assert.equal(await start('song1'), true, 'and back');
+    await p.mouse.click(5, 5); assert.equal(await start('audio1'), true); await p.evaluate(() => over()); assert.equal(await start('next1'), false, 'the next one by itself');
+  } finally { await p.close(); }
+});
 test('player: tells once whether there is something to hear', async () => {
   const run = async body => { const p = await open('window.said=[];window.bridge={postMessage:m=>said.push(m)};' + S.PLAYER + '("song1","bridge")'); try { return await p.evaluate(`(async()=>{const box=document.getElementById('movie_player');${body};await new Promise(r=>setTimeout(r,1300));return said})()`); } finally { await p.close(); } };
   assert.deepEqual(await run(`box.getPlayerResponse=()=>({playabilityStatus:{status:'UNPLAYABLE'}})`), ['cannot']);
