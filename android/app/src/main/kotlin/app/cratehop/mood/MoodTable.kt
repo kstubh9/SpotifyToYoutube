@@ -14,8 +14,10 @@ data class Vibe(val style: Style?, val second: Style?, val lang: String?, val en
  * The file is one text line, then sorted 8-byte records for Spotify ids, then the same for artist names:
  * 40 bits hash, 5 style, 5 second style, 6 language, 4 energy, 4 unused. It is searched as it is, without building objects.
  */
-class MoodTable(table: ByteArray, genresTsv: String) {
-    constructor(context: Context) : this(context.assets.open("mood/artists.bin").use { it.readBytes() }, context.assets.open("mood/genres.tsv").use { it.readBytes().decodeToString() })
+class MoodTable(table: ByteArray, genresTsv: String, songsTsv: String = "") {
+    constructor(context: Context) : this(context.assets.open("mood/artists.bin").use { it.readBytes() }, context.assets.open("mood/genres.tsv").use { it.readBytes().decodeToString() },
+        context.assets.open("mood/songs.tsv").use { it.readBytes().decodeToString() })
+    val pace = SongPace(songsTsv)
 
     private val styles: List<Style?>
     private val langs: List<String>
@@ -72,6 +74,6 @@ class MoodTable(table: ByteArray, genresTsv: String) {
         fun nameKey(name: String) = other.replace(marks.replace(Normalizer.normalize(name, Normalizer.Form.NFKD), ""), "").lowercase(java.util.Locale.ROOT).ifEmpty { name.trim() }
         private fun genreKey(name: String) = name.lowercase(java.util.Locale.ROOT).replace('-', ' ').replace('_', ' ').trim().replace(Regex("\\s+"), " ")
         /** First 40 bits of MD5, used only to find a record. */
-        private fun hash(key: String): Long { val d = md5.get()!!.digest(key.toByteArray()); var h = 0L; for (i in 0 until 5) h = h shl 8 or (d[i].toLong() and 255); return h }
+        internal fun hash(key: String): Long { val d = md5.get()!!.digest(key.toByteArray()); var h = 0L; for (i in 0 until 5) h = h shl 8 or (d[i].toLong() and 255); return h }
     }
 }

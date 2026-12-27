@@ -20,7 +20,11 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
 /** Sorts songs into groups; every song in exactly one. Group ids must mean the same mood every time: they find the playlist again. */
-interface MoodSorter { suspend fun split(tracks: List<Track>): List<MoodGroup> }
+interface MoodSorter {
+    suspend fun split(tracks: List<Track>): List<MoodGroup>
+    /** Which of the saved groups each fresh song belongs to: uri to group id. tracks is the whole playlist, fresh songs included. */
+    suspend fun place(groups: List<MoodGroup>, tracks: List<Track>, fresh: Set<String>): Map<String, String> = split(tracks).flatMap { g -> g.trackUris.filter { it in fresh }.map { it to g.id } }.toMap()
+}
 interface FileImport { suspend fun read(uris: List<Uri>): List<SourceTracks> }
 
 /** One song Cratehop added (run, key and set say where that is written down) and the official version of it. */

@@ -6,6 +6,7 @@ import app.cratehop.contract.Track
 import app.cratehop.engine.MoodSorter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlin.math.abs
 import kotlin.math.sqrt
 
 /**
@@ -22,7 +23,7 @@ class LocalMoodSorter(load: () -> MoodTable) : MoodSorter {
     override suspend fun split(tracks: List<Track>): List<MoodGroup> = withContext(Dispatchers.Default) { sort(tracks) }
 
     /** What the sorter thinks of one song. known is false when nothing at all was found. */
-    internal class Song(val index: Int, val style: Style?, val second: Style?, val lang: Lang?, val energy: Double?, val push: Double = .0) {
+    internal class Song(val index: Int, val style: Style?, val second: Style?, val lang: Lang?, val energy: Double?, val push: Double = .0, val sure: Boolean = false) {
         val known get() = style != null || lang != null
         lateinit var place: DoubleArray
     }
@@ -41,7 +42,7 @@ class LocalMoodSorter(load: () -> MoodTable) : MoodSorter {
             if (song.style != null && song.lang != null) return@mapIndexed song
             val others = tracks[i].artists.flatMap { company[MoodTable.nameKey(it)].orEmpty() }.filter { it != i }.map { first[it] }
             val energies = others.mapNotNull { it.energy }
-            Song(i, song.style ?: common(others.map { it.style }), song.second, song.lang ?: common(others.map { it.lang }), song.energy ?: if (energies.isEmpty()) null else energies.average(), song.push)
+            Song(i, song.style ?: common(others.map { it.style }), song.second, song.lang ?: common(others.map { it.lang }), song.energy ?: if (energies.isEmpty()) null else energies.average(), song.push, song.sure)
         }
     }
 
@@ -58,13 +59,14 @@ class LocalMoodSorter(load: () -> MoodTable) : MoodSorter {
         val fromGenres = common(given.map { Lang.of(it.lang) })
         val fromArtist = artists.firstNotNullOfOrNull { Lang.of(it.lang) }
         // Playback singers sing in many Indian languages, so there the title decides. Elsewhere a title is often just a borrowed phrase.
-        val lang = fromGenres ?: if (fromArtist == null || clues.lang != null && indian(clues.lang) && indian(fromArtist)) clues.lang ?: fromArtist else fromArtist
+        val lang = fromGenres ?: if (fromArtist == null || clues.lang != null && fromArtist != Lang.PA && indian(clues.lang) && indian(fromArtist)) clues.lang ?: fromArtist else fromArtist
 
         val film = clues.film && lang != null && indian(lang)
         val style = clues.style ?: ranked.firstOrNull() ?: if (film) Style.FILM else null
         val usual = given.ifEmpty { artists.take(1) }.mapNotNull { it.energy }.let { if (it.isEmpty()) null else it.average() }
-        val energy = track.energy?.let { ((it - .2) / .7).coerceIn(.0, 1.0) } ?: usual?.let { (it + clues.push).coerceIn(.0, 1.0) }
-        return Song(index, style, ranked.firstOrNull { it != style }, lang, energy, if (track.energy == null) clues.push else .0)
+        val listed = if (track.energy == null) table.pace.of(track.title, track.artists, (lang ?: clues.lang)?.let(::indian) == true) else null
+        val energy = track.energy?.let { ((it - .2) / .7).coerceIn(.0, 1.0) } ?: (listed ?: usual)?.let { (it + clues.push).coerceIn(.0, 1.0) }
+        return Song(index, style, ranked.firstOrNull { it != style }, lang, energy, if (track.energy == null) clues.push else .0, track.energy != null || listed != null || abs(clues.push) > .2)
     }
 
     private fun indian(l: Lang) = l.region == Region.NORTH_INDIA || l.region == Region.SOUTH_INDIA
@@ -137,6 +139,9 @@ class LocalMoodSorter(load: () -> MoodTable) : MoodSorter {
             groups = (groups - divided.first + divided.second).toMutableList()
         }
 
+        repeat(3) { settle(groups, smallest) }
+        for (round in 1..3) groups = relieve(groups, maxOf(100, n * 3 / 2 / groups.size), smallest) ?: break
+
         val home = IntArray(n) { -1 }
         groups.forEachIndexed { g, c -> for (s in c.songs) home[s.index] = g }
         val mixed = groups.size
@@ -144,7 +149,7 @@ class LocalMoodSorter(load: () -> MoodTable) : MoodSorter {
         val guess = unknown.size <= n * .4 || unknown.size < smallest
         val names = MoodNames.of(groups.map { it.songs }, if (guess) emptySet() else setOf(MoodNames.MIXED))
         val near = home.copyOf()
-        for (s in unknown) home[s.index] = if (guess) neighbour(near, s.index, groups) else mixed
+        for (s in unknown) home[s.index] = if (guess) neighbour(near, s.index, groups.map { it.songs.size }) else mixed
         val ids = ids(groups) + "mixed"
         return (0..mixed).map { g -> MoodGroup(ids[g], names.getOrNull(g) ?: MoodNames.MIXED, tracks.indices.filter { home[it] == g }.map { tracks[it].uri }) }
             .filter { it.trackUris.isNotEmpty() }.sortedWith(compareByDescending<MoodGroup> { it.trackUris.size }.thenBy { it.id })
@@ -161,6 +166,40 @@ class LocalMoodSorter(load: () -> MoodTable) : MoodSorter {
         return result
     }
 
+    /** Moves songs that ended up closer to another group, without emptying any. */
+    private fun settle(groups: MutableList<Cluster>, smallest: Int) {
+        val still = groups.map { Cluster(it.songs.toMutableList()) }; val size = IntArray(groups.size) { groups[it].songs.size }; val next = List(groups.size) { mutableListOf<Song>() }
+        still.forEachIndexed { from, g -> for (s in g.songs) {
+            val to = still.indices.minBy { still[it].distance(s.place) }
+            if (to != from && size[from] > smallest && still[to].distance(s.place) < g.distance(s.place) * .8) { size[from]--; size[to]++; next[to] += s } else next[from] += s
+        } }
+        next.forEachIndexed { i, songs -> groups[i] = Cluster(songs) }
+    }
+
+    /** With all places taken, an oversized group can still be divided when two others are more alike than its halves are. */
+    private fun relieve(groups: MutableList<Cluster>, limit: Int, smallest: Int): MutableList<Cluster>? {
+        for (big in groups.filter { it.songs.size > limit }.sortedByDescending { it.songs.size }) {
+            val parts = halves(big, smallest) ?: continue; val rest = groups - big
+            if (groups.size < 8) return (rest + parts).toMutableList()
+            val (a, b) = rest.indices.flatMap { i -> (i + 1 until rest.size).map { rest[i] to rest[it] } }.filter { (a, b) -> a.songs.size + b.songs.size < big.songs.size }.minByOrNull { (a, b) -> a.distance(b) } ?: continue
+            if (a.distance(b) < parts[0].distance(parts[1])) return (rest - a - b + Cluster((a.songs + b.songs).toMutableList()) + parts).toMutableList()
+        }
+        return null
+    }
+
+    /** Puts songs that are new into groups that exist: next to the songs they resemble most. */
+    override suspend fun place(groups: List<MoodGroup>, tracks: List<Track>, fresh: Set<String>): Map<String, String> = withContext(Dispatchers.Default) {
+        val all = tracks.distinctBy { it.uri }; val songs = read(all); val known = songs.filter { it.known }; place(known)
+        val at = HashMap<String, Int>(); groups.forEachIndexed { g, group -> for (u in group.trackUris) if (u !in fresh) at.putIfAbsent(u, g) }
+        val home = IntArray(all.size) { at[all[it].uri] ?: -1 }
+        val clusters = groups.indices.mapNotNull { g -> known.filter { home[it.index] == g }.takeIf { it.isNotEmpty() }?.let { g to Cluster(it.toMutableList()) } }
+        val counts = groups.indices.map { g -> home.count { it == g } }; if (counts.all { it == 0 }) return@withContext emptyMap()
+        songs.filter { all[it.index].uri in fresh }.associate { s ->
+            val g = if (s.known && clusters.isNotEmpty()) clusters.minBy { it.second.distance(s.place) }.first else neighbour(home, s.index, counts)
+            all[s.index].uri to groups[g].id
+        }
+    }
+
     private fun halves(g: Cluster, smallest: Int): List<Cluster>? {
         // An odd handful can hide a real division, so look a few steps deeper than two.
         val cells = cells(g.songs)
@@ -175,11 +214,11 @@ class LocalMoodSorter(load: () -> MoodTable) : MoodSorter {
     }
 
     /** People add similar songs around the same time, so the songs next to it say something. */
-    private fun neighbour(home: IntArray, index: Int, groups: List<Cluster>): Int {
-        val votes = DoubleArray(groups.size)
+    private fun neighbour(home: IntArray, index: Int, sizes: List<Int>): Int {
+        val votes = DoubleArray(sizes.size)
         for (step in 1..6) for (i in intArrayOf(index - step, index + step)) if (i in home.indices && home[i] >= 0) votes[home[i]] += 1.0 / step
         val best = votes.indices.maxBy { votes[it] }
-        return if (votes[best] > 0) best else groups.indices.maxBy { groups[it].songs.size }
+        return if (votes[best] > 0) best else sizes.indices.maxBy { sizes[it] }
     }
 
     private companion object {
