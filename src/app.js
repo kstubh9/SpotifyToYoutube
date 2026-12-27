@@ -128,7 +128,8 @@ async function pairScreen() {
   const begin = trial => async () => {
     const id = Date.now().toString(36), { plan, notes: remarks } = makePlan(pairing, picks, mine, id, trial, notes);
     if (!plan.playlists.length) return show(el('h1', 'h', 'Nothing to add'), el('p', 'p', 'Every song you chose is already in YouTube Music.'), ...remarks.map(x => el('p', 'small', x)), tap('Start over', home));
-    save('youtube-music-backup-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify(mine.map(p => ({ id: p.id, name: p.name, songs: p.raw || [] }))), 'application/json');
+    // songs is null where nothing was read: the file must not say that such a playlist was empty.
+    save('youtube-music-backup-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify(mine.map(p => ({ id: p.id, name: p.name, complete: !!p.complete, songs: p.raw || null }))), 'application/json');
     const job = { id, trial, remarks, account: who(account) };
     await notes.put('job', job); await work(job, plan);
   };
