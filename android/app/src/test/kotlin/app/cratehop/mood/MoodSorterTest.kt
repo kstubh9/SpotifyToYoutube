@@ -11,7 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 private val assets = File("src/main/assets/mood")
-private val table by lazy { MoodTable(File(assets, "artists.bin").readBytes(), File(assets, "genres.tsv").readText()) }
+private val table by lazy { MoodTable(File(assets, "artists.bin").readBytes(), File(assets, "genres.tsv").readText(), File(assets, "songs.tsv").readText()) }
 private val sorter by lazy { LocalMoodSorter(table) }
 
 private class Known(val expected: String, val track: Track)
@@ -35,7 +35,7 @@ class MoodSorterTest {
     @Test fun `the same playlist always gives the same groups`() {
         val tracks = library(525, 7); val first = split(tracks)
         repeat(3) { assertEquals(first, split(tracks.toList())) }
-        assertEquals(first, runBlocking { LocalMoodSorter(MoodTable(File(assets, "artists.bin").readBytes(), File(assets, "genres.tsv").readText())).split(tracks) })
+        assertEquals(first, runBlocking { LocalMoodSorter(MoodTable(File(assets, "artists.bin").readBytes(), File(assets, "genres.tsv").readText(), File(assets, "songs.tsv").readText())).split(tracks) })
     }
 
     @Test fun `group counts and sizes stay usable`() {
@@ -152,5 +152,35 @@ class MoodSorterTest {
             println("MOOD $name${if (genres) " +genres" else ""}: ${songs.size} songs, purity ${"%.2f".format(pure)}")
             for (g in groups) println("MOOD     ${g.name} (${g.trackUris.size}): " + g.trackUris.groupingBy { kind[it]!! }.eachCount().entries.sortedByDescending { it.value }.joinToString { "${it.key} ${it.value}" })
         }
+    }
+
+    /** Songs whose pace differs from their artist's usual. "not listed" shows what titles and artists alone can do. */
+    @Test fun `calm and lively songs are told apart`() {
+        val songs = File("src/test/resources/mood/pace.tsv").readLines().filter { it.isNotBlank() && it[0] != '#' }.mapIndexed { i, l -> val p = l.split('\t'); (p[0] == "slow") to Track("p$i", p[2], p[1].split(';'), p.getOrNull(3)) }
+        val without = LocalMoodSorter(MoodTable(File(assets, "artists.bin").readBytes(), File(assets, "genres.tsv").readText()))
+        fun energy(by: LocalMoodSorter, t: Track) = by.read(listOf(t)).single().energy ?: .5
+        fun right(by: LocalMoodSorter, list: List<Pair<Boolean, Track>>) = list.count { (slow, t) -> if (slow) energy(by, t) < .5 else energy(by, t) >= .5 }
+        val (listed, other) = songs.partition { (_, t) -> table.pace.of(t.title, t.artists, true) != null || table.pace.of(t.title, t.artists, false) != null }
+        println("MOOD pace: ${right(without, songs)} of ${songs.size} right without the list, ${right(sorter, songs)} with it; listed ${listed.size}, not listed ${right(sorter, other)} of ${other.size}")
+        val first = known(false).map { it.track }; println("MOOD of the ${first.size} songs in songs.tsv, ${first.count { t -> table.pace.of(t.title, t.artists, false) != null || table.pace.of(t.title, t.artists, true) != null }} are in the pace list")
+        for ((slow, t) in songs) if ((energy(sorter, t) < .5) != slow) println("MOOD   ${if (slow) "slow" else "party"}: ${t.artists[0]} - ${t.title} ${"%.2f".format(energy(sorter, t))}")
+        assertTrue(right(sorter, songs) > songs.size * .85)
+    }
+
+    @Test fun `new songs join the saved group they resemble`() {
+        val tracks = library(545, 5); val old = tracks.take(525); val fresh = tracks.drop(525).map { it.uri }.toSet(); val groups = split(old)
+        val at = runBlocking { sorter.place(groups, tracks, fresh) }; assertEquals(fresh, at.keys); assertTrue(at.values.all { id -> groups.any { it.id == id } })
+        var same = 0; var total = 0
+        for (seed in 1..20) { val all = library(545, seed); val before = split(all.take(525)); val home = before.flatMap { g -> g.trackUris.map { it to g.id } }.toMap(); val twin = all.take(525).associateBy { it.title + it.artists }
+            for ((uri, id) in runBlocking { sorter.place(before, all, all.drop(525).map { it.uri }.toSet()) }) { val t = all.first { it.uri == uri }; twin[t.title + t.artists]?.let { total++; if (home[it.uri] == id) same++ } } }
+        println("MOOD placed like the same song already there: $same of $total"); assertTrue(same > total * .85)
+        // A person may have renamed or emptied groups.
+        assertEquals(emptyMap<String, String>(), runBlocking { sorter.place(groups.map { it.copy(trackUris = emptyList()) }, tracks, fresh) })
+    }
+
+    @Test fun `names tell groups apart`() {
+        val pace = File("src/test/resources/mood/pace.tsv").readLines().filter { it.isNotBlank() && it[0] != '#' }.map { it.split('\t') }
+        val tracks = List(300) { i -> val p = pace[i % pace.size]; Track("n$i", p[2], p[1].split(';')) }
+        for (g in whole(tracks)) println("MOOD     ${g.name} (${g.trackUris.size}) ${g.id}")
     }
 }

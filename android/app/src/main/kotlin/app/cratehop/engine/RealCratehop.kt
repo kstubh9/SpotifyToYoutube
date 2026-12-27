@@ -657,10 +657,10 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
         lastSync.value = clock.now()
         return run != null
     }
-    /** Puts new songs into the groups that exist. The group ids say which; if a new one appears, the largest takes the song. */
+    /** Puts new songs into the groups that exist, each where it fits best. */
     private suspend fun sorted(sp: SplitRec, all: List<Track>, fresh: List<Track>): SplitRec {
-        val news = fresh.map { it.uri }.toSet(); val at = mood?.split(all).orEmpty().associate { it.id to it.trackUris.filter { u -> u in news } }
-        return sp.copy(groups = sp.groups.map { g -> g.copy(uris = g.uris.filter { it !in news } + at[g.id].orEmpty()) })
+        val news = fresh.map { it.uri }.toSet(); val at = mood?.place(sp.groups.map { MoodGroup(it.id, it.name, it.uris) }, all, news).orEmpty()
+        return sp.copy(groups = sp.groups.map { g -> g.copy(uris = g.uris.filter { it !in news } + news.filter { at[it] == g.id }) })
     }
     /** The same as groupId() in mobile.js. */
     private fun groupId(sid: String, g: String) = sid + "x" + if (g.isNotEmpty() && g.all { it.code < 128 && it.isLetterOrDigit() }) g else g.codePoints().toArray().joinToString("z") { it.toString(36) }

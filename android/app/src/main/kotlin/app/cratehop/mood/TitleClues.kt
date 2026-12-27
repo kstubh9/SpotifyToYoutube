@@ -11,7 +11,7 @@ internal class TitleClues(track: Track) {
     val lang: Lang? = script(track.title) ?: script(track.album.orEmpty()) ?: spoken(titleWords)
     val film = fromFilm.containsMatchIn(text) || "soundtrack" in text
     /** Added to the energy the artist normally has. */
-    val push = (if (allWords.any { it in loud }) .25 else .0) - (if (allWords.any { it in quiet } || "slowed" in text || "lo-fi" in text) .3 else .0)
+    val push = (if (allWords.any { it in loud }) .25 else .0) - (if (allWords.any { it in quiet } || "slowed" in text || "lo-fi" in text) .3 else if (titleWords.any { it in tender }) .15 else .0)
     val style: Style? = when {
         allWords.any { it in sacred } -> Style.DEVOTIONAL
         allWords.any { it in childish } || "nursery rhyme" in text -> Style.KIDS
@@ -29,6 +29,9 @@ internal class TitleClues(track: Track) {
         fun set(s: String) = s.split(' ').toSet()
         val loud = set("remix party dance club dj bass banger rave festival disco nachle nachdi nachde naach daaru daru fiesta baile perreo twerk jump turnt workout extended edm bhangra")
         val quiet = set("acoustic unplugged lofi lullaby piano stripped slowed sad ballad sleep calm reprise tears lonely alvida judaai judai heartbreak goodbye instrumental meditation bina channa acústico acústica ballade")
+        /** Weaker hints, looked for in the title alone. */
+        val tender = set("lonely alone cry crying broken hurt miss missing without forever memories rain angel remember someone sorry lullabye farewell yaad yaadein dard aansoo tanha tanhai khamoshi khamoshiyan intezaar bewafa judaiyaan mohabbat humsafar aankhon dil " +
+            "triste llorar adiós adios olvidar olvidarte soledad lágrimas perdón extraño saudade chorar solidão adeus pleurer larmes seul adieu lacrime piangere addio allein tränen vermissen sola solo")
         val sacred = set("bhajan aarti chalisa mantra kirtan stotram shabad gurbani hallelujahs hymn psalm worship naat nasheed durood qasida waheguru suprabhatam ashtakam gayatri stuti")
         val childish = set("nursery rhymes abc abcs peekaboo potty toddler")
 
