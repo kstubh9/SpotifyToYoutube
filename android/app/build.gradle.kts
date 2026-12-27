@@ -6,7 +6,7 @@ plugins {
 android {
     namespace = "app.cratehop"
     compileSdk { version = release(37) { minorApiLevel = 2 } }
-    defaultConfig { applicationId = "app.cratehop"; minSdk = 26; targetSdk = 36; versionCode = 1; versionName = "2.0.0"; testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner" }
+    defaultConfig { applicationId = "app.cratehop"; minSdk = 26; targetSdk = 36; versionCode = 2; versionName = "2.0.1"; testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner" }
     // The release key is never in the repo. Without it, release builds are left unsigned.
     val keyFile = System.getenv("CRATEHOP_KEYSTORE")
     if (keyFile != null) signingConfigs.create("release") { storeFile = file(keyFile); storePassword = System.getenv("CRATEHOP_KEY_PASSWORD"); keyAlias = "cratehop"; keyPassword = System.getenv("CRATEHOP_KEY_PASSWORD") }

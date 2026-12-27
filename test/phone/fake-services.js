@@ -69,7 +69,7 @@ function answer(w, host, url, req, body) {
   if (p === '/favicon.ico' || p === '/robots.txt') return { status: 204, body: '' };
   // --- Spotify
   if (host === 'accounts.spotify.com') {
-    if (p === '/login') return html('Fake Spotify log in', form('/code', ['phone'], 'Next'));
+    if (p === '/login') return html('Fake Spotify log in', `<div style="height:100vh;overflow:hidden">${form('/code', ['phone'], 'Next')}</div>`);
     if (p === '/code') return html('Fake Spotify code', form('/done', ['code'], 'Log in'));
     if (p === '/done') { w.spotify = 'in'; return go('https://open.spotify.com/', ['sp_dc=fakespotify; Path=/; Domain=.spotify.com; Secure; HttpOnly; SameSite=None; Max-Age=9999999', 'sp_key=x; Path=/; Domain=.spotify.com; Secure; SameSite=None; Max-Age=9999999']); }
   }

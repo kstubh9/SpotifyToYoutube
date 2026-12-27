@@ -2,6 +2,7 @@ package app.cratehop.web
 
 import android.content.Context
 import android.net.Uri
+import android.view.ViewGroup
 import android.webkit.ConsoleMessage
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
@@ -31,13 +32,21 @@ internal object Pages {
     private val OPEN_TO_ALL = listOf("play", "sites", "script", "docs", "drive", "groups").map { "$it.google.com" }
 
     /** For shouldOverrideUrlLoading: true = do not go there. A frame inside an official page, such as a robot check, may be on any https host. */
-    fun refuses(r: WebResourceRequest, known: (Uri) -> Boolean) = !known(r.url) && (r.isForMainFrame || r.url.scheme?.lowercase() != "https")
+    fun refuses(r: WebResourceRequest, known: (Uri) -> Boolean) = (!known(r.url) && (r.isForMainFrame || r.url.scheme?.lowercase() != "https")).also { if (it) last = r.url.host ?: r.url.scheme.orEmpty() }
+    /** Named in the message, so the person can tell us which page is missing from the list. */
+    private var last = ""
     /** Android does not ask before a form is sent, so the page that follows is checked again. true = it was stopped. */
     fun leaves(v: WebView, url: String?, known: (Uri) -> Boolean): Boolean {
         if (url == null || !url.startsWith("http") || known(Uri.parse(url))) return false
-        v.stopLoading(); v.loadUrl("about:blank"); return true
+        last = Uri.parse(url).host.orEmpty(); v.stopLoading(); v.loadUrl("about:blank"); return true
     }
-    fun say(c: Context) = Toast.makeText(c, R.string.not_official, Toast.LENGTH_LONG).show()
+    fun say(c: Context) = Toast.makeText(c, c.getString(R.string.not_official, last), Toast.LENGTH_LONG).show()
+
+    /**
+     * For a WebView shown in Compose. Its default is WRAP_CONTENT, and then WebView tells the page that the screen is 0 high:
+     * a page that fills the screen, as Spotify's sign-in does, stays blank.
+     */
+    fun fill(v: WebView) = v.also { it.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT) }
 
     /** Both logins and whatever else the pages left behind. */
     suspend fun forgetAll(context: Context) = withContext(Dispatchers.Main.immediate) {

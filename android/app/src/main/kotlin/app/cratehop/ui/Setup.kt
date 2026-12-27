@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.ime
 import android.net.Uri
 import android.view.WindowManager.LayoutParams.FLAG_SECURE
 import android.webkit.WebView
+import app.cratehop.web.Pages
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -108,7 +109,7 @@ import kotlinx.coroutines.launch
             IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, str(R.string.back)) }; Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge) }
         if (address.isNotEmpty()) { val spoken = str(R.string.page_address, address); Note(address, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp).semantics { contentDescription = spoken }) }
         val page = str(R.string.sign_in_page, title)
-        AndroidView({ c -> service.signInView(c) { done() }.also { web = it } }, Modifier.weight(1f).fillMaxWidth().semantics { contentDescription = page }, onRelease = { it.stopLoading(); it.destroy() })
+        AndroidView({ c -> Pages.fill(service.signInView(c) { done() }).also { web = it } }, Modifier.weight(1f).fillMaxWidth().semantics { contentDescription = page }, onRelease = { it.stopLoading(); it.destroy() })
         val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0 // the keyboard needs the room
         if (!typing) Surface(color = MaterialTheme.colorScheme.surfaceContainer) { Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
             if (asked && account !is Account.SignedIn) Note(when (val a = account) { is Account.Problem -> a.message; is Account.Checking -> str(R.string.checking_account); else -> str(R.string.not_signed_in_yet) }, Modifier.padding(vertical = 4.dp).semantics { liveRegion = LiveRegionMode.Polite })

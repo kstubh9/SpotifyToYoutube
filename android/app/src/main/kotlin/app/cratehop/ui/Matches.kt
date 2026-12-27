@@ -3,6 +3,7 @@ package app.cratehop.ui
 import androidx.compose.runtime.SideEffect
 import android.content.Intent
 import android.net.Uri
+import app.cratehop.web.Pages
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -84,7 +85,7 @@ private class Held { var last by mutableStateOf<Said?>(null); var sent by mutabl
 /** Plays through the person's own YouTube Music. Nothing loads before they ask. */
 @Composable internal fun Listen(crate: Cratehop, song: YtmSong, on: Boolean, onChange: (Boolean) -> Unit) { val context = LocalContext.current; var failed by rememberSaveable(song.videoId) { mutableStateOf(false) }; val label = str(R.string.player, song.title)
     LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { if (on) onChange(false) } // nothing plays on behind the lock screen or in another app
-    if (on) key(song.videoId) { AndroidView({ crate.playerView(it, song.videoId) }, Modifier.fillMaxWidth().height(210.dp).semantics { contentDescription = label }, onRelease = { it.stopLoading(); it.destroy() }) }
+    if (on) key(song.videoId) { AndroidView({ Pages.fill(crate.playerView(it, song.videoId)) }, Modifier.fillMaxWidth().height(210.dp).semantics { contentDescription = label }, onRelease = { it.stopLoading(); it.destroy() }) }
     FlowRow(Modifier.padding(vertical = 4.dp), Arrangement.spacedBy(8.dp), Arrangement.Center) { Second(str(if (on) R.string.stop else R.string.listen), { onChange(!on) }, Modifier.about(str(if (on) R.string.stop else R.string.listen), song.title), icon = if (on) Icons.Rounded.Stop else Icons.Rounded.PlayArrow)
         Quiet(str(R.string.open_ytm), { failed = !context.open(Intent(Intent.ACTION_VIEW, Uri.parse("https://music.youtube.com/watch?v=" + Uri.encode(song.videoId)))) }, Modifier.about(str(R.string.open_ytm), song.title)) }
     if (failed) Note(str(R.string.cant_open), color = MaterialTheme.colorScheme.error) }
