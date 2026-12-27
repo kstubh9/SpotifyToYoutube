@@ -67,6 +67,7 @@ function makePlan(pairing, decisions, ytmLists, jobId, trial, memory = new Map()
     if (lost) notes.push(name + ': ' + lost + ' podcast episodes or removed songs were left out.');
     if (add.overflow.length) notes.push(name + ': ' + add.overflow.length + ' songs do not fit (YouTube Music allows 5,000 per playlist).');
   }
+  const all = work.filter(w => !w.add.blocked);
   work = work.filter(w => !w.add.blocked && w.add.toAdd.length).sort((a, b) => !a.pair.ytm - !b.pair.ytm);
   if (trial) { const fresh = work.filter(w => !w.pair.ytm); work = (fresh.length ? fresh : work).sort((a, b) => a.add.toAdd.length - b.add.toAdd.length).slice(0, 1); }
   const playlists = work.map(({ pair, add }) => {
@@ -74,7 +75,8 @@ function makePlan(pairing, decisions, ytmLists, jobId, trial, memory = new Map()
     return { key, title: pair.ytm ? pair.ytm.name : pair.title, targetId: pair.ytm ? pair.ytm.id : null, description: pair.description || '',
       tracks: add.toAdd.slice(0, trial ? 5 : undefined).map((x, i) => ({ k: key + ':' + i, target: pair.ytm ? pair.ytm.id : undefined, uri: x.track.uri, title: x.track.title, artists: x.track.artists, album: x.track.album, durationMs: x.track.durationMs, isrc: x.track.isrc, explicit: x.track.explicit })) };
   });
-  return { plan: { jobId, playlists }, notes };
+  const full = all.flatMap(({ pair, add }) => add.overflow.map(x => ({ key: pair.sources[0].id, title: pair.ytm ? pair.ytm.name : pair.title, target: pair.ytm ? pair.ytm.id : null, track: x.track })));
+  return { plan: { jobId, playlists }, notes, full };
 }
 
 /** notes: {get(key), put(key, value)} remembers search results, so a restart or a second playlist never repeats a search. */

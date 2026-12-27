@@ -55,6 +55,8 @@ class VersionSwapsTest {
             for (v in good.values) if (m.ids(l).count { it == v } > 1) problems += "$v is there twice"
         } }
     private var undoing = false
+    /** The app died before YouTube's answer: the new song may just as well be the person's own, so undo leaves it alone. */
+    private fun Phone.sure() = trip.items.filter { it.videoId != "o3" || it.set in owned() }.map { it.videoId }
     private fun Db(p: Phone) = p.app.db.step.let { s -> p.app.db.step = {}; try { p.owned() } finally { p.app.db.step = s } }
     private fun fine(p: Phone, what: String = "") = assertEquals(what, emptyList<String>(), p.music.violations.toList())
     private val swapped = setOf("v1", "v2", "o3", "l4", "w5"); private val before = listOf("v1", "v2", "u3", "l4", "w5")
@@ -134,9 +136,9 @@ class VersionSwapsTest {
         val probe = phone(); probe.swap(probe.id(3)); probe.boot(1_000_000); probe.finish(); val steps = probe.killer.step
         for (at in 1..steps step 2) for (how in 0..2) { val p = phone(); p.swap(p.id(3)); p.boot(at); dies(p, at); p.boot(); val what = "killed at $at, then $how"
             when (how) {
-                0 -> { p.swapRun.let { p.undo(it.id) }; p.music.mayRemove = true; assertEquals(what, before.toSet(), p.vids().toSet()); assertEquals(what, 5, p.vids().size) }
-                1 -> { undoing = true; p.undo(p.app.runs.value.last().id); p.music.mayRemove = true; p.finish(); assertEquals("$what ${p.music.lists.values.map { p.vids(it) }}", 0, p.music.byTitle("Road Trip").sumOf { it.items.size }); undoing = false }
-                2 -> { p.app.stopForGood(); p.app.settle(); p.finish(); assertTrue(what, "u3" in p.vids() || "o3" in p.vids()); p.swapRun.takeIf { it.undoable }?.let { p.undo(it.id); p.music.mayRemove = true; assertEquals(what, before.toSet(), p.vids().toSet()); assertEquals(what, 5, p.vids().size) } }
+                0 -> { p.swapRun.let { p.undo(it.id) }; p.music.mayRemove = true; assertEquals(what, before.toSet(), p.sure().toSet()); assertEquals(what, 5, p.sure().size) }
+                1 -> { undoing = true; p.undo(p.app.runs.value.last().id); p.music.mayRemove = true; p.finish(); assertEquals("$what ${p.music.lists.values.map { p.vids(it) }}", 0, if (p.music.byTitle("Road Trip").isEmpty()) 0 else p.sure().size); undoing = false }
+                2 -> { p.app.stopForGood(); p.app.settle(); p.finish(); assertTrue(what, "u3" in p.vids() || "o3" in p.vids()); p.swapRun.takeIf { it.undoable }?.let { p.undo(it.id); p.music.mayRemove = true; assertEquals(what, before.toSet(), p.sure().toSet()); assertEquals(what, 5, p.sure().size) } }
             }
             fine(p, what); phones.remove(p); p.close() }
     }

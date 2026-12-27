@@ -98,7 +98,7 @@
   function plState(s, key) {
     let p = s.pl.get(key);
     if (!p) s.pl.set(key, p = { createOpen: false, id: null, createdAt: 0, made: false, open: null, own: new Map(), ownSets: new Set(),
-      foreign: new Set(), tries: new Map(), failed: new Map(), unclear: new Set(), refused: new Set(), lostCreates: 0, done: false, deleted: false });
+      foreign: new Set(), tries: new Map(), failed: new Map(), unclear: new Set(), told: new Map(), maybe: new Map(), left: 0, refused: new Set(), lostCreates: 0, done: false, deleted: false });
     return p;
   }
   function apply(s, r) {
@@ -115,6 +115,7 @@
       case 'add': p.open = { b: r.b, vids: r.vids }; p.done = false; s.sent.write.push(r.t); break;
       case 'addResp': // the server said yes: remember its ids at once, before verifying
         if (p.open && p.open.b === r.b) p.open.map = r.map;
+        for (const [v, set] of r.map) if (set) p.told.set(set, v);
         break;
       case 'addDone':
         p.open = null;
@@ -122,11 +123,15 @@
         for (const v of r.tried || []) p.tries.set(v, (p.tries.get(v) || 0) + 1);
         for (const v of r.unclear || []) p.unclear.add(v);
         if (r.status === 'rejected') for (const v of r.tried || []) p.refused.add(v);
+        // A batch goes in whole or not at all. Without a yes it may still turn up later; once one of its songs was accepted again, it never went in.
+        for (const [v] of r.own) { const all = p.maybe.get(v); if (all) for (const x of all) if (p.maybe.get(x) === all) p.maybe.delete(x); }
+        if (r.batch) for (const v of r.batch) p.maybe.set(v, r.batch);
         break;
       case 'claim': for (const [v, set] of r.own) { p.own.set(v, { set, sub: false }); p.ownSets.add(set); } break;
       case 'vanished': for (const v of r.vids) { p.own.delete(v); p.tries.set(v, (p.tries.get(v) || 0) + 1); } break;
       case 'foreign': for (const x of r.sets) p.foreign.add(x); break;
       case 'failed': for (const v of r.vids) p.failed.set(v, r.why); break;
+      case 'arrived': for (const v of r.vids) p.failed.delete(v); break;
       case 'done': p.done = true; break;
       case 'throttled': s.streak++; s.hold.all = r.until; break;
       case 'calm': s.streak = 0; break;
@@ -135,6 +140,8 @@
       case 'undoStart': s.undo = true; break;
       case 'remove': s.sent.write.push(r.t); break;
       case 'deleted': p.deleted = true; break;
+      case 'doubt': for (const v of r.vids) p.maybe.set(v, [v]); break;                  // there, but maybe put in by the person
+      case 'left': p.left = r.count; break;
       default: break; // stop, note
     }
   }
@@ -173,6 +180,7 @@
       for (const r of await this.store.readAll()) apply(this.s, r);
       this.s.sent.create = [...new Set([...(this.o.earlier || []), ...this.s.sent.create])].sort((a, b) => a - b); // other jobs count too
       // keep the spacing across restarts, so a crash loop cannot turn into a burst
+      this.s.sent.write = [...(this.o.earlierWrites || []), ...this.s.sent.write].sort((a, b) => a - b);
       for (const c of ['write', 'create']) {
         const a = this.s.sent[c]; if (a.length) this.next[c] = a[a.length - 1] + this._gap(c);
       }
@@ -181,6 +189,7 @@
       r = Object.assign({ v: 1, n: this.s.n, t: this.clock.now() }, r);
       await this.store.append(r);
       apply(this.s, r);
+      const c = { add: 'write', remove: 'write', create: 'create' }[r.type]; if (c) this.next[c] = this.clock.now() + this._gap(c);   // counted from the request itself
       this.on(r);
     }
 
@@ -367,17 +376,21 @@
       const news = ix.cur.items.filter(i => !known.has(i.setVideoId)), used = new Set();
       const told = new Map((open.map || []).map(([v, set]) => [v, set]));
       const pick = f => news.find(i => !used.has(i.setVideoId) && f(i));
+      // Only some of a batch there, and no yes from the server: those were put in by somebody else, so undo must not touch them.
+      // The same goes for a single song without a yes: the person may have added just that one.
+      const whole = open.vids.length > 1 && open.vids.every(v => ix.vids.has(v) || (this.o.sameSong && ix.cur.items.some(i => this.o.sameSong(wanted.get(v), i))));
+      const ours = v => (open.map ? !open.map.length || told.has(v) : whole);
       for (const v of open.vids) {
-        const it = (told.has(v) && pick(i => i.setVideoId === told.get(v))) || pick(i => i.videoId === v || i.altVideoId === v);
+        const it = (told.has(v) && pick(i => i.setVideoId === told.get(v))) || (ours(v) && pick(i => i.videoId === v || i.altVideoId === v));
         if (it) { used.add(it.setVideoId); own.push([v, it.setVideoId, it.videoId !== v]); }
       }
       if (this.o.sameSong) for (const v of open.vids) { // stored under another videoId and the answer got lost
-        if (own.some(o => o[0] === v)) continue;
+        if (own.some(o => o[0] === v) || !ours(v)) continue;
         const it = pick(i => this.o.sameSong(wanted.get(v), i));
         if (it) { used.add(it.setVideoId); own.push([v, it.setVideoId, true]); }
       }
       const got = new Set(own.map(o => o[0])), gone = open.vids.filter(v => !got.has(v));
-      await this._log({ type: 'addDone', key: p.key, b: open.b, status, own,
+      await this._log({ type: 'addDone', key: p.key, b: open.b, status, own, batch: !open.map && !own.length ? open.vids : undefined,
         tried: status === 'ok' || (status === 'rejected' && open.vids.length === 1) ? gone : [], unclear: status === 'unclear' || status === 'throttled' ? open.vids : [] });
       return gone;
     }
@@ -413,7 +426,11 @@
         const given = missing.filter(v => (ps.tries.get(v) || 0) >= o.maxTries);
         if (given.length) { await this._log({ type: 'failed', key: p.key, vids: given, why: given.every(v => ps.refused.has(v)) ? 'YouTube Music refused it' : 'YouTube Music did not keep it' }); continue; }
         if (!missing.length) {
-          if (sure) return;
+          if (sure) {
+            const after = [...ps.failed.keys()].filter(v => wanted.has(v) && this._has(ps, ix, v, wanted.get(v)));   // there after all, the reads were behind
+            if (after.length) await this._log({ type: 'arrived', key: p.key, vids: after });
+            return;
+          }
           ix = await this._fullRead(p, id); sure = true; continue;   // final check against a full read
         }
         if (rejects >= o.maxRejects) { await this._log({ type: 'failed', key: p.key, vids: missing, why: 'playlist refuses more songs' }); continue; }
@@ -478,7 +495,8 @@
       for (const i of ix.cur.items) {
         const x = i.setVideoId;
         if (ps.ownSets.has(x) || ps.foreign.has(x) || (base && base.sets.has(x))) continue;
-        const v = [i.videoId, i.altVideoId].find(y => y && ps.unclear.has(y) && !ps.own.has(y) && !took.has(y));
+        const there = y => { const all = ps.maybe.get(y); return all && all.length > 1 && all.every(z => ix.vids.has(z)); };
+        const v = ps.told.get(x) || [i.videoId, i.altVideoId].find(y => y && there(y) && !ps.own.has(y) && !took.has(y));
         if (v) { took.add(v); own.push([v, x]); } else sets.push(x);
       }
       if (own.length) await this._log({ type: 'claim', key: p.key, own });
@@ -530,12 +548,31 @@
           }
         }
         const ix = await this._remove(p, ps, id, x => x.cur.items.filter(i => ps.ownSets.has(i.setVideoId)));
+        const base = this.s.backups.get(id), stay = new Set([...[...ps.own.keys()], ...ps.maybe.keys()].filter(v => ix.vids.has(v) && !(base && base.items.some(i => i[0] === v)))).size;
+        if (stay) await this._log({ type: 'left', key: p.key, count: stay });
         if (ps.made && !ix.cur.items.length && (ix.cur.description || '').split(/\s+/).includes(this._marker(p))) {
-          await this._pace('write');
-          await this._log({ type: 'remove', key: p.key, id, playlist: true });
-          try { await this.t.deletePlaylist(id); } catch (e) { if (!(e instanceof TransportError)) throw e; this._fatal(e); if (e.kind !== 'unclear') continue; }
-          await this._log({ type: 'deleted', key: p.key });
+          for (let n = 0, gone = false; !gone; n++) {
+            if (n > 5) throw new Stop('No usable answer from YouTube Music: playlist not deleted');
+            await this._pace('write');
+            if (!await this._empty(id, ix)) break;
+            await this._log({ type: 'remove', key: p.key, id, playlist: true });
+            try { await this.t.deletePlaylist(id); gone = true; }
+            catch (e) {
+              if (!(e instanceof TransportError)) throw e;
+              this._fatal(e); if (e.kind === 'throttled') await this._throttled(e);
+              gone = !(await this._read('read', () => this.t.listPlaylists())).some(c => c.id === id);   // it may have worked all the same
+            }
+            if (gone) await this._log({ type: 'deleted', key: p.key });
+          }
         }
+      }
+    }
+    /** Deleting takes everything with it, so one read is not enough: it may be behind, or show fewer songs than there are. */
+    async _empty(id, ix) {
+      for (let n = 0; ; n++) {
+        if (ix.cur.items.length || ix.cur.count > 0) return false;
+        if (n > 1) return true;
+        await this.clock.sleep(this.o.settle[n]); ix = this._index(await this._readAll(id));
       }
     }
     /** A copy counts as ours only if we once sent that song and never got a clear answer. */

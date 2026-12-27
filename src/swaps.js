@@ -3,6 +3,7 @@
  * Better versions of songs that Cratehop added: looking for them (changes nothing) and exchanging one the person approved.
  * An exchange is decided anew from every fresh read of the playlist, so it can be cut off anywhere: write down, add, read, write down, remove, read.
  * The old song is only removed right after a read that shows both, and only if the journal of the run that added it says it is ours.
+ * The new song is only ours if YouTube Music named its row in an answer. If the answer got lost, the person may have added the same song: then it stays, even after undo.
  */
 const Matcher = require('./matcher.js'), { Stop, TransportError, emptyState, apply } = require('./runner.js');
 const SEC = 1000, MIN = 60 * SEC, DAY = 24 * 60 * MIN, WAITS = [10 * SEC, 30 * SEC, 60 * SEC], TRIES = 3, PER_DAY = 200;
@@ -90,17 +91,17 @@ module.exports = ({ client, transport, memory, nap, host, journal, add }) => {
   // ---------------------------------------------------------------- exchanging
   /** One direction of one swap, as the journal has it. had: copies of the wanted song that were there before us. */
   function step(id, key, back) {
-    const s = { had: null, sent: 0, answered: 0, set: null, there: false, removed: 0, result: null };
+    const s = { had: null, sent: 0, answered: 0, set: null, there: false, removed: 0, failed: false, result: null };
     for (const r of journal(id)) {
       if (r.key !== key || !!r.back !== back) continue;
       if (r.type === 'swapStart') s.had = r.had; else if (r.type === 'swapAdd') { s.sent++; s.set = null; s.there = false; } else if (r.type === 'swapAnswer') { s.answered++; if (r.set) s.set = r.set; }
-      else if (r.type === 'swapIn') { s.set = r.set; s.there = r.there; } else if (r.type === 'swapOut') s.removed++;
+      else if (r.type === 'swapIn') { s.set = r.set; s.there = r.there; } else if (r.type === 'swapOut') s.removed++; else if (r.type === 'swapFail') s.failed = true;
       else if (r.type === 'swapDone') { s.result = r.result === 'refused' ? null : r.result; s.answered = 0; }
     }
     return s;
   }
   /** The copy of a song that this step added, if it is in the playlist. */
-  const ours = (s, rows, v) => (!s.sent || s.there ? null : (s.set && rows.find(r => r.setVideoId === s.set)) || rows.find(r => r.videoId === v && !s.had.includes(r.setVideoId)) || null);
+  const ours = (s, rows) => (s.sent && !s.there && s.set && rows.find(r => r.setVideoId === s.set)) || null;
 
   /** A read that lost a page would make songs look missing: believe the count, or two equal reads. null = the playlist is gone. */
   async function read(yt, list) {
@@ -133,12 +134,18 @@ module.exports = ({ client, transport, memory, nap, host, journal, add }) => {
 
   /**
    * x: a swap from look(). back: put the old version back. dropped: the run that added the old song was undone, so only take back what the swap added.
-   * Result: done | gone (nothing of ours to exchange any more) | locked (playlist not editable) | refused (YouTube did not take the song; the other one stays)
+   * Result: done | returned (the new version did not stay, the old one is back) | lost (neither would stay) | gone (nothing of ours to exchange any more) | locked (playlist not editable) | refused (YouTube did not take the song; the other one stays)
    */
-  async function swap({ id, swap: x, back, dropped, runs }) {
+  async function swap(o) {
+    const r = await exchange(o); if (r.result !== 'failed') return r;
+    // The old version is gone and the new one does not stay: better the old one than none.
+    const b = await exchange({ ...o, back: true }), result = b.result === 'done' ? 'returned' : b.result === 'refused' ? 'lost' : b.result;
+    add(o.id, { type: 'swapDone', t: host.now(), key: o.swap.id, back: false, result }); return { result };
+  }
+  async function exchange({ id, swap: x, back, dropped, runs }) {
     back = !!back;
     const yt = await client(), t = transport(yt, memory, nap), log = r => add(id, { t: host.now(), key: x.id, back, ...r }), now = () => step(id, x.id, back), end = result => { log({ type: 'swapDone', result }); return { result }; };
-    let S = now(); const F = back ? step(id, x.id, false) : S; if (S.result) return { result: S.result };
+    let S = now(); const F = back ? step(id, x.id, false) : S; if (S.result) return { result: S.result }; if (S.failed && !dropped) return { result: 'failed' };
     if ((back || dropped) && !F.sent && !F.there) return end('done');                                      // never begun
     const out = back ? x.better : x.now, into = back ? x.now : x.better;
     let waits = WAITS.slice(), rested = false, unclear = 0, adds = 0;
@@ -149,8 +156,8 @@ module.exports = ({ client, transport, memory, nap, host, journal, add }) => {
         if (!journal(id).some(r => r.type === 'backup' && r.id === x.list)) add(id, { type: 'backup', t: host.now(), id: x.list, title: p.title, items: rows.map(r => [r.videoId, r.setVideoId, r.title || '']) });
         log({ type: 'swapStart', had: rows.filter(r => r.videoId === into.videoId).map(r => r.setVideoId) }); S = now();
       }
-      const mine = ours(S, rows, into.videoId), there = mine || has(into.videoId);
-      const old = back ? ours(F, rows, out.videoId) : rows.find(r => r.setVideoId === x.set && r.videoId === out.videoId);
+      const mine = ours(S, rows), there = mine || has(into.videoId);
+      const old = back ? ours(F, rows) : rows.find(r => r.setVideoId === x.set && r.videoId === out.videoId);
       // An answer is still open, or this read is older than the last change: look again before anything else.
       if (((S.sent && !there) || (S.removed && old) || (back && F.sent && !old && !S.removed)) && waits.length) { await nap(waits.shift()); continue; }
 
@@ -158,18 +165,19 @@ module.exports = ({ client, transport, memory, nap, host, journal, add }) => {
       if (dropped) { act = back ? mine || old : mine; if (!act) return end('done'); }
       else if (there) {
         if (!old && !back && !S.sent && !S.removed && !S.there) return end('gone');                        // the person exchanged it by hand
-        const set = mine ? mine.setVideoId : null;
+        const set = mine ? mine.setVideoId : null, doubt = !mine && S.sent && rows.every(r => r.videoId !== into.videoId || !S.had.includes(r.setVideoId));
         if (S.set !== set || S.there !== !mine || !journal(id).some(r => r.type === 'swapIn' && r.key === x.id && !!r.back === back)) { log({ type: 'swapIn', set, there: !mine }); S = now(); }
         const h = history(x.run);
         if (mine && !(h.own.get(x.key) || new Map()).has(set)) add(x.run, { type: 'claim', t: host.now(), key: x.key, own: [[into.videoId, set]] });       // undoing that run takes the new version with it
+        if (doubt && !journal(x.run).some(r => r.type === 'doubt' && r.key === x.key && r.vids.includes(into.videoId))) add(x.run, { type: 'doubt', t: host.now(), key: x.key, vids: [into.videoId] });   // so that undo can say that it stays
         tell(runs, x.list, back ? [x.set, F.set].filter(Boolean) : [x.set], into.videoId); await remember(x.uri, into, out);
         if (!old) return end('done');
         act = old;
       }
-      else if (old || S.removed || (back && F.there && has(out.videoId))) act = 'add';
+      else if (old || S.removed || (back && (F.failed || (F.there && has(out.videoId))))) act = 'add';
       else return end(back ? 'done' : 'gone');                                                             // the person took the song out: leave it out
 
-      if (act === 'add' && S.removed && adds >= TRIES) throw new Stop('the new version did not stay');              // tried again later: the playlist must not end up without the song
+      if (act === 'add' && S.removed && adds >= TRIES) { if (back) throw new Stop('the old version did not stay'); log({ type: 'swapFail' }); return { result: 'failed' }; }
       if (act === 'add' && !S.removed && S.answered >= TRIES) return end('refused');
       if (unclear >= 4) throw new Stop('No usable answer from YouTube Music');
       if (!rested) {
@@ -178,9 +186,9 @@ module.exports = ({ client, transport, memory, nap, host, journal, add }) => {
       }
       rested = false; waits = WAITS.slice();
       if (act === 'add') {
-        adds++; log({ type: 'swapAdd', v: into.videoId });
-        try { const r = await t.addItems(x.list, [into.videoId]); log({ type: 'swapAnswer', set: r[0] && r[0].setVideoId }); }
-        catch (e) { if (!(e instanceof TransportError)) throw e; if (e.kind === 'rejected') log({ type: 'swapAnswer', why: e.kind }); else unclear++; S = now(); stop(e); }
+        log({ type: 'swapAdd', v: into.videoId });
+        try { const r = await t.addItems(x.list, [into.videoId]); adds++; log({ type: 'swapAnswer', set: r[0] && r[0].setVideoId }); }
+        catch (e) { if (!(e instanceof TransportError)) throw e; if (e.kind === 'rejected') { adds++; log({ type: 'swapAnswer', why: e.kind }); } else unclear++; S = now(); stop(e); }
       } else {
         const h = history(x.run), set = act.setVideoId, added = act === mine || back;
         if (added ? journal(id).some(r => r.type === 'backup' && r.id === x.list && r.items.some(i => i[1] === set)) : !(h.sure.get(x.key) || new Map()).has(set) || h.before(x.list).has(set)) throw new Error('refusing to remove a song that is not ours');

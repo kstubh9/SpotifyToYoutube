@@ -3,7 +3,7 @@
  * The app's way into the shared scripts. Pure logic: everything that touches the outside comes in through `host`.
  *   now() ms, sleep(ms) promise, random(), halted() bool (the person paused, or the system wants us to stop)
  *   fetch(path, headers, body) promise {status, body} or {notSent}, config() promise {config} or {fail}, cookie()
- *   append(job, type, t, json) durable when it returns, journal(job) [records], creates() [ms]
+ *   append(job, type, t, json) durable when it returns, journal(job) [records], creates() [ms], writes(job) [ms] of the other jobs
  *   notes() {key: value}, note(key, json), progress(object), settled(object)
  * Ids of Spotify playlists are letters and digits only: they go into the marker in the playlist's description.
  */
@@ -63,8 +63,8 @@ module.exports = host => {
     return sp.groups.map(g => ({ id: groupId(s.id, g), name: g.name, tracks: g.uris.map(u => by.get(u)).filter(Boolean), skipped: [], from: s.id })).filter(g => g.tracks.length);
   }
   /** One YouTube Music library read that survives a playlist it cannot open. */
-  async function look(yt, only, extra, onProgress) {
-    const bad = [], mineFor = new Set();
+  async function look(yt, only, extra, onProgress, young = []) {
+    const bad = [], mineFor = new Set(young);                          // young: made just now, so "not found" may mean "not yet"
     const mild = { library: async () => (only ? only.map(id => ({ id, title: '', owned: null })) : await yt.library()).map(p => { if (p.owned) mineFor.add(p.id); return p.owned ? { ...p, owned: null } : p; }),
       playlist: id => yt.playlist(id).catch(e => { if (['bad-shape', 'http'].includes(e.kind) || (e.kind === 'not-found' && mineFor.has(id))) bad.push(id); throw e; }) };
     const mine = await scan(mild, nap, onProgress, extra);
@@ -94,6 +94,8 @@ module.exports = host => {
     for (const s of sources) {
       const d = S.dflt.get(s.id); if (!d || d.target) continue;
       const twin = twinOf(s);
+      const sorted = S.splits[s.id] ? [] : mine.filter(p => p.editable && markers(p).some(m => m.startsWith(s.id + 'x')));
+      if (sorted.length) { d.reason = 'You sorted it into ' + sorted.slice(0, 3).map(p => '“' + p.name + '”').join(', ') + (sorted.length > 3 ? ' and others' : '') + ' before. This makes one more playlist with all the songs'; d.sure = false; }
       if (twin) { d.blocked = 'You already have' + (twin.name ? ' “' + twin.name + '”' : ' this playlist') + ' on YouTube Music, but it could not be read just now. Try again later.'; d.reason = null; d.sure = false; }
     }
   }
@@ -107,7 +109,7 @@ module.exports = host => {
   function count(ytm, s) {
     const a = planned({ ytm, sources: [s], title: s.name }, memory), adds = a.toAdd.filter(x => !S.never.has(x.track.uri) && !open(x.track));
     const there = a.alreadyThere.length + a.byHand.length;
-    return { blocked: a.blocked, toAdd: adds.length, there, searches: adds.filter(x => !memoryOf(x.track, memory)).length, creates: ytm || !adds.length ? 0 : 1 };
+    return { blocked: a.blocked, toAdd: adds.length, there, searches: adds.filter(x => !memoryOf(x.track, memory)).length, creates: ytm || !adds.length ? 0 : 1, full: a.overflow.length, odd: a.cannotAdd.length };
   }
   function rowOf(s) {
     const d = S.dflt.get(s.id), c = choice(s), sp = S.splits[s.id], groups = groupsOf(s), parts = [];
@@ -116,7 +118,7 @@ module.exports = host => {
     const sum = k => parts.reduce((n, p) => n + p[k], 0), stuck = parts.some(p => p.blocked), split = groups.length && sp.mode === 'SPLIT';
     const blocked = (split ? null : c.blocked) || (stuck ? 'This playlist could not be read completely. Try again later.' : null);
     return { id: s.id, target: split ? null : c.target, near: d.near, sure: c.chosen || d.sure || !!split, reason: c.chosen ? null : d.reason, blocked,
-      selected: !blocked && (split ? (S.picks[s.id] || {}).on !== false : c.on), toAdd: sum('toAdd'), there: sum('there'), leftOut: (s.skipped || []).length, searches: sum('searches'), creates: sum('creates') };
+      selected: !blocked && (split ? (S.picks[s.id] || {}).on !== false : c.on), toAdd: sum('toAdd'), there: sum('there'), leftOut: (s.skipped || []).length + (split ? sum('odd') : (parts[0].odd || 0)), full: sum('full'), searches: sum('searches'), creates: sum('creates') };
   }
   const rows = ids => S.sources.filter(s => !ids || ids.includes(s.id)).map(rowOf);
 
@@ -170,7 +172,7 @@ module.exports = host => {
   async function runner(id, total, only) {
     const yt = await client(), titles = new Map();
     const r = new Runner({ transport: transport(yt, memory, nap), rng: () => host.random(), clock: { now: () => { if (host.halted()) r.stopping = true; return host.now(); }, sleep: nap },
-      storage: { append: async x => add(id, x), readAll: async () => replay(id) }, options: { earlier: host.creates() },
+      storage: { append: async x => add(id, x), readAll: async () => replay(id) }, options: { earlier: host.creates(), earlierWrites: host.writes(id) },
       onEvent: x => {
         if (x.type === 'plan' || !titles.size) for (const p of r.s.plan ? r.s.plan.playlists : []) titles.set(p.key, p.title);
         r.title = titles.get(x.key || String(x.k || '').replace(/:\d+$/, '')) || r.title; r.until = x.type === 'throttled' ? x.until : null;
@@ -182,7 +184,7 @@ module.exports = host => {
     return r;
   }
   const whole = t => (t ? Math.ceil(t) : null);
-  const answer = (r, res, extra) => Object.assign({ status: res.status, reason: res.reason, code: res.reason ? code(res.reason) : null, resumeAt: whole(res.resumeAt), moved: r.s.matches.size + [...r.s.pl.values()].reduce((n, p) => n + p.own.size + p.done + p.deleted, 0), rows: r.s.plan ? res.report.map(x => outcome(r, x)) : [] }, extra);
+  const answer = (r, res, extra) => Object.assign({ status: res.status, reason: res.reason, code: res.reason ? code(res.reason) : null, resumeAt: whole(res.resumeAt), moved: r.s.matches.size + [...r.s.pl.values()].reduce((n, p) => n + p.own.size + p.done + p.deleted, 0), left: [...r.s.pl.values()].reduce((n, p) => n + p.left, 0), rows: r.s.plan ? res.report.map(x => outcome(r, x)) : [] }, extra);
 
   /** A few songs of one playlist: a new one if allowed, because that touches nothing of the person's. */
   function trial(plan, size) {
@@ -192,8 +194,13 @@ module.exports = host => {
   }
   /** Read the trial playlist once more, independently of the runner. */
   async function shows(r) {
-    const p = r.s.plan.playlists[0], ps = r.s.pl.get(p.key), now = (await (await client()).playlist(p.targetId || ps.id)).tracks.map(t => t.setVideoId), base = r.s.backups.get(p.targetId);
-    return [...ps.ownSets].every(x => now.includes(x)) && (!base || base.items.every((i, n) => now[n] === i[1]));
+    const p = r.s.plan.playlists[0], ps = r.s.pl.get(p.key), base = r.s.backups.get(p.targetId);
+    for (let n = 0; ; n++) {                                           // one answer may be a little behind
+      const now = (await (await client()).playlist(p.targetId || ps.id)).tracks, sets = new Set(now.map(t => t.setVideoId)), vids = new Set(now.map(t => t.videoId));
+      if ([...ps.own].every(([v, o]) => sets.has(o.set) || vids.has(v)) && (!base || base.items.every(i => sets.has(i[1]) || vids.has(i[0]) || r.s.shrink.has(i[1])))) return true;
+      if (n > 2) return false;
+      await nap([10, 30, 60][n] * 1000);
+    }
   }
   /** The browser engine may send "create" twice and tell us about the second only. The runner's own rule decides what is a copy: our exact marker, empty, not there before. */
   const twins = s => { let any = false; for (const p of s.pl.values()) if (p.made) { any = true; p.lostCreates = p.lostCreates || 1; } return any && s.library; };
@@ -202,12 +209,17 @@ module.exports = host => {
     try { const n = (await r._strays()).length; return n ? ['YouTube Music made ' + (n > 1 ? n + ' empty extra copies' : 'an empty extra copy') + ' of a new playlist. You can delete ' + (n > 1 ? 'them' : 'it') + '; Undo does that too.'] : []; }
     catch (e) { if (e instanceof Stop || e.name === 'TransportError') return []; throw e; }
   }
+  /** Is this playlist really gone? The library list may be a little behind, so its word alone is not enough to make a second copy. */
+  async function isGone(yt, here, id) {
+    if (here.has(id)) return false;
+    try { await yt.playlist(id); return false; } catch (e) { if (e.kind !== 'not-found') throw e; return true; }
+  }
   /** A playlist the person deleted while we were busy: leave it out, and go on with the rest. */
   async function dropGone(id, r) {
     const yt = await client(), here = new Set((await yt.library()).map(p => p.id)), gone = [];
     for (const p of r.s.plan.playlists) {
       const ps = r.s.pl.get(p.key), at = p.targetId || (ps && ps.id); if (!at || here.has(at) || (ps && (ps.done || (ps.made && host.now() - ps.createdAt < 60 * MIN)))) continue; // a new one may take a while to show up
-      try { await yt.playlist(at); } catch (e) { if (e.kind !== 'not-found') throw e; gone.push(p); }
+      if (await isGone(yt, here, at)) gone.push(p);
     }
     if (gone.length) add(id, { type: 'plan', t: host.now(), plan: { ...r.s.plan, playlists: r.s.plan.playlists.filter(p => !gone.includes(p)) } });
     return gone.map(p => '“' + p.title + '” is no longer on YouTube Music, so it was left out.');
@@ -218,7 +230,7 @@ module.exports = host => {
 
     async prepare(o) {
       const yt = await client(), made = [...new Set(Object.values(o.links))];
-      const { mine, unread } = await look(yt, null, made, (i, n, title) => host.progress({ reading: title, done: i, total: n }));
+      const { mine, unread } = await look(yt, null, made, (i, n, title) => host.progress({ reading: title, done: i, total: n }), o.young);
       S = { sources: o.sources, picks: o.picks, links: o.links, splits: o.splits, never: new Set(o.never), asked: new Set(o.asked), mine, unread }; pairUp();
       return api.view();
     },
@@ -238,10 +250,10 @@ module.exports = host => {
       }
       const pg = pairGroups(groups), all = { auto: S.pairing.auto.concat(pg.auto), review: S.pairing.review.concat(pg.review), create: S.pairing.create.concat(pg.create) };
       for (const a of pg.auto) links[a.spotify.id] = a.ytm.id;
-      const { plan, notes } = makePlan(all, decisions, S.mine, id, false, memory), there = new Map(S.sources.map(s => [s.id, rowOf(s).there]));
+      const { plan, notes, full } = makePlan(all, decisions, S.mine, id, false, memory), there = new Map(S.sources.map(s => [s.id, rowOf(s).there]));
       for (const p of plan.playlists) { p.tracks = p.tracks.filter(t => !S.never.has(t.uri) && !settledBefore(p.key, t, S.asked)); if (decisions[p.key]) p.there = there.get(p.key) || 0; }
       plan.playlists = plan.playlists.filter(p => p.targetId ? p.tracks.length : p.tracks.some(t => !open(t)));
-      return { plan, notes, links };
+      return { plan, notes, links, full: full.filter(x => !S.never.has(x.track.uri)) };
     },
 
     /** Starts or continues. The journal says how far it got. */
@@ -271,7 +283,7 @@ module.exports = host => {
       for (const p of plan.playlists) {
         const m = made.get(p.key), at = p.targetId || (m && m.id); if (!at || here.has(at) || (row && row !== p.key)) continue;
         if (!p.targetId && !hit.has(at) && host.now() - m.t < 60 * MIN) continue;                    // new ones may take a while to show up
-        try { await yt.playlist(at); } catch (e) { if (e.kind !== 'not-found') throw e; gone.add(p.key); }
+        if (await isGone(yt, here, at)) gone.add(p.key);
       }
       for (let n = 0; ; n++) {
         const r = await runner(id, 0, p => (!row || p.key === row) && !gone.has(p.key)), res = await r.undo();
@@ -286,20 +298,23 @@ module.exports = host => {
 
     /** Songs that were there before that job and are missing now. */
     async restore({ id, from }) {
-      const here = new Set((await (await client()).library()).map(p => p.id)), playlists = [];
+      const yt = await client(), here = new Set((await yt.library()).map(p => p.id)), playlists = [];
       const old = journal(from), now = new Map(old.filter(x => x.type === 'shrink' && x.to).flatMap(x => x.sets.map(s => [x.id + '|' + s, x.to])));   // exchanged for a better version since
       for (const b of old.filter(x => x.type === 'backup')) {
-        const key = 'back' + playlists.length, seen = new Set(), items = b.items.map(i => [now.get(b.id + '|' + i[1]) || i[0], i[1], i[2]]).filter(i => i[0] && !seen.has(i[0]) && seen.add(i[0]));
-        if (items.length) playlists.push({ key, title: b.title, targetId: here.has(b.id) ? b.id : null, description: 'Restored by Cratehop.', tracks: items.map((i, n) => ({ k: key + ':' + n, v: i[0], title: i[2] })) });
+        const gone = await isGone(yt, here, b.id), rows = new Set(gone ? [] : (await yt.playlist(b.id)).tracks.map(t => t.setVideoId));
+        // A row that is still there is not missing, even if YouTube shows another version of the song in it now.
+        const key = 'back' + playlists.length, seen = new Set(), items = b.items.filter(i => !rows.has(i[1])).map(i => [now.get(b.id + '|' + i[1]) || i[0], i[1], i[2]]).filter(i => i[0] && !seen.has(i[0]) && seen.add(i[0]));
+        if (items.length) playlists.push({ key, title: b.title, was: b.id, targetId: gone ? null : b.id, description: 'Restored by Cratehop.', tracks: items.map((i, n) => ({ k: key + ':' + n, v: i[0], title: i[2] })) });
       }
       return { plan: { jobId: id, playlists } };
     },
 
     /** Songs the person approved one by one. */
     async approved({ id, songs }) {
-      const here = new Set((await (await client()).library()).map(p => p.id)), by = new Map(), gone = [];
+      const yt = await client(), here = new Set((await yt.library()).map(p => p.id)), by = new Map(), gone = [], lost = new Set();
+      for (const id of new Set(songs.map(s => s.target).filter(Boolean))) if (await isGone(yt, here, id)) lost.add(id);
       for (const s of songs) {
-        if (s.target && !here.has(s.target)) { gone.push(s.id); continue; }
+        if (lost.has(s.target)) { gone.push(s.id); continue; }
         const at = s.target || 'new ' + s.key;
         if (!by.has(at)) by.set(at, { key: s.key, title: s.title, targetId: s.target || null, description: s.description, tracks: [] });
         const p = by.get(at); p.tracks.push({ ...s.track, k: p.key + ':' + p.tracks.length, v: s.video });
