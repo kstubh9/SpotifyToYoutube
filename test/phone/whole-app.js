@@ -1,6 +1,7 @@
 'use strict';
 /* Uses the whole app like a person would: finds things by their visible text, taps them, takes a picture at every step (shots/).
  * node test/phone/whole-app.js <api> <scenario>    needs a running phone (adb), test/phone/fake-services.js and the apk files
+ *   GitHub does this by itself after a push that changes the rig; on a computer with KVM: bash .github/phone-test.sh 34 basic
  *   basic: update, install, sign in, transfer, home button, screen off, rotation, no network, finish, undo
  *   hard:  a long transfer whose process is killed in every way Android has, then a restart of the phone. Measures when requests go on by themselves.
  * APK=<file> PKG=<package> choose another build, such as the minified one. TEXT follows res/values/strings.xml. */
