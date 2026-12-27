@@ -93,11 +93,11 @@ phone number + texted code is the main path. A "Done" button backs up automatic 
 Known: GitHub's machine offers hardware acceleration (`/dev/kvm`) and its logs are readable from here, but the first try did not start
 the emulator. Fixing that is step 1. Fallback: simulated Android (Robolectric), which works here.
 
-### Sign-in test on a real phone (OnePlus, Android 17, WebView 159), 2026-12-27
+### Sign-in test on a real phone (Android 17), 2026-12-27
 
 - Both sign-ins work inside an app. Spotify: phone-browser identity, first try.
-- Spotify reading is complete: 541 of 541 liked songs, 9 playlists, 58 of 58 songs in the first one.
-- YouTube Music reading works in the phone and desktop layouts, with equal results (12 playlists, 68 songs in the first one).
+- Spotify reading is complete: every liked song, every playlist, and all songs of the first one.
+- YouTube Music reading works in the phone and desktop layouts, with equal results.
 - Screen off: all 8 reads worked, but only 3 ran with the screen off. The run took 306 s where about 135 s was expected, and the
   slowest read took 12.2 s. So work continues in the background but is slowed down, cause unknown.
   To do: measure where the time goes, never rely on timers being punctual, and test 30+ minutes locked on this phone.

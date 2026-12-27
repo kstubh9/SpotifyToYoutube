@@ -61,7 +61,7 @@ import app.cratehop.contract.SourceList
 import app.cratehop.contract.SyncEvery
 import kotlinx.coroutines.launch
 
-@Composable internal fun SettingsScreen(crate: Cratehop, onBack: () -> Unit, onSpotify: () -> Unit, onYtm: () -> Unit, onBackground: () -> Unit, onDiagnostics: () -> Unit, onLists: () -> Unit, onDeleted: () -> Unit) {
+@Composable internal fun SettingsScreen(crate: Cratehop, onBack: () -> Unit, onSpotify: () -> Unit, onYtm: () -> Unit, onBackground: () -> Unit, onDiagnostics: () -> Unit, onLists: () -> Unit, onLicences: () -> Unit, onDeleted: () -> Unit) {
     val set by crate.settings.collectAsStateWithLifecycle(); val status by crate.status.collectAsStateWithLifecycle(); val scope = rememberCoroutineScope()
     var ask by rememberSaveable { mutableStateOf("") }; var deleting by rememberSaveable { mutableStateOf(false) }; var failed by rememberSaveable { mutableStateOf(false) }
     val ready by crate.loaded.collectAsStateWithLifecycle(); if (!ready) return Page(str(R.string.settings), onBack = onBack) { item { Busy(str(R.string.opening)) } }
@@ -76,7 +76,7 @@ import kotlinx.coroutines.launch
         item { Heading(str(R.string.accounts)); AccountRow(str(R.string.spotify), crate.spotify, str(R.string.sign_in_spotify), onSpotify) { ask = "spotify" }; AccountRow(str(R.string.ytm), crate.youTubeMusic, str(R.string.sign_in_ytm), onYtm) { ask = "ytm" } }
         item { Heading(str(R.string.help_data)); Go(str(R.string.diagnostics), str(R.string.diagnostics_row), onClick = onDiagnostics)
             if (failed) Panel(str(R.string.delete_failed), str(R.string.delete_failed_body), Tone.BAD, Modifier.padding(vertical = 8.dp))
-            Quiet(str(R.string.delete_all), { ask = "delete" }, danger = true, flush = true); Note(str(R.string.about), Modifier.padding(top = 16.dp)) }
+            Quiet(str(R.string.delete_all), { ask = "delete" }, danger = true, flush = true); Go(str(R.string.licences), null, onClick = onLicences); Note(str(R.string.about), Modifier.padding(top = 16.dp)) }
     }
     when (ask) {
         "spotify" -> Ask(str(R.string.sign_out_ask, str(R.string.spotify)), str(if (status.active) R.string.sign_out_running else R.string.sign_out_body), str(R.string.sign_out), { scope.launch { safely { crate.spotify.signOut() } } }, { ask = "" })
@@ -117,6 +117,16 @@ internal fun copied(lists: List<SourceList>, runs: List<Run>): List<SourceList> 
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) { Second(str(R.string.copy_text), { context.copy(t); copied = true }, icon = Icons.Rounded.ContentCopy); Second(str(R.string.share_text), { context.share(t) }, icon = Icons.Rounded.Share) } } }) {
         item { when { t != null -> SelectionContainer { Text(t, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace) }; failed -> Nothing(str(R.string.diagnostics_failed), str(R.string.diagnostics_failed_body)) { Second(str(R.string.try_again), { failed = false; turn++ }) }; else -> Busy(str(R.string.diagnostics_busy)) } }
     } }
+
+/** Everything that is inside the app. To check: gradlew :app:dependencies --configuration releaseRuntimeClasspath */
+internal val LICENCES = listOf(
+    Triple("AndroidX, Jetpack Compose, WorkManager, Room and Guava ListenableFuture (Google)", "Apache License 2.0", "apache-2.0"), Triple("Kotlin, kotlinx.coroutines, kotlinx.serialization and annotations (JetBrains)", "Apache License 2.0", "apache-2.0"),
+    Triple("JSpecify", "Apache License 2.0", "apache-2.0"), Triple("quickjs-kt (dokar3)", "Apache License 2.0", "apache-2.0"), Triple("QuickJS (Fabrice Bellard, Charlie Gordon)", "MIT License", "quickjs-MIT"),
+    Triple("c-vector (Evan Teran)", "MIT License", "c-vector-MIT"), Triple("Barlow typeface (The Barlow Project Authors)", "SIL Open Font License 1.1", "barlow-OFL"))
+@Composable internal fun LicencesScreen(onBack: () -> Unit) { val context = LocalContext.current; var open by rememberSaveable { mutableStateOf<String?>(null) }
+    Page(str(R.string.licences), str(R.string.licences_body), onBack) { items(LICENCES, { it.first }) { (what, licence, file) ->
+        Go(what, licence) { open = if (open == what) null else what }
+        if (open == what) Text(remember(file) { context.assets.open("licenses/$file.txt").bufferedReader().use { it.readText() } }, Modifier.padding(bottom = 16.dp), style = MaterialTheme.typography.bodySmall); Line() } } }
 
 // ---------- running in the background ----------
 internal enum class Brand(@param:StringRes val steps: Int, val names: List<String>, val pages: List<Pair<String, String>>) {

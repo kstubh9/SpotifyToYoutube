@@ -15,6 +15,7 @@ import app.cratehop.contract.SourceException
 import app.cratehop.contract.SourceList
 import app.cratehop.contract.SourceTracks
 import app.cratehop.contract.SpotifySource
+import app.cratehop.web.Pages
 import java.security.MessageDigest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -52,7 +53,7 @@ class WebSpotify internal constructor(context: Context, scope: CoroutineScope, o
         if (state.value == Account.SignedOut) forgetLogin()      // an expired login would look like a new one
         val w = newWebView(context)
         val v = Visit(w, identity.metadata(w), onDone); visit = v
-        w.webViewClient = object : StayHere() {
+        w.webViewClient = object : StayHere(Pages::spotifySignIn, { Pages.say(context) }) {
             override fun onRenderProcessGone(view: WebView, d: RenderProcessGoneDetail): Boolean {
                 drop(v); if (!v.done) state.value = Account.Problem("The sign-in page was closed by the phone. Open it again."); return true
             }

@@ -13,6 +13,7 @@ import app.cratehop.contract.SourceException
 import app.cratehop.contract.SourceException.Kind
 import app.cratehop.contract.YtmPage
 import app.cratehop.contract.YtmPage.Reply
+import app.cratehop.web.Pages
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -96,6 +97,7 @@ class WebYtmPage internal constructor(private val browser: Browser, private val 
             else if (s == Stage.Loading && url.startsWith("http") && !isMusic(url)) stage.value = Stage.Elsewhere(hostOf(url))
         }
         override fun failed(httpStatus: Int?) { if (stage.value !is Stage.Gone) { stage.value = Stage.Failed(httpStatus); ready = false; loseCalls() } }
+        override fun refused(url: String) = finished(url)
         override fun gone() { stage.value = Stage.Gone; if (live === this) live = null; loseCalls(); page.destroy() }
         override fun message(text: String, origin: String, mainFrame: Boolean) {
             if (origin.trimEnd('/') != MUSIC || !mainFrame) return
@@ -308,6 +310,7 @@ class WebYtmPage internal constructor(private val browser: Browser, private val 
             override fun started(url: String) { host = hostOf(url); look() }
             override fun finished(url: String) { host = hostOf(url); look() }
             override fun failed(httpStatus: Int?) {}
+            override fun refused(url: String) = Pages.say(context)
             override fun gone() { if (signIn === done) { endSignIn(); _account.value = Account.Problem("The sign-in page closed. Open it again.") } }
             override fun message(text: String, origin: String, mainFrame: Boolean) {}
         }) {}
