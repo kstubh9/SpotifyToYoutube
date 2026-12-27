@@ -43,3 +43,4 @@ Read `docs/APP_PLAN.md` first. Times are UTC (the person is at UTC+5:30).
 
 ## Credit limits and resumes
 - 22:35 Hourly wake-up arrived as planned. No credit limit so far, no paid extra usage.
+- Credit limit 1: reached some time after 23:19, reset at 00:40, work resumed at 01:35 by the hourly wake-up (the container had restarted; nothing was lost). Four agents were cut off and continued: Mood, Phones, Data loss, Privacy. Next reset 06:30. No paid extra usage.
