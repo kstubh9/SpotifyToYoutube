@@ -11,13 +11,19 @@ Nothing here is being built yet.
 - Official route to study: YouTube Data API (small daily quota shared by all users, more only after an audit) and Spotify's Web API (limits for new apps).
 - Also needed: privacy policy, data safety form, own name and artwork without the services' brands, developer account and its testing rules.
 
-## First: the right songs
-- Reported on 2.0.3: it often adds uploads from random channels instead of the song from the artist's official channel. The result looks fake, and the sound can be worse.
-- Study: how the song shelf, the top result and videos are ranked; prefer official songs ("Topic" and artist channels) strongly; never add an upload by itself when an official song may exist; search again by album before giving up.
+## First: find the right song by itself
+- Reported on 2.0.3: in a library of about 500 songs, more than 100 had to be checked by hand. Not acceptable for other people either.
+- **Target: at most 10 checks for a library of that size.** The owner's rule: no tricks. Songs must not be skipped or moved to "not found" to lower the number. They do exist on YouTube Music; the search has to find them.
+- Also reported: it often adds uploads from random channels instead of the song from the artist's official channel. The result looks fake, and the sound can be worse.
+- Study: official songs ("Topic" and artist channels) before uploads; the top result as well as the song shelf; searching by album and by artist page, not only by title; other spellings and scripts of titles; exact length as evidence.
+- Measure before and after on a fixed set of real songs: found by itself, right version, asked, wrong. A lower number of questions only counts if the number of wrong songs does not rise.
 
 ## First: the app closes while songs are being checked
 - Reported on 2.0.3: after about 6 or 7 answers on "Is this the same song?" the app closes by itself. Opening it again carries on where it was.
 - Look at: the diagnostics line "Last error", memory with the player and the YouTube Music page open together, and whether the player survives when Android ends its browser process.
+
+## Listen on both sides
+- "Is this the same song?" should have a play button on the Spotify cover too, for a real comparison. Study Spotify's official embed player first: signed out or on a free account it may play only a 30-second preview.
 
 ## Known
 - Later: YouTube Music to Spotify, and Apple Music. Not studied yet. Keep service names out of new code where it costs nothing.

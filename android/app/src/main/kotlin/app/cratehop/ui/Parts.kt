@@ -1,5 +1,15 @@
 package app.cratehop.ui
 
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+import androidx.compose.ui.semantics.dismiss
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.key
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.Animatable
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -116,9 +126,20 @@ internal val LocalCrate = staticCompositionLocalOf<Cratehop?> { null }
 /** One line that says what just happened. Good news leaves by itself; a failure stays until it is closed. */
 @Composable internal fun NoticeBar(n: Notice, onSeen: () -> Unit) { val seen by rememberUpdatedState(onSeen); val manager = LocalAccessibilityManager.current
     LaunchedEffect(n.id) { if (!n.failed) { delay(manager?.calculateRecommendedTimeoutMillis(6000, containsText = true, containsControls = true) ?: 6000); seen() } }
-    Bar(n.text) { IconButton(onSeen) { Sym(R.drawable.s_close, str(R.string.close_message)) } } }
-@Composable internal fun Bar(text: String, action: @Composable () -> Unit) = Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.medium, MaterialTheme.colorScheme.inverseSurface) { Row(Modifier.padding(start = 16.dp, end = 4.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-    Text(text, Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }.padding(vertical = 10.dp), style = MaterialTheme.typography.bodyMedium); action() } }
+    Bar(n.text, onSeen) { if (n.failed) IconButton(onSeen) { Sym(R.drawable.s_close, str(R.string.close_message), Modifier.size(20.dp)) } } }
+
+/** What the glass pills at the bottom float over. Null = nothing to see through. */
+internal val LocalBehind = compositionLocalOf<Backdrop?> { null }
+/** A small glass pill. It rises when it comes, and a finger can push it away to any side but up. */
+@Composable internal fun Bar(text: String, onGone: () -> Unit, action: @Composable () -> Unit) { val gone by rememberUpdatedState(onGone); val scope = rememberCoroutineScope(); val x = remember { Animatable(0f) }; val y = remember { Animatable(0f) }; val come = remember { Animatable(0f) }; val far = with(LocalDensity.current) { 64.dp.toPx() }
+    LaunchedEffect(Unit) { come.animateTo(1f, spring(.75f, 420f)) }
+    val shape = MaterialTheme.shapes.extraLarge; val back = LocalBehind.current; val c = MaterialTheme.colorScheme
+    Box(Modifier.fillMaxWidth(), Alignment.Center) { Row(Modifier.graphicsLayer { translationX = x.value; translationY = y.value + (1 - come.value) * 20.dp.toPx(); alpha = come.value.coerceIn(0f, 1f) * (1 - maxOf(abs(x.value), y.value) / (far * 5)).coerceIn(0f, 1f) }
+        .semantics { dismiss { gone(); true } }
+        .pointerInput(Unit) { detectDragGestures(onDragCancel = { scope.launch { x.animateTo(0f) }; scope.launch { y.animateTo(0f) } }, onDragEnd = { scope.launch {
+            if (abs(x.value) > far) { x.animateTo(if (x.value > 0) far * 5 else -far * 5, tween(160)); gone() } else if (y.value > far / 2) { y.animateTo(far * 5, tween(160)); gone() } else { launch { x.animateTo(0f, spring(.7f, 500f)) }; y.animateTo(0f, spring(.7f, 500f)) } } }) { e, by -> e.consume(); scope.launch { x.snapTo(x.value + by.x); y.snapTo((y.value + by.y).coerceAtLeast(0f)) } } }
+        .then(if (back != null) Modifier.glass(shape, back) else Modifier.background(c.surfaceContainerHighest, shape)).heightIn(min = 48.dp).padding(start = 18.dp, end = 6.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+        Text(text, Modifier.weight(1f, false).semantics { liveRegion = LiveRegionMode.Polite }.padding(vertical = 10.dp).padding(end = 12.dp), color = c.onSurface, style = MaterialTheme.typography.titleSmall); action() } } }
 
 /** Inside the three tabs: the room that the tab bar takes at the bottom. The background is drawn once behind all of them. */
 internal val LocalTabRoom = compositionLocalOf<Dp?> { null }
@@ -153,7 +174,7 @@ internal val LocalTabRoom = compositionLocalOf<Dp?> { null }
             }
         } }
         if (over) Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged { tall = it.height }.padding(start = start - 8.dp, end = end - 8.dp, top = 8.dp, bottom = low + if (room == null) 12.dp else 8.dp), Arrangement.spacedBy(8.dp)) {
-            if (notice != null) NoticeBar(notice) { crate.seen(notice.id) }; bar?.invoke()
+            CompositionLocalProvider(LocalBehind provides back.takeIf { !solid }) { if (notice != null) key(notice.id) { NoticeBar(notice) { crate.seen(notice.id) } }; bar?.invoke() }
             if (bottom != null && pinned) { val shape = MaterialTheme.shapes.extraLarge
                 Column(Modifier.fillMaxWidth().then(if (solid) Modifier.background(MaterialTheme.colorScheme.surfaceContainer, shape) else Modifier.glass(shape, back)).padding(12.dp), Arrangement.spacedBy(8.dp)) { bottom() } } }
     }

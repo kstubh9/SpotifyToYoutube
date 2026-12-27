@@ -242,7 +242,7 @@
   <string name="hide_others">Hide other versions</string>
   <string name="use_this">Use this version</string>
   <string name="said_same">%s will be added</string>
-  <string name="said_no">%s moved to songs not found</string>
+  <string name="said_no">%s skipped</string>
   <string name="said_never">%s won’t be asked again</string>
   <string name="matches_none">Nothing to check</string>
   <string name="matches_none_body">When SongMover isn’t sure about a song, it asks you here instead of guessing.</string>

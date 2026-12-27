@@ -1,5 +1,7 @@
 package app.cratehop.ui
 
+import kotlinx.coroutines.delay
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import app.cratehop.contract.songPicture
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.graphicsLayer
@@ -95,7 +97,8 @@ private class Held { var last by mutableStateOf<Said?>(null); var sent by mutabl
 private fun length(ms: Long?) = ms?.let { "%d:%02d".format(it / 60000, it / 1000 % 60) }
 
 @Composable private fun Undo(held: Held, onBack: (String) -> Unit) { val c = held.last ?: return
-    Bar(str(c.said, c.title)) { TextButton({ held.last = null; onBack(c.id) }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.inversePrimary)) { Text(str(R.string.undo), style = MaterialTheme.typography.titleSmall) } } }
+    key(c) { val manager = LocalAccessibilityManager.current; LaunchedEffect(Unit) { delay(manager?.calculateRecommendedTimeoutMillis(4000, containsText = true, containsControls = true) ?: 4000); held.send() } // then the answer is final
+        Bar(str(c.said, c.title), held::send) { TextButton({ held.last = null; onBack(c.id) }) { Text(str(R.string.undo), style = MaterialTheme.typography.titleSmall) } } } }
 
 @Composable private fun Song(label: String?, title: String, artists: List<String>, album: String?, ms: Long?, modifier: Modifier = Modifier, cover: String? = null) = Row(modifier.fillMaxWidth().padding(bottom = 10.dp).semantics(mergeDescendants = true) {}, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Sleeve(title, 64.dp, url = cover)
     Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) { if (label != null) Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary); Text(title, style = MaterialTheme.typography.titleMedium); Text(artists.joinToString(", "), style = MaterialTheme.typography.bodyMedium)

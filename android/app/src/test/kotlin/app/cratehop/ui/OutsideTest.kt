@@ -14,7 +14,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /** What another app on the phone can do from outside. */
-@RunWith(RobolectricTestRunner::class) @Config(sdk = [34])
+@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE) @RunWith(RobolectricTestRunner::class) @Config(sdk = [34])
 class OutsideTest {
     @get:Rule val rule = createEmptyComposeRule()
     private fun opens(i: Intent) {
