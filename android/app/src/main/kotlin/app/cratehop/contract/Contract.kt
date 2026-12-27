@@ -72,7 +72,11 @@ data class Plan(val rows: List<PlanRow>, val account: Account.SignedIn, val song
 // ---------- running ----------
 enum class Phase { IDLE, READING, READY, RUNNING, WAITING, PAUSED, UNDOING, DONE }
 data class Status(val phase: Phase, val headline: String, val detail: String? = null, val current: String? = null, val done: Int = 0, val total: Int = 0,
-    val minutesLeft: Int? = null, val resumesAt: Long? = null, val needs: Need? = null)
+    val minutesLeft: Int? = null, val resumesAt: Long? = null, val needs: Need? = null,
+    /** Songs already searched for, of [total]. They are added after that. */ val looked: Int = 0) {
+    /** Most of the work right now is searching, so that is the number to show. */
+    val finding get() = looked in done + 1 until total
+}
 /** The one thing the person can do to get it moving again. */
 enum class Need { SIGN_IN_SPOTIFY, SIGN_IN_YTM, WRONG_ACCOUNT, NETWORK, ALLOW_BACKGROUND, NONE_WAITING_ON_YOUTUBE }
 data class Doubt(val id: String, val track: Track, val playlist: String, val suggestion: YtmSong, val others: List<YtmSong>, val why: String)

@@ -21,7 +21,7 @@ internal data class Message(val title: String, val body: String?, val button: St
 internal val Status.active get() = phase == Phase.RUNNING || phase == Phase.WAITING || phase == Phase.PAUSED || phase == Phase.UNDOING
 /** It stopped for a reason of its own: not a pause the person asked for, and nothing it can solve alone. */
 internal val Status.stuck get() = phase == Phase.PAUSED && needs == null && headline.isNotBlank() && headline != "Paused"
-internal val Status.part: Float? get() = if (total > 0) (done.toFloat() / total).coerceIn(0f, 1f) else null
+internal val Status.part: Float? get() = if (total > 0) (if (phase == Phase.RUNNING && looked > 0) (maxOf(looked, done) + done) / 2f / total else done.toFloat() / total).coerceIn(0f, 1f) else null
 
 @Composable internal fun needMessage(need: Need): Message = when (need) {
     Need.SIGN_IN_SPOTIFY -> Message(str(R.string.need_spotify), str(R.string.need_spotify_body), str(R.string.sign_in_spotify), Fix.SPOTIFY, Tone.ATTENTION)
@@ -55,7 +55,7 @@ internal val Status.part: Float? get() = if (total > 0) (done.toFloat() / total)
 
 /** Spines, count and time left: used by the progress screen, and small on Home. */
 @Composable internal fun Progress(s: Status, big: Boolean, modifier: Modifier = Modifier) = Column(modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
-    val count = if (s.total > 0) str(R.string.count_of, s.done, many(R.plurals.songs, s.total)) else null
+    val count = if (s.total > 0) str(if (s.finding) R.string.count_looked else R.string.count_of, if (s.finding) s.looked else s.done, many(R.plurals.songs, s.total)) else null
     if (s.total > 0 || s.phase != Phase.PAUSED) Spines(s.part, count ?: str(R.string.working), height = if (big) 104.dp else 44.dp)
     if (count != null) Column(Modifier.semantics(mergeDescendants = true) { }) {
         Text(count, style = if (big) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleSmall)

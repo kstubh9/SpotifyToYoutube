@@ -38,6 +38,7 @@ import app.cratehop.contract.SyncEvery
 import java.text.DateFormat
 import java.util.Date
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -60,9 +61,11 @@ class AndroidBackground(private val app: Context) : Background {
 
     override fun begin() {
         work.enqueueUniquePeriodicWork(WATCH, ExistingPeriodicWorkPolicy.KEEP, PeriodicWorkRequestBuilder<GoOnWorker>(15, TimeUnit.MINUTES).setInitialDelay(15, TimeUnit.MINUTES).setConstraints(online()).build())
-        if (!protect()) { if (!service()) slice() }
-        // Android may accept the job and then never start it. A service can still be started as long as the app is on the screen.
-        else if (Build.VERSION.SDK_INT >= 34) scope.launch { if (!started(6_000)) { Trace.add(app, "job did not start"); app.getSystemService(JobScheduler::class.java).cancel(1); if (!service()) slice() } }
+        // Both on Android 14 and later: the service, which can only be started while the app is on the screen, gets more of the processor; the job has no time limit.
+        val busy = Worker.running; val service = service(); val job = Build.VERSION.SDK_INT >= 34 && (busy || protect())
+        if (!service && !job) slice()
+        // Android may accept the job and then never start it.
+        else if (!service) scope.launch { if (!started(6_000)) { Trace.add(app, "job did not start"); slice() } }
     }
     /** Whether the job or the service is at work within this time. */
     suspend fun started(ms: Long) = withTimeoutOrNull(ms) { while (!Worker.running) delay(300); true } == true
@@ -115,9 +118,10 @@ class AndroidBackground(private val app: Context) : Background {
     fun ongoing(s: Status): Notification { manager()
         val b = builder(PROGRESS).setContentTitle(s.headline.ifEmpty { "Cratehop" }).setOngoing(true).setOnlyAlertOnce(true)
         val time = s.resumesAt?.let { "Goes on at " + DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(it)) } ?: s.minutesLeft?.let { if (it < 60) "about $it min left" else "about ${(it + 30) / 60} h left" }
-        val count = if (s.total > 0) "${s.done} of ${s.total}" else null
+        val finding = s.finding
+        val count = if (s.total > 0) (if (finding) "${s.looked} of ${s.total} looked up, ${s.done} added" else "${s.done} of ${s.total} added") else null
         b.setContentText(listOfNotNull(s.current, count, time).joinToString(" · "))
-        if (s.total > 0) b.setProgress(s.total, s.done, false)
+        if (s.total > 0) b.setProgress(s.total * 2, s.looked.coerceAtLeast(s.done) + s.done, false)
         // Where the person hides sensitive notifications on the lock screen: the progress without the playlist's name.
         b.setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(builder(PROGRESS).setContentText(listOfNotNull(count, time).joinToString(" · ")).build())
         if (s.phase == Phase.RUNNING || s.phase == Phase.UNDOING) b.addAction(Notification.Action.Builder(null, "Pause", PendingIntent.getBroadcast(app, 0, Intent(app, PauseTapped::class.java), PendingIntent.FLAG_IMMUTABLE)).build())
@@ -143,14 +147,14 @@ internal object Trace {
 internal class Worker(private val app: Context) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate); val background = AndroidBackground(app)
     fun run(done: () -> Unit) {
-        running = true
+        active.incrementAndGet()
         val shown: Job? = RealCratehop.current?.let { c -> scope.launch { c.status.collect { background.show(NOTIFICATION, background.ongoing(it)); delay(1000) } } }
         scope.launch {
             try { var o: Outcome; do { again = false; o = RealCratehop.current?.drive() ?: Outcome.Idle; if (o == Outcome.Busy) { delay(2000); again = true } } while (again); background.after(o) }
-            finally { running = false; shown?.cancel(); done(); scope.cancel() }
+            finally { active.decrementAndGet(); shown?.cancel(); done(); scope.cancel() }
         }
     }
-    companion object { const val NOTIFICATION = 1; @Volatile var running = false; @Volatile var again = false }
+    companion object { const val NOTIFICATION = 1; private val active = AtomicInteger(); val running get() = active.get() > 0; @Volatile var again = false }
 }
 
 @RequiresApi(34) class TransferJob : JobService() {

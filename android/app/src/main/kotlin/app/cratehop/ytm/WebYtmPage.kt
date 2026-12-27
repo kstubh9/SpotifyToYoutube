@@ -215,7 +215,7 @@ class WebYtmPage internal constructor(private val browser: Browser, private val 
                 when (r) {
                     is Outcome.Answer -> r.reply.also {
                         val asleep = (SystemClock.elapsedRealtime() - clock) - (SystemClock.uptimeMillis() - awake)
-                        _timings.addLast(Timing(r.times[0] - started, r.times[1] - r.times[0], r.times[2] - r.times[1], System.currentTimeMillis() - r.times[2], asleep)); if (_timings.size > 200) _timings.removeFirst()
+                        _timings.addLast(Timing(r.times[0] - started, r.times[1] - r.times[0], r.times[2] - r.times[1], System.currentTimeMillis() - r.times[2], asleep, importance(), started)); if (_timings.size > 200) _timings.removeFirst()
                     }
                     is Outcome.NotSent -> throw if (r.reason == "account") SourceException(Kind.SIGNED_OUT, "Not sent: the YouTube Music account changed.") else { l.ready = false; SourceException(Kind.BUSY, "Not sent: the YouTube Music page was not ready.") }
                     else -> Reply(0, emptyMap(), "")
@@ -225,7 +225,12 @@ class WebYtmPage internal constructor(private val browser: Browser, private val 
     }
 
     /** Where the time of a request went, in ms. For diagnostics; holds nothing about the person. */
-    data class Timing(val untilSent: Long, val untilAnswer: Long, val download: Long, val handOver: Long, val phoneAsleep: Long)
+    data class Timing(val untilSent: Long, val untilAnswer: Long, val download: Long, val handOver: Long, val phoneAsleep: Long, val importance: Int = 0, val at: Long = 0)
+    /** 100 = on the screen, 125 = service in front, higher = less of the processor. */
+    private fun importance() = android.app.ActivityManager.RunningAppProcessInfo().also { android.app.ActivityManager.getMyMemoryState(it) }.importance
+    fun speed() = timings.groupBy { it.importance }.entries.joinToString("\n") { (i, l) -> fun mid(f: (Timing) -> Long) = l.map(f).sorted()[l.size / 2]
+        val gaps = l.zipWithNext { a, b -> b.at - a.at }.filter { it < 60_000 }.sorted()
+        "importance $i: ${l.size} requests, middle ms until sent ${mid(Timing::untilSent)}, answer ${mid(Timing::untilAnswer)}, download ${mid(Timing::download)}, hand over ${mid(Timing::handOver)}, asleep ${mid(Timing::phoneAsleep)}, between ${gaps.getOrNull(gaps.size / 2)}" }
     private val _timings = ConcurrentLinkedDeque<Timing>()
     val timings: List<Timing> get() = _timings.toList()
 

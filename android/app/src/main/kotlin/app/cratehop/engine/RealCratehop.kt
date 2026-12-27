@@ -533,7 +533,7 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
                 resumesAt = maxOf(hold, r.resumeAt), needs = if (r.need != null) Need.NETWORK else Need.NONE_WAITING_ON_YOUTUBE)
             // Android ends the transfer job itself when the connection is lost, before any request can fail.
             offline() -> Status(Phase.WAITING, "No internet connection", "Cratehop carries on by itself. You can close the app.", done = p.done, total = p.total, needs = Need.NETWORK)
-            else -> Status(Phase.RUNNING, "Carrying on in a moment", if (p.total > 0) "${p.looked} of ${some(p.total, "song")} looked up" else null, done = p.done, total = p.total)
+            else -> Status(Phase.RUNNING, "Carrying on in a moment", if (p.total > 0) "Added so far: ${p.done}" else null, done = p.done, total = p.total, looked = p.looked)
         }
     }
 
@@ -545,8 +545,8 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
         if (p.looked - speedLooked >= 25 && p.done == shown.done && speedAt > 0) { db.put("searchMs", ((searchMs() * 2 + (now - speedAt) / (p.looked - speedLooked)) / 3).coerceIn(1000, 20_000).toString()); speedAt = now; speedLooked = p.looked }
         else if (speedAt == 0L || p.done != shown.done || p.looked < speedLooked) { speedAt = now; speedLooked = p.looked }
         shown = p
-        status.update { if (it.phase == Phase.UNDOING) it.copy(current = p.title) else it.copy(phase = Phase.RUNNING, current = p.title, done = p.done, total = p.total,
-            detail = if (p.until != null && p.until > now) "YouTube asked for a short break" else "${p.looked} of ${some(p.total, "song")} looked up",
+        status.update { if (it.phase == Phase.UNDOING) it.copy(current = p.title) else it.copy(phase = Phase.RUNNING, current = p.title, done = p.done, total = p.total, looked = p.looked,
+            detail = if (p.until != null && p.until > now) "YouTube asked for a short break" else if (p.looked in p.done + 1 until p.total) "Added so far: ${p.done}" else null,
             minutesLeft = minutes(p.searches, p.writes, p.creates, db.creates(now - DAY).size)) }
     }
     private fun searchMs() = db["searchMs"]?.toLong() ?: 2200L
@@ -736,6 +736,7 @@ class RealCratehop(context: Context, override val spotify: SpotifySource, privat
         for (r in db.runs()) { val rows = r.rowList(); val types = db.journal(r.id).mapNotNull { data.parseToJsonElement(it).jsonObject["type"]?.jsonPrimitive?.content }.groupingBy { it }.eachCount()
             appendLine("${r.kind} ${r.started}-${r.finished}: ${rows.size} rows, added ${rows.sumOf { it.added }}, there ${rows.sumOf { it.there }}, missing ${rows.sumOf { it.missing }}, undone ${rows.count { it.undone }}, open ${r.open}, paused ${r.paused}, need ${r.need}, fails ${r.fails}; journal $types") }
         db["lastBug"]?.let { appendLine("Last error: $it") }
+        (ytm as? app.cratehop.ytm.WebYtmPage)?.let { appendLine("Speed:"); appendLine(it.speed()) }
         appendLine("Background:"); appendLine(Trace.read(app))
     } }
     override suspend fun deleteEverything() {

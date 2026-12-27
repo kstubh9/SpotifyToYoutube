@@ -53,6 +53,8 @@ Read `docs/APP_PLAN.md` first. Times are UTC (the person is at UTC+5:30).
 
 - 05:38 2.0.2: on the owner's phone the copy stopped in the background, without a notification. Opening the app now asks for the protected job again, with the foreground service as fallback; short slices show the notification too; diagnostics say why Android stopped the work. 241 app tests.
 
+- 07:31 2.0.3 being tested: service and job together (the job alone was slow on the owner's phone), looked-up songs shown in the notification and the app, speed per state in the diagnostics. 242 app tests.
+
 ## Notes for the lead
 - Agents used so far: 1 Spotify, 2 YouTube Music, 3 Engine, 4 Interface, 5 Mood, 8 Phones. Still to start: 6 Matches (after Engine), then 7 Data loss, 9 Design, 10 Privacy.
 - Each agent works in `.claude/worktrees/agent-*`, branch `worktree-agent-*`. New worktrees start from an old commit: tell the agent to merge this branch first.

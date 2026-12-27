@@ -33,10 +33,9 @@ class BackgroundTest {
         assertTrue(j.isUserInitiated); assertTrue("goes on after a restart", j.isPersisted); assertTrue(j.estimatedNetworkUploadBytes > 0 && j.estimatedNetworkDownloadBytes > 0); assertTrue(j.requiredNetwork!!.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET))
         assertEquals(TimeUnit.MINUTES.toMillis(15), work(AndroidBackground.WATCH).single().periodicityInfo!!.repeatIntervalMillis)
     }
-    @Test fun aJobThatNeverStartsIsReplacedByTheService() {
-        b.begin(); repeat(30) { shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(300)) }
-        assertEquals(TransferService::class.java.name, shadowOf(app).nextStartedService.component!!.className)
-        assertTrue(app.getSystemService(JobScheduler::class.java).allPendingJobs.none { it.service.className == TransferJob::class.java.name }); assertTrue("job did not start" in Trace.read(app))
+    @Test fun theServiceRunsNextToTheJob() { b.begin(); assertEquals(TransferService::class.java.name, shadowOf(app).nextStartedService.component!!.className) }
+    @Test fun theNotificationCountsSearchedSongs() {
+        val n = b.ongoing(Status(Phase.RUNNING, "Adding your songs", done = 0, total = 525, looked = 85)); assertEquals("85 of 525 looked up, 0 added", n.extras.getCharSequence("android.text").toString()); assertEquals(85, n.extras.getInt("android.progress"))
     }
     @Test fun theManifestKnowsThem() {
         val pm = app.packageManager; assertEquals("android.permission.BIND_JOB_SERVICE", pm.getServiceInfo(ComponentName(app, TransferJob::class.java), 0).permission)
@@ -56,8 +55,8 @@ class BackgroundTest {
         b.sync(Settings()); assertTrue(work(AndroidBackground.SYNC).isEmpty())
     }
     @Test fun theNotificationSaysWhatHappens() {
-        val n = b.ongoing(Status(Phase.RUNNING, "Adding your songs", current = "Gym", done = 5, total = 20, minutesLeft = 7)); assertEquals("Adding your songs", n.extras.getString("android.title")); assertEquals("Gym · 5 of 20 · about 7 min left", n.extras.getCharSequence("android.text").toString()); assertEquals("Pause", n.actions.single().title.toString())
-        assertEquals("5 of 20 · about 7 min left", n.publicVersion.extras.getCharSequence("android.text").toString())
+        val n = b.ongoing(Status(Phase.RUNNING, "Adding your songs", current = "Gym", done = 5, total = 20, minutesLeft = 7)); assertEquals("Adding your songs", n.extras.getString("android.title")); assertEquals("Gym · 5 of 20 added · about 7 min left", n.extras.getCharSequence("android.text").toString()); assertEquals("Pause", n.actions.single().title.toString())
+        assertEquals("5 of 20 added · about 7 min left", n.publicVersion.extras.getCharSequence("android.text").toString())
         assertNull(b.ongoing(Status(Phase.WAITING, "YouTube asked for a break", resumesAt = 1)).actions)
         b.tell("Added 3 songs"); b.tell("Added 4 songs"); assertEquals(1, shadowOf(app.getSystemService(NotificationManager::class.java)).size())
     }
