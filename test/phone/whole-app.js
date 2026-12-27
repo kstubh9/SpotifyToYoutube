@@ -63,10 +63,11 @@ const scenarios = {
     await install(); await signInAndStart();
     await step('home button', async () => { sh('input keyevent 3'); await goesOn('in the background', 60); });
     await step('screen off', async () => { sh('dumpsys battery unplug'); sh('input keyevent 223'); await wait(2); await rate('screen off', 60); sh('cmd deviceidle enable; cmd deviceidle force-idle'); await rate('forced idle', 90); sh('cmd deviceidle unforce'); sh('dumpsys battery reset'); await back(); });
+    await step('killed while the screen is off', async () => { sh('input keyevent 223'); const p = pid(); sh('su 0 kill -9 ' + p); await goesOn('kill -9', 1100); need(pid() !== p, 'still the same process'); console.log('       ' + work()); await back(); });
     await step('rotation', async () => { sh('settings put system accelerometer_rotation 0'); for (const r of [1, 0]) { sh('settings put system user_rotation ' + r); await wait(3); need(pid(), 'closed while turning'); if (r) shot('sideways'); } });
     await step('no network', async () => { sh('svc wifi disable'); sh('svc data disable'); const said = await find(TEXT.offline, 60), there = screen().map((x) => x.text).filter(Boolean).slice(0, 12).join(' | '); shot('offline'); sh('svc wifi enable'); sh('svc data enable'); await goesOn('network back', 400); need(said, 'did not say why it waited; there was: ' + there); });
     await step('finished', async () => { await open(); const t = Date.now(); while (Date.now() - t < 1500e3 && !await find(TEXT.done, 10)) { const p = await find(TEXT.progress, 1); if (p) tap(p); await wait(10); } need(await find(TEXT.done, 1), 'never finished; ' + work()); const s = await fake('/state'); safe(s);
-      const want = { Gym: 12, 'Road trip': 30, 'Liked Songs': 60, 'Shared mix': 5 }, got = Object.fromEntries(s.lists.map((l) => [l.title, l.songs.length])); console.log('       ' + JSON.stringify(got)); for (const [k, n] of Object.entries(want)) need(got[k] === n, `${k} has ${got[k]} songs instead of ${n}`); });
+      const want = { Gym: 12, 'Road trip': 30, 'Liked Songs': 20, 'Shared mix': 5 }, got = Object.fromEntries(s.lists.map((l) => [l.title, l.songs.length])); console.log('       ' + JSON.stringify(got)); for (const [k, n] of Object.entries(want)) need(got[k] === n, `${k} has ${got[k]} songs instead of ${n}`); });
     await step('undo', async () => { await press(TEXT.look, 10, true); await press(TEXT.undoAll, 10, true); shot('undo-question'); await press(TEXT.undo, 10); const t = Date.now(); let s; do { await wait(5); s = await fake('/state'); } while (Date.now() - t < 900e3 && (s.lists.length > 3 || s.lists.find((l) => l.title === 'Gym').songs.length > 5));
       await wait(5); s = await fake('/state'); need(!s.gone.length, 'undo took songs that were there before: ' + s.gone); need(s.lists.length === 3, 'left: ' + s.lists.map((l) => l.title)); console.log(`       took back ${s.removed} songs and ${s.deleted} playlists in ${Math.round((Date.now() - t) / 1000)} s`); });
   },
@@ -83,7 +84,7 @@ const scenarios = {
 let expectedCrashes = 0;
 const install = () => step('fresh install', async () => { adb('uninstall', P); const r = adb('install', APK); need(/Success/.test(r), r.trim()); await open(); need(pid(), 'the app closed'); need(await find(TEXT.begin, 15), 'no welcome screen'); }, true);
 (async () => {
-  adb('uninstall', P); adb('logcat', '-c'); sh('settings put global animator_duration_scale 0'); sh('settings put secure show_ime_with_hard_keyboard 0'); await fake('/session?google=out&spotify=out'); await fake('/reset?liked=' + (KIND === 'hard' ? 1500 : 60));
+  adb('uninstall', P); adb('logcat', '-c'); sh('settings put global animator_duration_scale 0'); sh('settings put secure show_ime_with_hard_keyboard 0'); await fake('/session?google=out&spotify=out'); await fake('/reset?liked=' + (KIND === 'hard' ? 1500 : 20));
   try { await scenarios[KIND](); } catch (e) { console.log(e.message + '; there is: ' + screen().map((x) => x.text).filter(Boolean).slice(0, 15).join(' | ')); }
   await step('nothing crashed', async () => need(crashes() <= expectedCrashes * 2, adb('logcat', '-d', '-s', 'AndroidRuntime:E').slice(-900)));
   const bad = results.filter((r) => r[0] === 'FAILED').length;
