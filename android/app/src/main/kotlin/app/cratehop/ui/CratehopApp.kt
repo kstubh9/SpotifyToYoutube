@@ -68,9 +68,10 @@ internal class Stage(context: Context) { private val p = context.getSharedPrefer
         composable("swaps") { SwapsScreen(app, back, ::fix) }
         composable("history") { HistoryScreen(app, back) { go("run/" + Uri.encode(it)) } }
         composable("run/{id}") { e -> RunScreen(app, e.arg("id"), back) }
-        composable("settings") { SettingsScreen(app, back, { signIn("spotify") }, { signIn("ytm") }, { go("background") }, { go("diagnostics") }, { go("synclists") }) { stage.at = "welcome"; root("welcome") } }
+        composable("settings") { SettingsScreen(app, back, { signIn("spotify") }, { signIn("ytm") }, { go("background") }, { go("diagnostics") }, { go("synclists") }, { go("licences") }) { stage.at = "welcome"; root("welcome") } }
         composable("background") { BackgroundScreen(back) }
         composable("diagnostics") { DiagnosticsScreen(app, back) }
+        composable("licences") { LicencesScreen(back) }
         composable("synclists") { SyncListsScreen(app, back) }
     } }
 }

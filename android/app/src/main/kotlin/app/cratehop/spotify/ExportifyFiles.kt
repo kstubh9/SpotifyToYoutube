@@ -51,6 +51,7 @@ internal class ExportifyReader(private val maxPacked: Int = 32 shl 20, private v
         input.mark(2); val zip = input.read() == 0x50 && input.read() == 0x4b; input.reset()
         try { if (zip) unzip(input) else if (!name.endsWith(".json", true)) csv(name, Counted(input)) }
         catch (e: IOException) { throw unreadable("This file is damaged or incomplete. Please export it again.") }
+        catch (e: OutOfMemoryError) { throw tooLarge() }                    // text of 96 MB may not fit on a small phone
         catch (e: IllegalArgumentException) { throw unreadable("This ZIP file is damaged. Please export it again.") }
     }
 

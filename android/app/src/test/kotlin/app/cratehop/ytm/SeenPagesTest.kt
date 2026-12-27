@@ -4,8 +4,10 @@ import android.content.Context
 import android.net.Uri
 import android.os.Looper
 import android.webkit.CookieManager
+import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import app.cratehop.contract.Account
+import app.cratehop.web.Pages
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -22,6 +24,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowToast
 import java.time.Duration
 
 /** The real WebView wiring, as far as simulated Android goes. */
@@ -54,8 +57,16 @@ class SeenPagesTest {
     @Test fun closedSignInStaysQuiet() { val v = y.signInView(app) { done++ }; v.at("https://music.youtube.com/"); v.destroy(); b.jar = "SAPISID=x"; pass(5); assertEquals(0, done) }
 
     @Test fun neverLeavesTheWeb() {
-        for (u in listOf("intent://x#Intent;end", "market://details?id=x", "https://play.google.com/store", "vnd.youtube:x", "http://music.youtube.com/")) assertFalse(u, mayOpen(Uri.parse(u)))
-        for (u in listOf("https://accounts.google.com/x", "https://music.youtube.com/", "about:blank")) assertTrue(u, mayOpen(Uri.parse(u)))
+        for (u in listOf("intent://x#Intent;end", "market://details?id=x", "https://play.google.com/store", "vnd.youtube:x", "http://music.youtube.com/", "https://sites.google.com/view/x", "https://accounts.google.com.evil.example/", "https://evilgoogle.com/", "https://accounts.google.evil.in/", "https://accounts.google.com@evil.example/", "data:text/html,x", "file:///a", "content://x", "javascript:1")) assertFalse(u, Pages.google(Uri.parse(u)))
+        for (u in listOf("https://accounts.google.com/x", "https://gds.google.com/web/chip", "https://accounts.youtube.com/accounts/SetSID", "https://accounts.google.co.in/accounts/SetSID", "https://accounts.google.de/", "https://music.youtube.com/", "about:blank")) assertTrue(u, Pages.google(Uri.parse(u)))
+    }
+    private fun ask(url: String, main: Boolean) = object : WebResourceRequest { override fun getUrl() = Uri.parse(url); override fun isForMainFrame() = main; override fun isRedirect() = true; override fun hasGesture() = false; override fun getMethod() = "GET"; override fun getRequestHeaders() = emptyMap<String, String>() }
+    @Test fun otherSitesAreStoppedAndSaid() {
+        val v = y.signInView(app) { done++ }; val c = shadowOf(v).webViewClient
+        assertFalse(c.shouldOverrideUrlLoading(v, ask("https://accounts.google.com/next", true))); assertNull(ShadowToast.getLatestToast())
+        assertTrue(c.shouldOverrideUrlLoading(v, ask("https://evil.example/login", true))); assertTrue(ShadowToast.getTextOfLatestToast().contains("official"))
+        assertFalse("a robot check inside the page", c.shouldOverrideUrlLoading(v, ask("https://check.example/", false))); assertTrue(c.shouldOverrideUrlLoading(v, ask("intent://x#Intent;end", false)))
+        v.at("https://evil.example/after-a-form"); assertEquals("about:blank", shadowOf(v).lastLoadedUrl); b.jar = "SAPISID=x"; pass(3); assertEquals(0, done); v.destroy()
     }
     @Test fun playerOpensOnlyRealIds() {
         val v = y.playerView(app, "dQw4w9WgXcQ"); assertEquals("https://music.youtube.com/watch?v=dQw4w9WgXcQ", shadowOf(v).lastLoadedUrl); assertFalse(v.settings.mediaPlaybackRequiresUserGesture)

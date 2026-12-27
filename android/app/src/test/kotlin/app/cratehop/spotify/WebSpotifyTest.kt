@@ -6,6 +6,7 @@ import android.os.Looper
 import android.webkit.CookieManager
 import android.webkit.WebView
 import app.cratehop.contract.Account
+import app.cratehop.web.Pages
 import app.cratehop.contract.SourceException.Kind
 import java.time.Duration
 import kotlinx.coroutines.CoroutineScope
@@ -40,7 +41,7 @@ class WebSpotifyTest {
     private val spotify = WebSpotify(activity, CoroutineScope(SupervisorJob() + Dispatchers.Default)) { Answers(guest) }
     private fun pass(seconds: Long) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(seconds))
     private fun login() = cookies.setCookie("https://open.spotify.com", "sp_dc=x; Path=/; Domain=.spotify.com")
-    private fun blocked(w: WebView, url: String) = StayHere.blocked(Uri.parse(url))
+    private fun blocked(w: WebView, url: String) = !Pages.spotifySignIn(Uri.parse(url))
     @Before fun clean() = cookies.removeAllCookies(null)
 
     @Test fun signInEndsByItselfOnce() {
@@ -69,8 +70,9 @@ class WebSpotifyTest {
 
     @Test fun staysOnTheWeb() {
         val w = spotify.signInView(activity) {}
-        for (u in listOf("intent://x#Intent;scheme=spotify;end", "market://details?id=a", "spotify:home", "https://play.google.com/store", "http://open.spotify.com/", "javascript:1", "file:///a")) assertTrue(u, blocked(w, u))
-        for (u in listOf("https://open.spotify.com/", "https://challenge.spotify.com/x", "about:blank")) assertFalse(u, blocked(w, u))
+        for (u in listOf("intent://x#Intent;scheme=spotify;end", "market://details?id=a", "spotify:home", "https://play.google.com/store", "http://open.spotify.com/", "javascript:1", "file:///a", "https://spotify.com.evil.example/", "https://notspotify.com/", "https://sites.google.com/x")) assertTrue(u, blocked(w, u))
+        for (u in listOf("https://open.spotify.com/", "https://challenge.spotify.com/x", "https://accounts.google.com/x", "https://www.facebook.com/login", "https://appleid.apple.com/auth", "about:blank")) assertFalse(u, blocked(w, u))
+        assertFalse("the hidden page has no reason to go there", Pages.spotify(Uri.parse("https://www.facebook.com/")))
     }
 
     @Test fun leftViewsAreDestroyed() {
