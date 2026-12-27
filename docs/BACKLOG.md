@@ -14,7 +14,9 @@ Nothing here is being built yet.
 ## First: find the right song by itself
 - Reported on 2.0.3: in a library of about 500 songs, more than 100 had to be checked by hand. Not acceptable for other people either.
 - **Target: at most 10 checks for a library of that size.** The owner's rule: no tricks. Songs must not be skipped or moved to "not found" to lower the number. They do exist on YouTube Music; the search has to find them.
-- Also reported: it often adds uploads from random channels instead of the song from the artist's official channel. The result looks fake, and the sound can be worse.
+- Two different faults, to be measured and fixed separately:
+  1. **Right song, wrong channel.** It finds the exact song, but from a fan or other unofficial channel. It looks fake, and the sound can be worse. Wanted: the original from the official channel. An unofficial upload is fine only when no official one exists on YouTube Music.
+  2. **Wrong song.** It does not find the song and offers a different one, a remix, another version or a cover. Wanted: the song itself.
 - Study: official songs ("Topic" and artist channels) before uploads; the top result as well as the song shelf; searching by album and by artist page, not only by title; other spellings and scripts of titles; exact length as evidence.
 - Measure before and after on a fixed set of real songs: found by itself, right version, asked, wrong. A lower number of questions only counts if the number of wrong songs does not rise.
 
