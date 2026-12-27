@@ -20,7 +20,7 @@ sudo groupadd -f caged; GID=$(getent group caged | cut -d: -f3)
 for t in iptables ip6tables; do sudo $t -I OUTPUT ! -o lo -m owner --gid-owner "$GID" -j REJECT || stop "no fence"; done
 adb start-server
 booted() { [ "$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; }
-settled() { for i in $(seq 1 150); do booted && return; kill -0 $EMU 2>/dev/null || stop "emulator quit"; sleep 2; done; stop "did not boot"; }
+settled() { for i in $(seq 1 150); do booted && return; [ -d /proc/$EMU ] || stop "emulator quit"; sleep 2; done; stop "did not boot"; }
 boot() { sudo --preserve-env=HOME,PATH,ANDROID_HOME,ANDROID_AVD_HOME,ANDROID_USER_HOME setpriv --reuid="$(id -u)" --regid="$GID" --init-groups env PATH="$PATH" HOME="$HOME" \
   "$ANDROID_HOME/emulator/emulator" -avd "p$1" -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -memory 3072 >/tmp/emu.log 2>&1 & EMU=$!; settled; echo "Android $1 booted after ~$((i*2))s"; }
 if [ -n "$OLD" ]; then

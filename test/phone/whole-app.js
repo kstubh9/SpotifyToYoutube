@@ -22,7 +22,7 @@ function screen() {
 async function find(re, seconds = 15) { for (const end = Date.now() + seconds * 1000; ;) { const n = screen().find((x) => re.test(x.text.trim())); if (n || Date.now() > end) return n || null; await wait(1); } }
 const tap = (n) => sh(`input tap ${n.x} ${n.y}`);
 async function press(re, seconds, scroll) { let n = await find(re, scroll ? 2 : seconds); for (let i = 0; !n && scroll && i < 8; i++) { sh('input swipe 500 1500 500 700 300'); await wait(1); n = await find(re, 1); } if (!n) throw new Error('not on screen: ' + re + '; there is: ' + screen().map((x) => x.text).filter(Boolean).slice(0, 12).join(' | ')); tap(n); await wait(1); }
-async function type(page, text) { need(await find(page, 40), 'the page did not open: ' + page); for (let i = 0; ; i++) { const n = screen().find((x) => /EditText/.test(x.type)); if (n) { tap(n); break; } need(i < 10, 'nothing to type in'); await wait(1); } await wait(1); sh(`input text ${text}`); if (/mInputShown=true/.test(sh('dumpsys input_method'))) sh('input keyevent 4'); await wait(1); await press(/^(next|log in)$/i); }
+async function type(page, text) { need(await find(page, 40), 'the page did not open: ' + page); for (let i = 0; ; i++) { const n = screen().find((x) => /EditText/.test(x.type)); if (n) { tap(n); break; } need(i < 10, 'nothing to type in'); await wait(1); } await wait(1); sh(`input text ${text}`); sh('input keyevent 66'); await wait(2); }
 const pid = () => sh(`pidof ${P}`).trim(), crashes = () => adb('logcat', '-d', '-s', 'AndroidRuntime:E').split('\n').filter((l) => /FATAL|Process: app\.cratehop/.test(l)).length;
 const open = async () => { sh(`am start -W -n ${P}/app.cratehop.MainActivity`); await wait(3); };
 const need = (ok, what) => { if (!ok) throw new Error(what); };
