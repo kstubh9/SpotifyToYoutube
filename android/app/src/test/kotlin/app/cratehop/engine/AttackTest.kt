@@ -112,7 +112,9 @@ class AttackTest {
         val probe = handset(); probe.music.shelf("PLgym", "Gym", 1..5); probe.list(gym, "Gym", 1..12); probe.plan(); probe.go(); probe.boot(1_000_000); probe.finish(); val steps = probe.killer.step
         for (at in 1..steps step 3) { val h = handset(); val m = h.music; val s = m.shelf("PLgym", "Gym", 1..5); h.list(gym, "Gym", 1..12); h.plan(); h.go(); var n = 0; h.app.db.step = { if (++n >= at) throw SQLiteFullException("full") }
             val o = h.app.drive(); val w = m.writes.size; if (n >= at) { assertTrue("$at $o", o is Outcome.Waiting || o == Outcome.NeedsPerson || o == Outcome.Idle); if (o is Outcome.Waiting && h.app.hasWork()) assertEquals("Your phone could not save the backup", h.app.status.value.headline) }
-            h.clock.skip(20 * min); h.app.drive(); assertEquals("nothing is sent that cannot be written down", w, m.writes.size); h.app.db.step = {}; h.app.resume(); h.app.settle(); assertEquals(Phase.DONE, h.finish().phase); assertEquals(v(1..12), m.videos(s)); h.undo(); assertEquals(v(1..5), m.videos(s)) }
+            h.clock.skip(20 * min); h.app.drive(); assertEquals("nothing is sent that cannot be written down", w, m.writes.size); h.app.db.step = {}; h.app.resume(); h.app.settle(); val end = h.finish(); assertEquals(v(1..12), m.videos(s))
+            // Full right after the run was written down as finished: only its last message is lost.
+            val run = h.app.db.runs().single(); assertTrue("$at $end $run", end.phase == Phase.DONE || (end.phase == Phase.IDLE && run.finished != null && !run.open)); h.undo(); assertEquals(v(1..5), m.videos(s)) }
     }
     @Test fun aRuinedDatabaseOnlyCostsTheHistory() = runBlocking {
         val h = handset(); h.list(road, "Road Trip", 1..8); h.transfer(); h.app.db.close(); val f = h.context.getDatabasePath(h.file); File(f.path + "-wal").delete(); f.writeBytes(ByteArray(8192) { 7 }); h.boot()
