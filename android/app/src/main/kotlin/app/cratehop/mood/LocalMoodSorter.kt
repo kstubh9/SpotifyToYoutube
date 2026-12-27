@@ -119,8 +119,8 @@ class LocalMoodSorter(load: () -> MoodTable) : MoodSorter {
         if (tracks.isEmpty()) return emptyList()
         val songs = read(tracks); val (known, unknown) = songs.partition { it.known }
         val n = tracks.size
-        val most = when { n < 24 -> 1; n < 100 -> (n / 20).coerceIn(1, 4); else -> (n / 45).coerceIn(4, 8) }
-        val smallest = (n / 25).coerceIn(6, 25)
+        val most = when { n < 24 -> 1; n < 100 -> (n / 20).coerceIn(1, 4); else -> (n / 30).coerceIn(4, 8) }
+        val smallest = (n / 15).coerceIn(8, 25)
         if (known.size < smallest * 2) return listOf(MoodGroup("mixed", MoodNames.MIXED, tracks.map { it.uri }))
         place(known)
 
@@ -130,7 +130,8 @@ class LocalMoodSorter(load: () -> MoodTable) : MoodSorter {
                 val tiny = groups.minBy { it.songs.size }; if (tiny.songs.size >= smallest) break
                 groups -= tiny; groups.minBy { it.distance(tiny) }.take(tiny)
             }
-            if (groups.size >= most) break
+            // One group must not swallow the playlist, so it may still be divided when the wanted number is reached.
+            if (groups.size >= most && (n < 100 || groups.size >= 8 || groups.maxOf { it.songs.size } <= n * .4)) break
             // Room left: divide the largest group, but only where its halves really differ.
             val divided = groups.filter { it.songs.size > n / most }.sortedByDescending { it.songs.size }.firstNotNullOfOrNull { g -> halves(g, smallest)?.let { g to it } } ?: break
             groups = (groups - divided.first + divided.second).toMutableList()
