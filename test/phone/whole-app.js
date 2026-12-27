@@ -22,19 +22,20 @@ function screen() {
 async function find(re, seconds = 15) { for (const end = Date.now() + seconds * 1000; ;) { const n = screen().find((x) => re.test(x.text.trim())); if (n || Date.now() > end) return n || null; await wait(1); } }
 const tap = (n) => sh(`input tap ${n.x} ${n.y}`);
 async function press(re, seconds, scroll) { let n = await find(re, scroll ? 2 : seconds); for (let i = 0; !n && scroll && i < 8; i++) { sh('input swipe 500 1500 500 700 300'); await wait(1); n = await find(re, 1); } if (!n) throw new Error('not on screen: ' + re + '; there is: ' + screen().map((x) => x.text).filter(Boolean).slice(0, 12).join(' | ')); tap(n); await wait(1); }
-async function type(field, text) { await press(new RegExp('^' + field + '$', 'i'), 30); sh(`input text ${text}`); sh('input keyevent 4'); await wait(1); await press(/^(next|log in)$/i); }
+async function type(page, text) { need(await find(page, 40), 'the page did not open: ' + page); for (let i = 0; ; i++) { const n = screen().find((x) => /EditText/.test(x.type)); if (n) { tap(n); break; } need(i < 10, 'nothing to type in'); await wait(1); } await wait(1); sh(`input text ${text}`); if (/mInputShown=true/.test(sh('dumpsys input_method'))) sh('input keyevent 4'); await wait(1); await press(/^(next|log in)$/i); }
 const pid = () => sh(`pidof ${P}`).trim(), crashes = () => adb('logcat', '-d', '-s', 'AndroidRuntime:E').split('\n').filter((l) => /FATAL|Process: app\.cratehop/.test(l)).length;
 const open = async () => { sh(`am start -W -n ${P}/app.cratehop.MainActivity`); await wait(3); };
 const need = (ok, what) => { if (!ok) throw new Error(what); };
-async function step(name, f) {
+async function step(name, f, vital) {
   const t = Date.now(); let problem = '';
   try { await f(); } catch (e) { problem = e.message.slice(0, 300); }
   try { shot(name.replace(/\W+/g, '-')); } catch (e) { console.log('no picture: ' + e.message.slice(0, 80)); }
   results.push([problem ? 'FAILED' : 'ok', name]); console.log(`${problem ? 'FAILED' : 'ok    '} ${name} (${Math.round((Date.now() - t) / 1000)} s) ${problem}`);
   if (problem) console.log(`::error title=Android ${NAME} ${name}::${problem}`);
+  if (problem && vital) throw new Error('stopped after: ' + name);
 }
 async function booted() { for (let i = 0; i < 120 && sh('getprop sys.boot_completed').trim() !== '1'; i++) await wait(2); }
-async function reboot() { adb('reboot'); await wait(8); adb('wait-for-device'); await booted(); await wait(8); sh('input keyevent 82'); }
+async function reboot() { adb('reboot'); await wait(8); adb('wait-for-device'); await booted(); if (process.env.AFTER_BOOT) execFileSync('bash', [process.env.AFTER_BOOT], { stdio: 'inherit' }); await wait(8); sh('input keyevent 82'); }
 const api = async () => (await fake('/state')).api, last = (x) => (x.length ? x[x.length - 1][0] : 0);
 /** Seconds until the app talks to YouTube Music again after now, without anybody touching it. The pretend services count the requests. */
 async function goesOn(what, seconds, min = 2) {
@@ -47,10 +48,10 @@ function work() {
 }
 const rate = async (name, seconds) => { const from = Date.now(); await wait(seconds); const t = (await api()).filter((x) => x[0] > from).map((x) => x[0]), gaps = t.slice(1).map((x, i) => x - t[i]); console.log(`       ${name}: ${(t.length / seconds * 60).toFixed(1)} requests a minute, longest gap ${Math.max(0, ...gaps) / 1000} s; ${work()}`); need(t.length > 0, name + ': nothing happened'); };
 async function signInAndStart() {
-  await step('sign in to Spotify', async () => { await press(TEXT.begin); await press(TEXT.spotify); await type('phone', '5550100'); await type('code', '000000'); need(await find(TEXT.ytm, 60), 'did not come back to the app'); });
-  await step('sign in to YouTube Music', async () => { await press(TEXT.ytm); await type('email', 'a'); await type('password', 'x'); need(await find(/^continue$/i, 180), 'the playlists do not appear'); });
+  await step('sign in to Spotify', async () => { await press(TEXT.begin); await press(TEXT.spotify); await type(/fake spotify log in/i, '5550100'); await type(/fake spotify code/i, '000000'); need(await find(TEXT.ytm, 60), 'did not come back to the app'); }, true);
+  await step('sign in to YouTube Music', async () => { await press(TEXT.ytm); await type(/fake google sign in/i, 'a'); await type(/fake google password/i, 'x'); need(await find(/^continue$/i, 180), 'the playlists do not appear'); }, true);
   await step('plan and start', async () => { for (let i = 0; i < 12 && !await find(TEXT.add, 2); i++) { const one = await find(TEXT.one, 1); if (one) { tap(one); await wait(1); shot('mood'); } await press(TEXT.next, 60); await wait(2); }
-    need(await find(TEXT.account, 5), 'the account is not shown before the start'); shot('confirm'); await press(TEXT.add); if (SDK >= 33) { const a = await find(TEXT.allow, 10); if (a) tap(a); } await goesOn('after Start', 60); await wait(5); console.log('       ' + work()); });
+    need(await find(TEXT.account, 5), 'the account is not shown before the start'); shot('confirm'); await press(TEXT.add); if (SDK >= 33) { const a = await find(TEXT.allow, 10); if (a) tap(a); } await goesOn('after Start', 60); await wait(5); console.log('       ' + work()); }, true);
 }
 const safe = (s) => { need(!s.removed && !s.deleted && !s.gone.length, 'something was removed: ' + JSON.stringify([s.removed, s.deleted, s.gone])); for (const l of s.lists) need(new Set(l.songs).size === l.songs.length, 'songs twice in ' + l.title); need(new Set(s.lists.map((l) => l.title)).size === s.lists.length, 'a playlist was made twice'); };
 const back = async () => { sh('input keyevent 224'); sh('input keyevent 82'); await open(); };
@@ -80,10 +81,10 @@ const scenarios = {
   },
 };
 let expectedCrashes = 0;
-const install = () => step('fresh install', async () => { adb('uninstall', P); const r = adb('install', APK); need(/Success/.test(r), r.trim()); await open(); need(pid(), 'the app closed'); need(await find(TEXT.begin, 15), 'no welcome screen'); });
+const install = () => step('fresh install', async () => { adb('uninstall', P); const r = adb('install', APK); need(/Success/.test(r), r.trim()); await open(); need(pid(), 'the app closed'); need(await find(TEXT.begin, 15), 'no welcome screen'); }, true);
 (async () => {
   adb('uninstall', P); adb('logcat', '-c'); sh('settings put global animator_duration_scale 0'); sh('settings put secure show_ime_with_hard_keyboard 0'); await fake('/session?google=out&spotify=out'); await fake('/reset?liked=' + (KIND === 'hard' ? 1500 : 60));
-  await scenarios[KIND]();
+  try { await scenarios[KIND](); } catch (e) { console.log(e.message + '; there is: ' + screen().map((x) => x.text).filter(Boolean).slice(0, 15).join(' | ')); }
   await step('nothing crashed', async () => need(crashes() <= expectedCrashes * 2, adb('logcat', '-d', '-s', 'AndroidRuntime:E').slice(-900)));
   const bad = results.filter((r) => r[0] === 'FAILED').length;
   if (bad) console.log('== log\n' + adb('logcat', '-d').split('\n').filter((l) => /cratehop|TransferJob|TransferService|WM-|JobScheduler|ForegroundService/.test(l)).slice(-60).map((l) => l.slice(0, 260)).join('\n'));

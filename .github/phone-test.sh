@@ -22,12 +22,10 @@ adb start-server
 booted() { [ "$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; }
 settled() { for i in $(seq 1 150); do booted && return; kill -0 $EMU 2>/dev/null || stop "emulator quit"; sleep 2; done; stop "did not boot"; }
 boot() { sudo --preserve-env=HOME,PATH,ANDROID_HOME,ANDROID_AVD_HOME,ANDROID_USER_HOME setpriv --reuid="$(id -u)" --regid="$GID" --init-groups env PATH="$PATH" HOME="$HOME" \
-  "$ANDROID_HOME/emulator/emulator" -avd "p$1" -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -memory 3072 ${OLD:+-writable-system} >/tmp/emu.log 2>&1 & EMU=$!; settled; echo "Android $1 booted after ~$((i*2))s"; }
+  "$ANDROID_HOME/emulator/emulator" -avd "p$1" -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -memory 3072 >/tmp/emu.log 2>&1 & EMU=$!; settled; echo "Android $1 booted after ~$((i*2))s"; }
 if [ -n "$OLD" ]; then
-  boot 36; adb pull "$(adb shell pm path com.android.webview | tr -d '\r' | sed 's/^package://;q')" /tmp/webview.apk || stop "no newer browser found"; adb emu kill; wait $EMU; sleep 3
-  boot "$API"; adb root; sleep 3; adb wait-for-device; adb remount 2>&1 | tail -1; adb reboot; sleep 8; adb wait-for-device; settled; adb root; sleep 3; adb wait-for-device; adb remount 2>&1 | tail -1
-  DIR=$(adb shell pm path com.android.webview | tr -d '\r' | sed 's/^package://;s,/[^/]*$,,;q'); adb shell "rm -rf $DIR/oat $DIR/lib $DIR/*.apk"; adb push /tmp/webview.apk "$DIR/webview.apk" || stop "browser not replaced"; adb shell chmod 644 "$DIR/webview.apk"
-  adb reboot; sleep 8; adb wait-for-device; settled; sleep 5; adb shell dumpsys package com.android.webview | grep -m2 versionName
+  boot 36; adb pull "$(adb shell pm path com.android.webview | tr -d '\r' | sed 's/^package://;q')" /tmp/webview.apk || stop "no newer browser found"; adb emu kill; timeout 60 tail --pid=$EMU -f /dev/null; sleep 3
+  boot "$API"; adb push /tmp/webview.apk /data/local/tmp/webview.apk | tail -1; bash test/phone/newer-browser.sh || stop "browser not replaced"
 else boot "$API"; fi
 adb shell settings put global captive_portal_mode 0; adb shell settings put global window_animation_scale 0; adb shell svc power stayon false; adb shell settings put system screen_off_timeout 1800000
 for host in 142.250.74.46 35.186.224.25; do adb shell "echo | nc -w 4 $host 443" >/dev/null 2>&1 && adb shell "echo x | nc -w 4 $host 443; echo rc=\$?" | grep -q "rc=0" && stop "the phone can reach the internet"; done
@@ -50,9 +48,9 @@ if [[ $PARTS == *tests* ]]; then
   [ $BAD = 0 ] || { echo "== log"; adb logcat -d | grep -E "AndroidRuntime|chromium|cr_|WebView|FATAL" | tail -60 | cut -c1-300; }
   adb uninstall $P >/dev/null; adb uninstall $P.test >/dev/null
 fi
-for k in basic hard; do [[ $PARTS == *$k* ]] && { echo "== $k"; node test/phone/whole-app.js "$API" $k || BAD=1; }; done
+for k in basic hard; do [[ $PARTS == *$k* ]] && { echo "== $k"; AFTER_BOOT=${OLD:+test/phone/newer-browser.sh} node test/phone/whole-app.js "$API" $k || BAD=1; }; done
 # The minified build as it is shipped, except for the key it is signed with. It has no debug switch of its own: only this phone's browser is told to trust the pretend services.
-[[ $PARTS == *release* ]] && { echo "== release build"; APK=release.apk PKG=app.cratehop node test/phone/whole-app.js "$API" basic || BAD=1; }
+[[ $PARTS == *release* ]] && { echo "== release build"; APK=release.apk PKG=app.cratehop AFTER_BOOT=${OLD:+test/phone/newer-browser.sh} node test/phone/whole-app.js "$API" basic || BAD=1; }
 echo "== pretend services"; tail -5 /tmp/fake.log; curl -s http://127.0.0.1:8444/state | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const x=JSON.parse(s);console.log(JSON.stringify({hosts:x.hosts,unknown:x.unknown,removed:x.removed,deleted:x.deleted}))})'
 kill $FAKE
 # Small versions of all pictures, for places where the uploaded ones cannot be fetched: base64 -d between the two marks gives one jpg.
