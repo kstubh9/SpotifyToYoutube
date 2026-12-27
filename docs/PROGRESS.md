@@ -46,7 +46,7 @@ Read `docs/APP_PLAN.md` first. Times are UTC (the person is at UTC+5:30).
 - 02:55 Agent 7 (Data loss) merged: 25 of its 35 new tests failed on the old code. Fixed: undo could take songs the person added by hand, a swap could lose a song, account change mid-run, second copies on restore, and more. Known and left: see the final report.
 
 - 03:39 Agent 8 (Phones) done. Virtual Android 14, final version: whole copy finished with the expected 62 songs, with screen off, kill, rotation and lost network on the way. Its script missed the undo button, so undo is being rerun, also on the minified build.
-- Signed app: `android/release/cratehop-2.0.2.apk`.
+- Signed app: `android/release/cratehop-2.0.3.apk`.
 
 - 04:11 Last run on 2.0.0, normal build: everything passed, undo included.
 - 2.0.1: Spotify's sign-in page did not show on the owner's phone (Google's did). Likely cause: the page was told the screen is 0 high. Fixed; the message about a page that is not allowed now names it. Waiting for the owner to confirm.
@@ -54,6 +54,8 @@ Read `docs/APP_PLAN.md` first. Times are UTC (the person is at UTC+5:30).
 - 05:38 2.0.2: on the owner's phone the copy stopped in the background, without a notification. Opening the app now asks for the protected job again, with the foreground service as fallback; short slices show the notification too; diagnostics say why Android stopped the work. 241 app tests.
 
 - 07:31 2.0.3 being tested: service and job together (the job alone was slow on the owner's phone), looked-up songs shown in the notification and the app, speed per state in the diagnostics. 242 app tests.
+
+- 07:50 2.0.3 released: minified build passed all 12 steps on virtual Android 14. The second job (crash, restart) stopped at the pretend Spotify page and was not repeated. Background speed is still unproven: the screen-off numbers mix searching with the planned pauses between writes. Wait for the owner's diagnostics.
 
 ## Notes for the lead
 - Agents used so far: 1 Spotify, 2 YouTube Music, 3 Engine, 4 Interface, 5 Mood, 8 Phones. Still to start: 6 Matches (after Engine), then 7 Data loss, 9 Design, 10 Privacy.
