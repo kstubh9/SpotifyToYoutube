@@ -20,6 +20,17 @@ Nothing here is being built yet.
 - Study: official songs ("Topic" and artist channels) before uploads; the top result as well as the song shelf; searching by album and by artist page, not only by title; other spellings and scripts of titles; exact length as evidence.
 - Measure before and after on a fixed set of real songs: found by itself, right version, asked, wrong. A lower number of questions only counts if the number of wrong songs does not rise.
 
+### Causes found by reading the code (2.1.0, nothing fixed yet)
+- `src/engine.js`, choosing after the open search: a doubtful "song" from the filtered search wins without comparing scores, so a cover can be shown while the official song sits under "other versions".
+- `src/matcher.js`: an unknown length nearly always leads to a question. The length is read only when it stands alone in the row, and it is never fetched later.
+- `src/ytm.js`: greyed-out rows, rows without a video id and unknown row shapes are dropped without being counted.
+- At most three searches plus one open one. No album page, artist page or second page of results.
+- "- Tribute to <artist>" counts as naming the artist, and "(With You. Remix)" is read as a guest list.
+- Doubtful and missing answers are reused for 30 days: a fix needs a new key and one retry of doubtful, missing and rejected songs.
+- "Not this one" also rejects every other version, even if the list was never opened.
+- Open: why no official row with a length arrived for some famous songs. Needs an export of row shapes from a phone.
+- Order: right artist first and search deeper; fetch lengths; read all row shapes.
+
 ## First: the app closes while songs are being checked
 - Reported on 2.0.3: after about 6 or 7 answers on "Is this the same song?" the app closes by itself. Opening it again carries on where it was.
 - Look at: the diagnostics line "Last error", memory with the player and the YouTube Music page open together, and whether the player survives when Android ends its browser process.
